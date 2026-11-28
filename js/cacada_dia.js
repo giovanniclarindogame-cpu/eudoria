@@ -403,7 +403,8 @@ ACT.s1=(dt,A,R,T,a)=>{
  if(a.t<.5){a.ang=ang(A,T);A.a=a.ang;R.face=a.ang}
  R.pose={name:'disc',i:a.t<.25?0:a.t<.5?1:a.t<.75?2:3};R.glow=Math.max(R.glow,.5);
  if(!a.f&&a.t>=.5){a.f=1;const n=R.form===3?2:1,max=clamp(dist(A,T)+90,260,540);
-  for(let i=0;i<n;i++){const q=a.ang+(n===1?0:(i?.3:-.3));
+  const lado=Math.random()<.5?1:-1;   // forma final: um disco vai DIRETO no alvo e o outro sai de lado (antes os dois saíam em leque e quem estava de frente passava no vão)
+  for(let i=0;i<n;i++){const q=a.ang+(n===1||i===0?0:lado*.4);
    R.discs.push({x:A.x+Math.cos(q)*26,y:A.y-6+Math.sin(q)*26,dx:Math.cos(q),dy:Math.sin(q),mode:'out',dist:0,max,r:17,hits:new Set(),age:0})}
   combatSound('hit',1)}
  return a.t>=.95;
