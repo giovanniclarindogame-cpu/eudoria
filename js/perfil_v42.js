@@ -159,7 +159,8 @@ function outcomeXp(){
  const draw=/empate/i.test(title);
  const win=!draw&&/é sua|concluíd|derrotad|vit[oó]r|campe[aã]o/i.test(title)&&!/prevaleceu|venceu|aprendizado|encerrad/i.test(title);
  const first=win&&firstWinReady();if(first)rec().firstWin=dayKey();
- const g=gain((draw?XP.draw:win?XP.win:XP.loss)*(first?2:1),'partida');if(first)g.first=true;
+ const af=window.AntiFarm?AntiFarm.fator():1;   // anti-farm: partida repetida/sem disputa contra a mesma pessoa
+ const g=gain(Math.round((draw?XP.draw:win?XP.win:XP.loss)*(first&&af>=1?2:1)*af),'partida');if(first&&af>=1)g.first=true;else if(first&&af<1)rec().firstWin=null;
  const el=$q('#resultText');
  if(el&&g.gain)el.textContent=el.textContent+` Conta: +${g.gain} XP${g.first?' (1ª vitória do dia: em dobro)':''}${g.ups?` · NÍVEL ${g.lv}!`:''}.`;
  try{const st=$q('#stats');if(st&&g.gain)st.insertAdjacentHTML('beforeend',`<span class="v42-xp-stat">+${g.gain} XP de conta</span>`)}catch{}
