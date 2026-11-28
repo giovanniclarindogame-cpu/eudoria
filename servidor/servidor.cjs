@@ -194,12 +194,20 @@ function criarPartida(jog, modo, fixos) {
   jog.forEach(x => { if (x.contaId) presenca(x.contaId); });
   const seed = (Math.random() * 4294967296) | 0;
   // o que cada jogador recebe ao começar (e ao voltar): a mesma mensagem 'match'
+  // anti-farm: partidas repetidas contra a mesma pessoa no dia perdem a recompensa (só entre pessoas, nos modos com rival humano)
+  const REC = new Map();
+  if (modo === '1v1' || modo === 'trio' || modo === '2v2') {
+    const lados = modo === '2v2' ? [[0, 1], [2, 3]] : [[0], [1]];
+    const times = lados.map(l => l.map(i => slots[i] && slots[i].j).filter(Boolean));
+    if (times.every(x => x.length)) for (const [j, r] of antifarm.registrar(times)) REC.set(j, r);
+  }
+  const recDe = slot => { const s = slots[slot]; const r = s && s.j && REC.get(s.j); return r ? { f: r.f, n: r.n } : { f: 1, n: 0 }; };
   p.matchObj = (slot) => {
     const me = slots[slot], hs = slots.map(s => s.perfil.hero), ps = slots.map(s => s.perfil);
-    if (modo === '2v2' || modo === 'coroa' || modo === 'cacada') return { t: 'match', modo, slot, seed, hs, ps };
+    if (modo === '2v2' || modo === 'coroa' || modo === 'cacada') return { t: 'match', modo, slot, seed, hs, ps, rec: recDe(slot) };
     const o = slots[1 - slot];
-    if (modo === 'trio') { const teams = slots.map(s => timeDe(s)); return { t: 'match', modo, slot, seed, teams, hh: teams[1 - slot][0], gh: teams[slot][0], them: o.perfil }; }
-    return { t: 'match', slot, seed, hh: o.perfil.hero, gh: me.perfil.hero, them: o.perfil };
+    if (modo === 'trio') { const teams = slots.map(s => timeDe(s)); return { t: 'match', modo, slot, seed, teams, hh: teams[1 - slot][0], gh: teams[slot][0], them: o.perfil, rec: recDe(slot) }; }
+    return { t: 'match', slot, seed, hh: o.perfil.hero, gh: me.perfil.hero, them: o.perfil, rec: recDe(slot) };
   };
   p.iniciar = () => {
     slots.forEach((s, i) => { if (s.j) enviar(s.j.ws, JSON.stringify(p.matchObj(i))); });
@@ -499,7 +507,8 @@ function rotaFeedback(req, res) {
   }
   responder(res, 404, { erro: 'rota' });
 }
-const manut = require('./manutencao.cjs');   // modo manutenção (manutencao.json)
+const manut = require('./manutencao.cjs');
+const antifarm = require('./antifarm.cjs');   // partidas repetidas contra a mesma pessoa   // modo manutenção (manutencao.json)
 const portao = require('./portao.cjs');   // login por cookie + arquivos do jogo (só liga quando SITE está definido; ver portao.cjs)
 const servidor = http.createServer((req, res) => {
   if (req.url.startsWith('/conta/')) return rotaConta(req, res);

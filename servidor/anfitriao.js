@@ -45,7 +45,7 @@ SRV.start=function(o){
  if(trio)V3Kof.setup(o.teams[0],o.teams[1]);   // slot 0 = time "meu" do servidor, slot 1 = time do rival
  if(window.ItensV85)SL.forEach((a,i)=>ItensV85.equip(a,(o.it&&o.it[i])||null));   // acessório de cada vaga (vem do perfil; o servidor confere o id)
  SRV.bot=SL.map((_,i)=>!!(o.bots&&o.bots[i]));SL.forEach((a,i)=>{a.cwBot=SRV.bot[i]&&!!coroa;a.srvBot=SRV.bot[i];if(SRV.bot[i])a.oldBot=false});   // srvBot: o jogo decide quando o bot usa o item
- SRV.on=true;SRV.over=false;SRV.roundDone=false;SRV.snapT=0;
+ SRV.on=true;SRV.over=false;SRV.roundDone=false;SRV.snapT=0;SRV.dmg=SL.map(()=>0);SRV.ac=SL.map(()=>0);   // anti-farm: dano causado e ações de cada vaga na partida
  return state;
 };
 // vaga que vira bot (jogador saiu) ou volta a ser jogador (voltou)
@@ -95,7 +95,7 @@ SRV.act=function(slot,m){
   else if(m.f==='cast'){if(!a.kit.includes(args[0])){SRV.rejected++;return}ok=window.cast(a,...args)}
   else ok=window[m.f](a,...args);
  }catch(e){return}
- if(ok!==false){SRV.acts++;const msg={t:'act',s:slot,f:m.f,a:r3(a.a||0),x:r1(a.x),y:r1(a.y),args};for(const i of outros)net(i,msg)}
+ if(ok!==false){SRV.acts++;if(SRV.ac)SRV.ac[slot]++;const msg={t:'act',s:slot,f:m.f,a:r3(a.a||0),x:r1(a.x),y:r1(a.y),args};for(const i of outros)net(i,msg)}
 };
 
 /* ---------- ações dos bots: repetidas nos navegadores (como as dos jogadores) ----------
@@ -137,6 +137,8 @@ function winner(){
  if(/é sua/.test(t))return 0;if(/aprendizado/.test(t))return 1;return -1;
 }
 
+// anti-farm: soma o dano que cada vaga causa (golpes, habilidades e clones/objetos do dono)
+{const prevHit=hit;hit=function(t,n,owner){const hp0=t&&t.hp;const r=prevHit.apply(this,arguments);try{if(SRV.on&&SRV.dmg&&t&&hp0>t.hp){let o=owner;while(o&&o.owner&&SL.indexOf(o)<0)o=o.owner;const i=SL.indexOf(o);if(i>=0)SRV.dmg[i]+=hp0-t.hp}}catch{}return r}}
 /* ---------- passo, fim de rodada ---------- */
 const prevStep=step;
 step=function(dt){
@@ -154,8 +156,9 @@ finish=function(){
  const r=prevFinish.apply(this,arguments);
  if(tell){
   SRV.roundDone=true;const tm=r1(time);
-  if(SRV.n>2){net(-1,{t:'end',a:SL.map(pack),tm})}
-  else{const P=pack(p),B=pack(b);net(0,{t:'end',h:B,g:P,tm});net(1,{t:'end',h:P,g:B,tm})}
+  const af={ad:(SRV.dmg||[]).map(Math.round),ac:SRV.ac||[]};   // anti-farm: dano e ações por vaga até aqui
+  if(SRV.n>2){net(-1,{t:'end',a:SL.map(pack),tm,...af})}
+  else{const P=pack(p),B=pack(b);net(0,{t:'end',h:B,g:P,tm,...af});net(1,{t:'end',h:P,g:B,tm,...af})}
  }
  return r;
 };
