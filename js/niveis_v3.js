@@ -37,7 +37,7 @@ hit=function(t,n,o,k,an,id){
  try{
   if(o&&o.v3stats&&t&&t!==o&&t.team!==o.team&&n>0){
    n*=o.v3stats.atk;
-   if(Math.random()<o.v3stats.crit){n*=CRIT_MUL;try{float(t.x,t.y-64,'CRÍTICO!','#ffd36b')}catch{}}
+   if(Math.random()<o.v3stats.crit){n*=(o.v3stats.critDmg||CRIT_MUL);try{float(t.x,t.y-64,'CRÍTICO!','#ffd36b')}catch{}}
   }
   if(t&&t.v3stats&&o&&o!==t&&o.team!==t.team&&n>0)n/=t.v3stats.def;
  }catch{}
