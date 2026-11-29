@@ -32,7 +32,7 @@ function laco(proximo) {
     const ms = performance.now() - t0;
     st.ticks++; st.soma += ms; if (ms > st.max) st.max = ms; if (ms > PERIODO) st.tarde++;
     proximo += PERIODO; n++;
-    if (!over && w.__SRV.over) { over = true; parentPort.postMessage({ k: 'fim', w: w.__SRV.w }); }
+    if (!over && w.__SRV.over) { over = true; parentPort.postMessage({ k: 'fim', w: w.__SRV.w, ad: (w.__SRV.dmg || []).map(Math.round) }); }
   }
   if (proximo < agora - 200) proximo = agora;   // ficou muito para trás: não tenta recuperar
   timer = setTimeout(() => laco(proximo), Math.max(1, proximo - performance.now()));
@@ -42,7 +42,7 @@ parentPort.on('message', (msg) => {
   try {
     if (msg.k === 'iniciar') {
       // cria a luta, mas ainda NÃO anda: espera o 'liberar' (os dois jogadores terminaram de carregar)
-      w.__SRV.start({ seed: msg.seed, modo: msg.modo, h0: msg.h0, h1: msg.h1, n0: msg.n0, n1: msg.n1, h: msg.h, n: msg.n, it: msg.it, teams: msg.teams, bots: msg.bots });
+      w.__SRV.start({ seed: msg.seed, modo: msg.modo, h0: msg.h0, h1: msg.h1, n0: msg.n0, n1: msg.n1, h: msg.h, n: msg.n, it: msg.it, teams: msg.teams, bots: msg.bots, pg: msg.pg });
       criada = true;
     } else if (msg.k === 'liberar') {
       if (!criada || rodando) return;

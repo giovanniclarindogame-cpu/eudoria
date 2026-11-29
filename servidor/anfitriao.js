@@ -25,6 +25,7 @@ ai=function(){};                       // as vagas de jogador são pessoas (a IA
 window.BOT_SIM_P=true;                 // a IA difícil também pode controlar o "p" (vaga 0)
 togglePause=function(){};              // sem pausa no online
 
+const SRV_isBot=(o,i)=>!!(o.bots&&o.bots[i]);
 SRV.start=function(o){
  const cac=o.modo==='cacada';
  const mode=o.modo==='2v2'?'2v2':'1v1',trio=o.modo==='trio'&&Array.isArray(o.teams),coroa=o.modo==='coroa'&&Array.isArray(o.h);
@@ -43,6 +44,8 @@ SRV.start=function(o){
  SL.forEach((a,i)=>{V3Modes.swapHero(a,hs[i],1000);a.label=String(ns[i]||'Jogador '+(i+1))});
  }
  if(trio)V3Kof.setup(o.teams[0],o.teams[1]);   // slot 0 = time "meu" do servidor, slot 1 = time do rival
+// nível e passivas da conta de cada jogador (o servidor guarda; vale em todos os modos online)
+ if(window.PassivaV87&&Array.isArray(o.pg))SL.forEach((a,i)=>{const g=o.pg[i];if(g&&!SRV_isBot(o,i)&&a.skin===g.hero){try{PassivaV87.aplicaEm(a,g.lv,g.pas)}catch(e){}}});
  if(window.ItensV85)SL.forEach((a,i)=>ItensV85.equip(a,(o.it&&o.it[i])||null));   // acessório de cada vaga (vem do perfil; o servidor confere o id)
  SRV.bot=SL.map((_,i)=>!!(o.bots&&o.bots[i]));SL.forEach((a,i)=>{a.cwBot=SRV.bot[i]&&!!coroa;a.srvBot=SRV.bot[i];if(SRV.bot[i])a.oldBot=false});   // srvBot: o jogo decide quando o bot usa o item
  SRV.on=true;SRV.over=false;SRV.roundDone=false;SRV.snapT=0;SRV.dmg=SL.map(()=>0);SRV.ac=SL.map(()=>0);   // anti-farm: dano causado e ações de cada vaga na partida

@@ -136,5 +136,5 @@ function desenhar(){
  el.hidden=false;
 }
 function versaoProg(v){const g=lerReg();if(g&&Number.isFinite(+v))gravarReg({...g,pv:+v})}
-window.ContaSrv={versaoProg,tem,codigo,criar,sincronizar,garantir,entrarComCodigo,abrir:desenhar,pacote,KEYS};
+window.ContaSrv={post:api,versaoProg,tem,codigo,criar,sincronizar,garantir,entrarComCodigo,abrir:desenhar,pacote,KEYS};
 })();

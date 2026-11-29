@@ -26,6 +26,14 @@ function pay(r){
  if(!saveAccount()){account=JSON.parse(before);return false}
  return true;
 }
+/* com o servidor ativo, sequência, metas e baú vêm da conta (o aparelho só mostra e pede o resgate) */
+const srv=()=>!!(window.ProgSrv&&ProgSrv.ativo());
+window.RetencaoSync=function(h){
+ if(!h)return;
+ if(h.pres){S.streak=h.pres.streak;S.last=h.pres.hoje?dayIdx():h.pres.ontem?dayIdx()-1:-99}
+ if(h.hoje&&S.goals&&S.goals.day===dayIdx()){S.goals.claimed=S.goals.ids.map(id=>h.hoje.metas.includes(id));S.goals.chest=!!h.hoje.bau}
+ save();
+};
 const flame='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 4-3 6-3 10 0 2 1 3 2 3-1-3 1-4 2-6 2 2 4 4 4 7a5 5 0 0 1-10 0c0-6 5-8 5-14z"/></svg>';
 const gem='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 4h12l4 6-10 11L2 10z M2 10h20 M9 4l3 17 3-17"/></svg>';
 const money=r=>(r.c?`◉ ${r.c}`:'')+(r.g?` · ◇ ${r.g}`:'');
@@ -64,12 +72,13 @@ function openGift(){openDialog(giftHTML())}
 /* ============================== 2 · metas do dia ============================== */
 const bossWins=()=>{try{const h=HuntAPI.loadSave();return Object.values(h.wins||{}).reduce((a,b)=>a+b,0)}catch{return 0}};
 const huntTries=()=>{try{const h=HuntAPI.loadSave();return Object.values(h.tries||{}).reduce((a,b)=>a+b,0)}catch{return 0}};
+const sc=(campo,loc)=>b=>{const h=window.ProgSrv&&ProgSrv.ativo()&&ProgSrv.hoje();return h&&h.hoje?(h.hoje[campo]||0):loc(b)};
 const GOALS={
- wins:{text:'Ganhe 2 duelos',target:2,cur:b=>account.wins-b.wins,reward:{c:50}},
- matches:{text:'Jogue 4 partidas',target:4,cur:b=>account.matches-b.matches,reward:{c:40}},
- boss:{text:'Derrote o chefe do dia',target:1,cur:b=>bossWins()-b.boss,reward:{g:8}},
- hunt:{text:'Jogue a Caçada do Dia',target:1,cur:b=>huntTries()-b.tries,reward:{c:45}},
- damage:{text:'Cause 2.500 de dano',target:2500,cur:b=>S.damage-b.damage,reward:{c:45}}
+ wins:{text:'Ganhe 2 duelos',target:2,cur:sc('wins',b=>account.wins-b.wins),reward:{c:50}},
+ matches:{text:'Jogue 4 partidas',target:4,cur:sc('matches',b=>account.matches-b.matches),reward:{c:40}},
+ boss:{text:'Derrote o chefe do dia',target:1,cur:sc('boss',b=>bossWins()-b.boss),reward:{g:8}},
+ hunt:{text:'Jogue a Caçada do Dia',target:1,cur:sc('cacadas',b=>huntTries()-b.tries),reward:{c:45}},
+ damage:{text:'Cause 2.500 de dano',target:2500,cur:sc('dano',b=>S.damage-b.damage),reward:{c:45}}
 };
 const CHEST={c:0,g:20};
 // enquanto a Caçada do Dia está bloqueada ("em breve"), as metas dela não podem aparecer: viram metas de partidas e de dano
@@ -129,9 +138,15 @@ function refreshHome(){if(appScreen==='home'){const keep=window.__giftShown;rend
 document.addEventListener('click',e=>{
  if(e.target.closest('#openDaily')){openGift();return}
  if(e.target.closest('[data-ret-close]')||e.target.id==='retDialog'){closeDialog();return}
- if(e.target.closest('[data-ret-claim-gift]')){const r=claimGift();if(r){openGift();refreshHome();announce('Presente resgatado: '+money(r))}return}
- const gb=e.target.closest('[data-ret-goal]');if(gb){if(claimGoal(+gb.dataset.retGoal)){announce('Meta resgatada');refreshHome()}return}
- if(e.target.closest('[data-ret-chest]')){if(claimChest()){announce('Baú do dia aberto');refreshHome()}return}
+ if(e.target.closest('[data-ret-claim-gift]')){
+  if(srv()){ProgSrv.acao('presente').then(r=>{if(r.ok){openGift();refreshHome();announce('Presente resgatado: '+money(r.premio))}else announce(r.erro==='sem-conta'?'Crie sua conta (Menu › Minha conta) para resgatar.':r.erro==='ja'?'Presente de hoje já resgatado':'Sem conexão com o servidor');openGift()});return}
+  const r=claimGift();if(r){openGift();refreshHome();announce('Presente resgatado: '+money(r))}return}
+ const gb=e.target.closest('[data-ret-goal]');if(gb){
+  if(srv()){const id=ensureGoals().ids[+gb.dataset.retGoal];ProgSrv.acao('meta',id).then(r=>{announce(r.ok?'Meta resgatada':r.erro==='sem-conta'?'Crie sua conta para resgatar':'Meta ainda não confirmada pelo servidor');refreshHome()});return}
+  if(claimGoal(+gb.dataset.retGoal)){announce('Meta resgatada');refreshHome()}return}
+ if(e.target.closest('[data-ret-chest]')){
+  if(srv()){ProgSrv.acao('bau').then(r=>{announce(r.ok?'Baú do dia aberto':'Baú indisponível');refreshHome()});return}
+  if(claimChest()){announce('Baú do dia aberto');refreshHome()}return}
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDialog()});
 

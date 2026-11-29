@@ -7,10 +7,14 @@
  */
 (function(){
 if(typeof account==='undefined')return;
-const ativo=()=>{try{return !!(window.ContaSrv&&ContaSrv.tem())&&!/[?&]allheroes=1/.test(location.search)&&!/[?&]progoff=1/.test(location.search)}catch{return false}};
+// o servidor é o único que concede XP, moedas e pontos: o ganho offline fica desligado para todos (menos nos testes automáticos)
+const ativo=()=>!/[?&]allheroes=1/.test(location.search)&&!/[?&]progoff=1/.test(location.search);
+const temConta=()=>{try{return !!(window.ContaSrv&&ContaSrv.tem())}catch{return false}};
+let hojeSrv=null;
 let ultimo=null;
 function aplicar(p){
  if(!p||typeof p!=='object')return;
+ hojeSrv={hoje:p.hoje||null,pres:p.pres||null};
  try{
   if(Number.isFinite(p.coins))account.coins=p.coins;
   if(Number.isFinite(p.crystals))account.crystals=p.crystals;
@@ -19,6 +23,7 @@ function aplicar(p){
   if(p.passiva&&typeof p.passiva==='object')account.passiva=JSON.parse(JSON.stringify(p.passiva));
   try{saveAccount()}catch{}
   try{refreshWallet&&refreshWallet()}catch{}
+  try{window.RetencaoSync&&RetencaoSync(hojeSrv)}catch{}
  }catch(e){console.error('[Eldoria] progressão',e)}
 }
 function premio(m){
@@ -40,5 +45,14 @@ function premio(m){
 }
 // ganhos feitos no aparelho ficam desligados enquanto a conta do servidor existe
 if(typeof awardMatchCoins==='function'){const prev=awardMatchCoins;awardMatchCoins=function(){if(ativo())return 0;return prev.apply(this,arguments)}}
-window.ProgSrv={ativo,aplicar,premio,ultimo:()=>ultimo};
+// resgates (presente, metas, baú): o servidor confere e paga
+async function acao(nome,id){
+ if(!temConta())return{ok:false,erro:'sem-conta'};
+ try{
+  const r=await ContaSrv.post('/conta/acao',{codigo:ContaSrv.codigo(),acao:nome,id});
+  if(r&&r.prog){aplicar(r.prog);try{ContaSrv.versaoProg(r.prog.v)}catch{}}
+  return r||{ok:false};
+ }catch{return{ok:false,erro:'offline'}}
+}
+window.ProgSrv={ativo,temConta,aplicar,premio,acao,hoje:()=>hojeSrv,ultimo:()=>ultimo};
 })();
