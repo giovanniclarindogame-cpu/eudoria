@@ -52,6 +52,19 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   return{surgiu,pc:dano/p.max}});
  ok(C.surgiu,'lajotas começam a rachar quando o jogador chega na zona');
  ok(C.pc>.06&&C.pc<.12,'quem fica em cima da laje leva ~9% quando ela explode: '+(C.pc*100).toFixed(1)+'%');
+ /* ---------- dupla: o aliado bot ajuda se o jogador não avança ---------- */
+ await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'duo'});ArcadeAPI.startStage()});await p.waitForTimeout(800);
+ const A=await p.evaluate(()=>{state='fight';count=0;const S=modeRun.stage,q=S.pecas.pecas[1];
+  const ali=actors.find(a=>a.team===0&&a!==p);
+  S.phase='walk';S.nextTrig=2;S.camX=q.x-300;p.x=q.x-300;p.y=294;if(ali){ali.x=q.x-330;ali.y=330}
+  const tick=()=>{for(const a of actors)if(a!==p&&a.team===0)ai(1/60,a);p.x=q.x-300;p.y=294;step(1/60)};
+  for(let i=0;i<60*30&&q.estado!=='entrada';i++)tick();
+  const antes=q.idx;
+  for(let i=0;i<60*5;i++)tick();const aos5s=q.idx;   // 5 s depois de começar a entrada: o bot ainda espera
+  for(let i=0;i<60*60&&q.estado!=='ok';i++)tick();
+  return{temAliado:!!ali,antes,aos5s,final:q.estado,aberta:q.aberta,fase:S.phase}});
+ ok(A.temAliado&&A.aos5s===0,'dupla: o aliado bot espera uns segundos antes de ajudar');
+ ok(A.final==='ok'&&A.aberta&&A.fase==='walk','dupla: parado o jogador, o aliado bot resolve os prismas e o portão abre');
  ok(errs.length===0,'sem erro de JavaScript: '+errs.join(' | '));
  await b.close();
 })();
