@@ -12,6 +12,7 @@ if(!window.COMBAT_V3||!window.V3API||typeof account==='undefined')return;
 const LIBERADA=window.PASSIVA_LIBERADA===true||/[?&]passiva=1/.test(location.search);
 const {isHero}=V3API;
 const MAX_LV=10,CUSTO_FINAL=2;
+const NIVEL_PVP=.4;   // peso do nível quando o rival é outro jogador/bot nos modos que não são de campanha (simulação: nível 10 × nível 1 fazia 91% de vitórias)
 
 /* ---------------- dados ---------------- */
 // ef: hp,atk,def,spd (fração) · crit (soma) · critDmg (soma) · cdr (fração) · ls (roubo de vida) · exec (dano extra em rival <35% de vida) · regen (vida/s) · mp (energia/s)
@@ -51,16 +52,31 @@ const FINAIS={
  8:{f:['Rajada Máxima','executor'],m:['Escudo do Firmamento','renasce'],x:['Coração Aceso','fluxo']},
  9:{f:['Transmutação Letal','executor'],m:['Aço Reativo','revide'],x:['Fluxo Alquímico','fluxo']}
 };
+
+/* os números passaram por simulação de equilíbrio (tests/simulacao-passivas.cjs): FATOR ajusta cada caminho; os textos são gerados dos números */
+const FATOR={f:.6,m:.45,x:1.6};
+const pc=v=>Math.round(v*1000)/10,n1=v=>Math.round(v*10)/10;
+const TXT={
+ hp:v=>`+${pc(v)}% de vida`,atk:v=>`+${pc(v)}% de ataque`,def:v=>`+${pc(v)}% de defesa`,spd:v=>`+${pc(v)}% de velocidade`,
+ crit:v=>`+${pc(v)}% de chance de crítico`,critDmg:v=>`crítico +${pc(v)}% mais forte`,cdr:v=>`+${pc(v)}% de recarga mais rápida`,
+ ls:v=>`${pc(v)}% do dano vira vida`,exec:v=>`+${pc(v)}% de dano em rival abaixo de 35% de vida`,regen:v=>`${n1(v)} de vida por segundo`,
+ mp:v=>`energia volta +${n1(v)} por segundo`,revide:v=>`devolve ${pc(v)}% do dano que recebe`,
+ frenesi:v=>`abaixo de 40% de vida causa +${pc(v)}% de dano`,exec2:v=>`+${pc(v)}% de dano em rival abaixo de 30% de vida`,
+ renasce:v=>`uma vez por luta, ao receber um golpe fatal fica com ${pc(v)}% de vida`
+};
+function escala(c,ef){const o={};for(const k of Object.keys(ef)){const v=ef[k]*(k==='renasce'?1:FATOR[c]);o[k]=(k==='regen'||k==='mp')?n1(v):Math.round(v*1000)/1000}return o}
+function texto(ef){const t=Object.keys(ef).filter(k=>TXT[k]).map(k=>TXT[k](ef[k])).join(' · ');return t.charAt(0).toUpperCase()+t.slice(1)+'.'}
 const BASE={f:BASE_F,m:BASE_M,x:BASE_X};
 function noFinal(hero,c){
  const F=FINAIS[hero]&&FINAIS[hero][c];if(!F)return null;
  const k=KEY[F[1]];
- return{n:F[0],d:k.d,ef:{...BASE[c],...k.ef},final:true,custo:CUSTO_FINAL};
+ const ef=escala(c,{...BASE[c],...k.ef});
+ return{n:F[0],d:texto(ef),ef,final:true,custo:CUSTO_FINAL};
 }
 function no(hero,c,passo,letra){
  if(passo===3)return letra==='k'?noFinal(hero,c):null;
  const o=CAMINHOS[c]&&CAMINHOS[c].passos[passo]&&CAMINHOS[c].passos[passo]['abc'.indexOf(letra)];
- return o?{n:o[0],d:o[1],ef:o[2],final:false,custo:1}:null;
+ if(!o)return null;const ef=escala(c,o[2]);return{n:o[0],d:texto(ef),ef,final:false,custo:1};
 }
 
 /* ---------------- estado ---------------- */
@@ -99,15 +115,16 @@ function totalDe(r,h){
  return T;
 }
 /* aplica nível + passivas num lutador (usado também pelo servidor nas partidas online) */
-function aplicaEm(a,lv,reg){
+function aplicaEm(a,lv,reg,esc){
+ esc=esc==null?1:esc;   // esc = 0,4 nas partidas entre pessoas (o nível pesa menos no PvP)
  if(!a)return;
  lv=Math.max(1,Math.min(MAX_LV,Math.floor(+lv)||1));
  const r={f:'',m:'',x:''};for(const c of ORDEM)r[c]=(reg&&typeof reg[c]==='string')?reg[c].slice(0,4):'';
  const T=totalDe(r,a.skin),tem=Object.keys(T).some(k=>T[k]);
  if(lv<=1&&!tem)return;
- const k=lv-1,st={hp:Math.round(1000*(1+.05*k)),atk:1+.04*k,def:1+.04*k,spd:1+.01*k,crit:.05+.007*k};
+ const k=(lv-1)*esc,st={hp:Math.round(1000*(1+.05*k)),atk:1+.04*k,def:1+.04*k,spd:1+.01*k,crit:.05+.007*k};
  if(tem){st.hp=Math.round(st.hp*(1+T.hp));st.atk*=1+T.atk;st.def*=1+T.def;st.spd*=1+T.spd;st.crit+=T.crit;if(T.critDmg)st.critDmg=1.5+T.critDmg;a.pv=T}
- a.v3stats=st;a.v3lv=lv;a.max=st.hp;a.hp=st.hp;
+ a.v3stats=st;a.v3lv=lv;a.max=st.hp;a.hp=st.hp;a.pvRenasceUsado=false;
 }
 
 /* ---------------- modos em que vale ---------------- */
@@ -125,13 +142,13 @@ const prevStart=start;
 start=function(){
  const r=prevStart.apply(this,arguments);
  try{
-  if(p){p.pv=null}
+  if(p){p.pv=null;p.pvRenasceUsado=false}
   if(p&&isHero(p)&&vale()){
    const T=total(p.skin);
    const tem=Object.keys(T).some(k=>T[k]);
    if(!p.v3stats&&lvDe(p.skin)<=1&&!tem)return r;   // nível 1 sem passivas: luta como antes (sem crítico aleatório)
    const novo=!p.v3stats,st=p.v3stats||{hp:1000,atk:1,def:1,spd:1,crit:.05};
-   if(novo){const lv=lvDe(p.skin),k=lv-1;st.hp=Math.round(1000*(1+.05*k));st.atk=1+.04*k;st.def=1+.04*k;st.spd=1+.01*k;st.crit=.05+.007*k;p.v3lv=lv;p.v3stats=st}
+   if(novo){const lv=lvDe(p.skin),k=(lv-1)*NIVEL_PVP;st.hp=Math.round(1000*(1+.05*k));st.atk=1+.04*k;st.def=1+.04*k;st.spd=1+.01*k;st.crit=.05+.007*k;p.v3lv=lv;p.v3stats=st}
    if(tem){
     st.hp=Math.round(st.hp*(1+T.hp));st.atk*=1+T.atk;st.def*=1+T.def;st.spd*=1+T.spd;st.crit+=T.crit;if(T.critDmg)st.critDmg=(st.critDmg||1.5)+T.critDmg;
     p.pv=T;
@@ -144,7 +161,7 @@ start=function(){
 let emHit=false;
 const prevHit=hit;
 hit=function(t,n,o,k,an,id){
- let usouRenasce=false;
+ let arm=false;
  try{
   if(!emHit&&n>0){
    const A=o&&o.pv,B=t&&t.pv;
@@ -155,15 +172,20 @@ hit=function(t,n,o,k,an,id){
     if(A.frenesi&&o.hp<o.max*.4)m+=A.frenesi;
     n*=m;
    }
-   if(B&&o&&o!==t&&o.team!==t.team&&B.renasce&&!t.pvRenasceUsado&&state==='fight'&&n>=t.hp&&t.hp>0){
-    t.pvRenasceUsado=true;usouRenasce=true;n=Math.max(0,t.hp-1);
-   }
+   // Renasce: ganha uma vida extra "de mentira" enquanto o golpe é calculado; se ela acabar, o golpe era fatal
+   if(B&&B.renasce&&!t.pvRenasceUsado&&state==='fight'&&t.hp>0&&o&&o!==t&&o.team!==t.team){arm=true;t.hp+=1e6}
   }
  }catch{}
- const hp0=t&&t.hp;
- const r=prevHit.call(this,t,n,o,k,an,id);
+ const hp0=t&&t.hp-(arm?1e6:0);
+ let r;
+ try{r=prevHit.call(this,t,n,o,k,an,id)}
+ finally{if(arm)t.hp-=1e6}
  try{
-  if(usouRenasce&&t.hp>0){t.hp=Math.max(t.hp,t.max*t.pv.renasce);t.inv=Math.max(t.inv||0,.8);try{float(t.x,t.y-60,'RENASCE!','#ffd45a');ring(t.x,t.y,90,'#ffd45a',.4)}catch{}if(t===p)try{toast('Passiva final: você renasceu!')}catch{}}
+  if(arm&&t.hp<=0){
+   t.pvRenasceUsado=true;t.hp=Math.max(1,t.max*t.pv.renasce);t.inv=Math.max(t.inv||0,.8);t.root=0;t.hitReact=0;
+   try{float(t.x,t.y-60,'RENASCE!','#ffd45a');ring(t.x,t.y,90,'#ffd45a',.4)}catch{}
+   if(t===p)try{toast('Passiva final: você renasceu!')}catch{}
+  }
   if(!emHit&&t&&t.pv&&o&&o!==t&&o.team!==t.team&&t.pv.revide){
    const dealt=Math.max(0,hp0-t.hp);
    if(dealt>0&&o.hp>0){emHit=true;try{prevHit.call(this,o,dealt*t.pv.revide,t,0,0)}finally{emHit=false}}
@@ -272,5 +294,5 @@ if(LIBERADA){
  };
 }
 
-window.PassivaV87={aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,KEY,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
+window.PassivaV87={NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,KEY,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
 })();

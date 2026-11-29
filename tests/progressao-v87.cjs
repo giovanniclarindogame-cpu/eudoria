@@ -40,7 +40,7 @@ const acc=o=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:
   for(let i=0;i<60&&!(X.match&&Y.match);i++)await sleep(150);
   ok(X.match&&Y.match,'partida montada com duas contas');
   await sleep(1500);
-  ok(X.snap&&X.snap.g.mx>1400,'online: o campeão nível 10 da conta entra com mais vida ('+(X.snap&&X.snap.g.mx)+' > 1000)');
+  ok(X.snap&&X.snap.g.mx>1150,'online: o campeão nível 10 da conta entra com mais vida ('+(X.snap&&X.snap.g.mx)+' > 1000)');
   ok(X.snap&&X.snap.h.mx===1000,'o rival sem nível fica com 1000');
   await sleep(3500);
   X.ws.send(JSON.stringify({t:'act',f:'dash',a:0,x:0,y:0,args:[]}));await sleep(300);
