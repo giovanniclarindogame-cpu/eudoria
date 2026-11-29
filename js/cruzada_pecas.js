@@ -91,14 +91,21 @@ function prismas(q,P,S,dt){
   else if(q.tm>q.seq.length*passo+.4){q.estado='entrada';q.idx=0;q.pos.forEach(p=>p.lit=0)}
  }else if(q.estado==='entrada'){
   q.pos.forEach(p=>{p.lit=Math.max(0,p.lit-dt*1.4)});
+  // aliado bot: se a dupla não avança por 8 s, ele pisa sozinho no próximo prisma certo
+  q.parado=(q.parado||0)+dt;
+  const ali=actors.find(a=>a.team===0&&a!==p&&a.hp>0&&!a.humano);
+  if(ali){
+   if(q.parado>8&&q.idx<q.seq.length){const al=q.pos[q.seq[q.idx]];ali.pecaAlvo={x:al.x,y:al.y}}
+   else ali.pecaAlvo=null;
+  }
   for(const a of alvos()){
    a._pris=a._pris||{};
    q.pos.forEach(p=>{
     const on=Math.hypot(a.x-p.x,a.y-p.y)<34;
     if(on&&!a._pris[p.i]){
      a._pris[p.i]=true;
-     if(p.i===q.seq[q.idx]){q.idx++;p.lit=1.4;if(q.idx>=q.seq.length){q.estado='ok';q.aberta=true;S.phase='walk';S.lockCx=null;for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*.15);aviso('PORTÃO ABERTO','Siga para o trono')}}
-     else{q.erros++;q.estado='erro';q.tm=0;for(const x of alvos())dano(x,.07,false);aviso('PRISMA ERRADO','Observe a ordem de novo')}
+     if(p.i===q.seq[q.idx]){q.idx++;q.parado=0;p.lit=1.4;if(q.idx>=q.seq.length){q.estado='ok';for(const z of actors)z.pecaAlvo=null;q.aberta=true;S.phase='walk';S.lockCx=null;for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*.15);aviso('PORTÃO ABERTO','Siga para o trono')}}
+     else{q.erros++;q.estado='erro';q.tm=0;q.parado=0;for(const z of actors)z.pecaAlvo=null;for(const x of alvos())dano(x,.07,false);aviso('PRISMA ERRADO','Observe a ordem de novo')}
     }
     if(!on)a._pris[p.i]=false;
    });
@@ -122,6 +129,18 @@ function rachaduras(q,P,S,dt){
   if(l.boom)l.boom+=dt;
  }
  q.lajes=q.lajes.filter(l=>!l.boom||l.boom<.35);
+}
+// o aliado bot anda até o prisma que a peça mandar (só enquanto o puzzle pede ajuda)
+if(typeof modeAI==='function'){
+ const prevModeAI=modeAI;
+ modeAI=function(dt,a){
+  if(a&&a.pecaAlvo&&a.hp>0&&inStage()){
+   const dx=a.pecaAlvo.x-a.x,dy=a.pecaAlvo.y-a.y,d=Math.hypot(dx,dy);
+   if(d>6){const v=Math.min(d,190*dt);a.x+=dx/d*v;a.y+=dy/d*v;a.a=Math.atan2(dy,dx);a.moving=true}else a.moving=false;
+   return true;
+  }
+  return prevModeAI.apply(this,arguments);
+ };
 }
 const prevStep=stepArenaMode;
 stepArenaMode=function(dt){
