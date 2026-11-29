@@ -137,7 +137,7 @@ function lobbyMarkup(def){
   </section>
  </div>
  <footer class="hunt-foot">
-  <div class="hunt-team" role="group" aria-label="Equipe"><button data-hunt-team="solo" class="${save.team==='solo'?'on':''}" aria-pressed="${save.team==='solo'}"><b>Solo</b><small>só você</small></button><button data-hunt-team="duo" class="${save.team==='duo'?'on':''}" aria-pressed="${save.team==='duo'}"><b>Dupla</b><small>aliado bot</small></button><button data-hunt-friend class="amigo"><b>Com amigo</b><small>online · convite</small></button></div>
+  <div class="hunt-team" role="group" aria-label="Equipe"><button data-hunt-team="solo" class="${save.team==='solo'?'on':''}" aria-pressed="${save.team==='solo'}"><b>Solo</b><small>só você</small></button><button data-hunt-team="duo" class="${save.team==='duo'?'on':''}" aria-pressed="${save.team==='duo'}"><b>Dupla</b><small>aliado bot</small></button><button data-hunt-friend class="amigo"><b>Com amigo</b><small>online · convite</small></button><button data-hunt-fila class="amigo"><b>Procurar dupla</b><small>online · 20 s</small></button></div>
   <div class="hunt-record"><small>Melhor tempo</small><b>${rec?mmss(rec):'—'}</b><small>${wins} vitória${wins===1?'':'s'}${tries>wins?` · ${tries} tentativa${tries===1?'':'s'}`:''}</small></div>
   <button class="gold hunt-go" data-hunt-start>⚔ INICIAR CAÇADA</button>
  </footer></div>`;
@@ -208,6 +208,7 @@ document.addEventListener('click',e=>{
  if(sk&&appScreen==='hunt'){const s=sk.dataset.huntSkill!==undefined?lobbyDef.skills[sk.dataset.huntSkill]:lobbyDef.basics[sk.dataset.huntBasic];
   document.querySelectorAll('.hunt-skill').forEach(b=>b.classList.toggle('on',b===sk));
   $('#huntSkillDesc').innerHTML=`<b>${s.name}</b> — ${s.desc}`+(s.cd?` <i>Recarga ${s.cd}s.</i>`:'');return}
+ if(e.target.closest('[data-hunt-fila]')&&appScreen==='hunt'){try{OnlineV45.procurar('cacada')}catch{toast('Online indisponível agora')}return}
  if(e.target.closest('[data-hunt-friend]')&&appScreen==='hunt'){try{if(window.AmigosV68){AmigosV68.abrir()}else toast('Amigos indisponível agora')}catch{}return}
  if(e.target.closest('[data-hunt-start]')&&appScreen==='hunt'){startHunt()}
 });

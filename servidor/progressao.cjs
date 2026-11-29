@@ -71,7 +71,7 @@ function adotar(c) {
 const lvHeroi = (p, h) => (p.heroLv[h] || { lv: 1 }).lv;
 function viraDia(p, agora = Date.now()) {
   const d = dia(agora);
-  if (p.dia.d !== d) p.dia = { d, usado: 0, quartos: 0, ec: 0, eg: 0 };
+  if (p.dia.d !== d) p.dia = { d, usado: 0, quartos: 0, ec: 0, eg: 0, vit: {} };
   if (!p.hoje || p.hoje.d !== d) p.hoje = { d, matches: 0, wins: 0, dano: 0, boss: 0, cacadas: 0, metas: [], bau: false };
   if (!p.pres) p.pres = { streak: 0, last: 0 };
 }
@@ -130,8 +130,10 @@ function conferir(c, chaves, pv, agora = Date.now()) {
 
 /* ---------- concessão no fim da partida ---------- */
 // tabela única de ganhos (modo → [vitória, empate, derrota]); o anti-farm entra como fator f (0, .5 ou 1)
-const MOEDAS = { '1v1': [100, 50, 25], trio: [100, 50, 25], '2v2': [200, 100, 50], cacada: [160, 0, 40] };
-const XP_HEROI = { '1v1': [120, 60, 30], trio: [120, 60, 30], '2v2': [120, 60, 30], cacada: [160, 0, 40] };
+const MOEDAS = { '1v1': [100, 50, 25], trio: [100, 50, 25], '2v2': [200, 100, 50], cacada: [160, 0, 40], cruzada: [160, 0, 40] };
+const XP_HEROI = { '1v1': [120, 60, 30], trio: [120, 60, 30], '2v2': [120, 60, 30], cacada: [160, 0, 40], cruzada: [160, 0, 40] };
+// Caçada do Dia e Cruzada: recompensa só na PRIMEIRA VITÓRIA do dia de cada modo (derrota e vitórias repetidas não pagam; contam só nas metas)
+const UMA_VEZ_POR_DIA = new Set(['cacada', 'cruzada']);
 const XP_CONTA = [50, 30, 20];                          // igual a XP de js/perfil_v42.js (vitória, empate, derrota)
 function moedasDoDia(p, base) {                          // 100% até 1.000 por dia, depois 25% (igual a dailyIncomeQuote do jogo)
   const normal = Math.min(Math.max(0, base), 1000 - p.dia.usado), quartos = (Math.max(0, base) - normal) + p.dia.quartos;
@@ -155,6 +157,12 @@ function conceder(c, { modo, r, hero, f = 1, dano = 0 }, agora = Date.now()) {
   if (MOEDAS[modo] && f > 0 && r >= 0 && r <= 2) {   // contadores das metas do dia: só o que o servidor viu acontecer
     p.hoje.matches++; if (r === 0) p.hoje.wins++; p.hoje.dano += Math.max(0, Math.min(20000, Math.round(+dano) || 0));
     if (modo === 'cacada') { p.hoje.cacadas++; if (r === 0) p.hoje.boss++; }
+  }
+  if (UMA_VEZ_POR_DIA.has(modo) && MOEDAS[modo]) {
+    if (!p.dia.vit) p.dia.vit = {};
+    if (r !== 0) return { ganhou: false, f, motivo: 'derrota', prog: publico(p) };
+    if (p.dia.vit[modo]) return { ganhou: false, f, motivo: 'limite', prog: publico(p) };
+    if (f > 0) p.dia.vit[modo] = true;
   }
   if (!MOEDAS[modo] || !(f > 0) || !(r >= 0 && r <= 2)) return { ganhou: false, f };
   const mo = moedasDoDia(p, Math.round(MOEDAS[modo][r] * f)); p.coins += mo;

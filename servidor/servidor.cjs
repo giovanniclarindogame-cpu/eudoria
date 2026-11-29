@@ -21,7 +21,9 @@ const PORT = +process.env.PORT || 8787, AQUECIDAS = process.env.AQUECIDAS != nul
 const crypto = require('crypto');
 const ORIGENS = (process.env.ORIGENS || '').split(',').map(s => s.trim()).filter(Boolean);
 const TEMPO_SELECAO = +process.env.TEMPO_SELECAO || 30000;   // tempo para escolher o campeão depois de achar os rivais
-const ESPERA_BOT = process.env.ESPERA_BOT != null ? +process.env.ESPERA_BOT : 30000;   // fila sem encher: bots entram no lugar
+const ESPERA_BOT = process.env.ESPERA_BOT != null ? +process.env.ESPERA_BOT : 30000;
+const ESPERA_COOP = process.env.ESPERA_COOP != null ? +process.env.ESPERA_COOP : 20000;   // modos contra o chefe (dupla): 20 s procurando dupla, depois entra um bot
+const espera = modo => (modo === 'cacada' || modo === 'cruzada') ? Math.min(ESPERA_BOT, ESPERA_COOP) : ESPERA_BOT;   // fila sem encher: bots entram no lugar
 const TEMPO_VOLTA = +process.env.TEMPO_VOLTA || 90000;
 const ACEITA_TODOS = process.env.ACEITA_TODOS_HEROIS === '1' || process.env.FASE_TESTE !== '0';   // fase de teste com amigos (padrão): todos os campeões valem; FASE_TESTE=0 volta a conferir os campeões da conta
 const PROTO = 3, BUILD_MINIMO = +process.env.BUILD_MINIMO || 1;   // jogo instalado em versão mais antiga que BUILD_MINIMO precisa atualizar
@@ -57,12 +59,12 @@ function reporAquecidas() { while (aquecidas.length < AQUECIDAS && partidas.size
 
 // o servidor é quem concede XP, moedas e pontos: no fim da partida paga cada jogador que tem conta
 function premiar(p, w, ad) {
-  const modo = p.modo; if (!['1v1', 'trio', '2v2', 'cacada'].includes(modo)) return;
+  const modo = p.modo; if (!['1v1', 'trio', '2v2', 'cacada', 'cruzada'].includes(modo)) return;
   p.slots.forEach((s, i) => {
     const j = s && s.j; if (!j || !j.contaId) return;
     const c = contas.porId(j.contaId); if (!c) return;
     let r;
-    if (modo === 'cacada') r = w === 1 ? 0 : 2;
+    if (modo === 'cacada' || modo === 'cruzada') r = w === 1 ? 0 : 2;
     else { const time = modo === '2v2' ? (i < 2 ? 0 : 1) : i; r = w === -1 || w == null ? 1 : (time === w ? 0 : 2); }
     const rec = p.recDe ? p.recDe(i) : { f: 1 };
     const res = progressao.conceder(c, { modo, r, hero: s.perfil && s.perfil.hero, f: rec.f, dano: ad && ad[i] });
@@ -180,9 +182,9 @@ function completarComBots() {
   for (const modoF of Object.keys(FILAS)) {
     const f = FILAS[modoF], tam = TAM[modoF];
     if (!f.length || f.length >= tam || partidas.size >= MAX_PARTIDAS) continue;
-    if (agora - Math.min(...f.map(x => x.filaDesde || agora)) < ESPERA_BOT) continue;
+    if (agora - Math.min(...f.map(x => x.filaDesde || agora)) < espera(modoF)) continue;
     const grupo = f.splice(0, tam);
-    log(`fila ${modoF}: ${grupo.length} jogador(es) esperando há ${Math.round(ESPERA_BOT / 1000)} s, bots completam`);
+    log(`fila ${modoF}: ${grupo.length} jogador(es) esperando há ${Math.round(espera(modoF) / 1000)} s, bots completam`);
     criarPartida(grupo, modoF);
   }
 }
