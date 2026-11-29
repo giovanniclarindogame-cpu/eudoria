@@ -1,0 +1,214 @@
+'use strict';
+/*
+ * Cruzada Arcade — PEÇAS DE FASE (v88): armadilhas e puzzles únicos de cada fase, sempre em analogia ao chefe que ela representa.
+ * A Caçada é o covil do chefe; a Cruzada é a marcha até ele.
+ *  Fase 1 · Zorvath, "A Marcha Cristalina":
+ *   - Raios de cristal: pilares disparam colunas de energia em pulsos (aviso fino → disparo). Atravesse entre os pulsos.
+ *   - Prismas: 4 prismas acendem numa ordem; pise neles na mesma ordem para abrir o portão do trono. Errar causa um pulso de dano.
+ *   - Piso rachado: lajotas de cristal racham e explodem; saia de cima das que brilham.
+ * Cada peça é desenhada por código (brilho e formas) e troca para arte pintada quando existir em assets/cruzada_zorvath_v88/.
+ * Funciona com o motor de fase de js/fase_arcade.js (estado em modeRun.stage) e no servidor (mesmo código).
+ */
+(function(){
+if(typeof prepareArenaMode==='undefined'||typeof stepArenaMode==='undefined'||typeof integratedDepth==='undefined')return;
+const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=374,BAND_MID=(BAND_TOP+BAND_BOT)/2;
+const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
+const PLANOS={
+ zorvath:[
+  {tipo:'lasers',x0:930,x1:1370,n:5},
+  {tipo:'prismas',x:1900,depois:2},            // depois da onda 2 (nextTrig >= 2)
+  {tipo:'rachaduras',x0:2420,x1:2820}
+ ]
+};
+const inStage=()=>modeRun&&modeRun.id==='stage'&&modeRun.stage;
+const alvos=()=>actors.filter(a=>a.team===0&&a.hp>0);
+function aviso(big,small){   // mesmo cartaz da fase (#arcBanner)
+ let el=document.getElementById('arcBanner');
+ if(!el){el=document.createElement('div');el.id='arcBanner';el.setAttribute('role','status');const bt=document.getElementById('battle');if(!bt)return;bt.appendChild(el)}
+ el.className='';void el.offsetWidth;el.innerHTML=`<b>${big}</b>${small?`<small>${small}</small>`:''}`;el.className='show go';
+}
+function dano(a,pc,fonte){   // dano de ambiente: o dono é o "fantasma" da fase (equipe 1)
+ try{const n=Math.round(a.max*pc);if(fonte&&a.inv>0)return;hit(a,n,b,0,0)}catch(e){}
+}
+
+/* ------------------------------ montagem ------------------------------ */
+function montar(def){
+ const plano=PLANOS[def.id];if(!plano)return null;
+ const P={t:0,pecas:[]};
+ for(const q of plano){
+  if(q.tipo==='lasers'){
+   const pil=[];for(let i=0;i<q.n;i++){pil.push({x:q.x0+(q.x1-q.x0)*i/(q.n-1),off:i*.62,id:i})}
+   P.pecas.push({...q,pil,periodo:3.6});
+  }else if(q.tipo==='prismas'){
+   const pos=[[-150,-38],[-50,42],[50,-42],[150,40]].map(([dx,dy],i)=>({x:q.x+dx,y:BAND_MID+dy,i,cor:CORES[i],lit:0}));
+   const seq=[0,1,2,3].sort(()=>Math.random()-.5);
+   P.pecas.push({...q,pos,seq,estado:'espera',idx:0,tm:0,mostra:0,portaX:q.x+330,aberta:false,erros:0});
+  }else if(q.tipo==='rachaduras'){
+   P.pecas.push({...q,lajes:[],prox:0});
+  }
+ }
+ return P;
+}
+const prevPrepare=prepareArenaMode;
+prepareArenaMode=function(){
+ prevPrepare.apply(this,arguments);
+ try{if(arenaModeId==='stage'&&modeRun&&modeRun.stage){const S=modeRun.stage;S.pecas=montar(S.def);}}catch(e){console.error('[Eldoria] peças da Cruzada',e)}
+};
+
+/* ------------------------------ lógica ------------------------------ */
+function fase(q,P,S,dt){
+ if(q.tipo==='lasers')return lasers(q,P,S,dt);
+ if(q.tipo==='prismas')return prismas(q,P,S,dt);
+ if(q.tipo==='rachaduras')return rachaduras(q,P,S,dt);
+}
+function estadoPilar(q,p,t){
+ const u=((t+p.off)%q.periodo+q.periodo)%q.periodo;
+ if(u>=q.periodo-.45)return'fogo';if(u>=q.periodo-1.45)return'aviso';return'ocioso';
+}
+function lasers(q,P,S,dt){
+ for(const p of q.pil){
+  const e=estadoPilar(q,p,P.t);
+  if(e==='fogo'){
+   if(p.ultimo!=='fogo')p.rodada=(p.rodada||0)+1;   // novo disparo: cada um leva no máximo um golpe por disparo
+   for(const a of alvos()){if(Math.abs(a.x-p.x)<24&&a.y>BAND_TOP-18&&a.y<BAND_BOT+12&&a._lz!==p.id+':'+p.rodada){a._lz=p.id+':'+p.rodada;dano(a,.08,true)}}
+  }
+  p.ultimo=e;p.estado=e;
+ }
+}
+function prismas(q,P,S,dt){
+ const lead=Math.max(...alvos().map(a=>a.x),0);
+ if(q.estado==='espera'){
+  if(S.phase==='walk'&&S.nextTrig>=q.depois&&lead>=q.x-420){
+   q.estado='mostra';q.tm=0;q.mostra=0;S.phase='puzzle';S.lockCx=q.x+40;
+   aviso('PRISMAS DO TRONO','Repita a ordem em que acendem');
+  }
+  return;
+ }
+ if(q.estado==='mostra'){
+  q.tm+=dt;const passo=.85,i=Math.floor(q.tm/passo);
+  q.pos.forEach(p=>p.lit=Math.max(0,p.lit-dt*3));
+  if(i<q.seq.length){if(q.tm%passo<.55)q.pos[q.seq[i]].lit=1}
+  else if(q.tm>q.seq.length*passo+.4){q.estado='entrada';q.idx=0;q.pos.forEach(p=>p.lit=0)}
+ }else if(q.estado==='entrada'){
+  q.pos.forEach(p=>{p.lit=Math.max(0,p.lit-dt*1.4)});
+  for(const a of alvos()){
+   a._pris=a._pris||{};
+   q.pos.forEach(p=>{
+    const on=Math.hypot(a.x-p.x,a.y-p.y)<34;
+    if(on&&!a._pris[p.i]){
+     a._pris[p.i]=true;
+     if(p.i===q.seq[q.idx]){q.idx++;p.lit=1.4;if(q.idx>=q.seq.length){q.estado='ok';q.aberta=true;S.phase='walk';S.lockCx=null;for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*.15);aviso('PORTÃO ABERTO','Siga para o trono')}}
+     else{q.erros++;q.estado='erro';q.tm=0;for(const x of alvos())dano(x,.07,false);aviso('PRISMA ERRADO','Observe a ordem de novo')}
+    }
+    if(!on)a._pris[p.i]=false;
+   });
+  }
+ }else if(q.estado==='erro'){
+  q.tm+=dt;q.pos.forEach(p=>p.lit=Math.max(0,p.lit-dt*2));
+  if(q.tm>1.4){q.estado='mostra';q.tm=0}
+ }
+ // o portão fechado segura os jogadores
+ if(!q.aberta)for(const a of alvos())if(a.x>q.portaX-26)a.x=q.portaX-26;
+}
+function rachaduras(q,P,S,dt){
+ const lead=Math.max(...alvos().map(a=>a.x),0);
+ if(lead>q.x0-260&&lead<q.x1+260){
+  q.prox-=dt;
+  if(q.prox<=0){q.prox=1.15;for(let k=0;k<3;k++){const col=Math.floor(Math.random()*7),row=Math.floor(Math.random()*3);q.lajes.push({x:q.x0+(q.x1-q.x0)*col/6,y:BAND_TOP+(row+.5)*(BAND_BOT-BAND_TOP)/3,t:0,boom:0})}}
+ }
+ for(const l of q.lajes){
+  l.t+=dt;
+  if(l.t>=1&&!l.boom){l.boom=.001;for(const a of alvos())if(Math.hypot(a.x-l.x,(a.y-l.y)*1.4)<46)dano(a,.09,true);try{ring(l.x,l.y,50,'#c58bff',.4)}catch{}}
+  if(l.boom)l.boom+=dt;
+ }
+ q.lajes=q.lajes.filter(l=>!l.boom||l.boom<.35);
+}
+const prevStep=stepArenaMode;
+stepArenaMode=function(dt){
+ const r=prevStep.apply(this,arguments);
+ try{
+  if(!inStage())return r;
+  const S=modeRun.stage,P=S.pecas;
+  if(P&&state==='fight'){P.t+=dt;for(const q of P.pecas)fase(q,P,S,dt)}
+ }catch(e){console.error('[Eldoria] peças da Cruzada',e)}
+ return r;
+};
+
+/* ------------------------------ desenho ------------------------------ */
+const ARTE={};   // arte pintada (opcional): assets/cruzada_zorvath_v88/<nome>.webp
+function arte(nome){
+ if(ARTE[nome]!==undefined)return ARTE[nome];
+ ARTE[nome]=null;const im=new Image();im.onload=()=>{ARTE[nome]=im};im.onerror=()=>{ARTE[nome]=false};im.src='assets/cruzada_zorvath_v88/'+nome+'.webp?v=1';
+ return null;
+}
+function brilho(x,y,r,cor,a){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,cor+Math.round(a*255).toString(16).padStart(2,'0'));g.addColorStop(1,cor+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore()}
+function cristal(x,y,h,w,cor,luz){
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#120a22';ctx.beginPath();ctx.moveTo(0,-h);ctx.lineTo(w,-h*.35);ctx.lineTo(w*.7,0);ctx.lineTo(-w*.7,0);ctx.lineTo(-w,-h*.35);ctx.closePath();ctx.fill();
+ ctx.fillStyle=cor;ctx.globalAlpha=.55+.4*luz;ctx.beginPath();ctx.moveTo(0,-h*.92);ctx.lineTo(w*.55,-h*.38);ctx.lineTo(0,-h*.1);ctx.lineTo(-w*.55,-h*.38);ctx.closePath();ctx.fill();
+ ctx.globalAlpha=1;ctx.strokeStyle='#ffffff55';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.restore();
+}
+function pintaPilar(q,p){
+ const e=p.estado||'ocioso',topo=BAND_TOP-18,fundo=BAND_BOT+14;
+ cristal(p.x,topo+10,34,13,'#c58bff',e==='ocioso'?.2:1);cristal(p.x,fundo+16,34,13,'#c58bff',e==='ocioso'?.2:1);
+ if(e==='aviso'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='#e8b8ff';ctx.globalAlpha=.35+.3*Math.sin(P_T*30);ctx.lineWidth=2;ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(p.x,topo+14);ctx.lineTo(p.x,fundo);ctx.stroke();ctx.restore()}
+ if(e==='fogo'){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const g=ctx.createLinearGradient(p.x-22,0,p.x+22,0);g.addColorStop(0,'#c58bff00');g.addColorStop(.5,'#f4e4ff');g.addColorStop(1,'#c58bff00');
+  ctx.fillStyle=g;ctx.fillRect(p.x-22,topo+14,44,fundo-topo-14);
+  ctx.fillStyle='#ffffffcc';ctx.fillRect(p.x-4,topo+14,8,fundo-topo-14);ctx.restore();
+  brilho(p.x,BAND_MID,70,'#d9a8ff',.45);
+ }
+}
+let P_T=0;
+function pintaPrisma(q,p){
+ const ativo=q.estado==='entrada';
+ ctx.save();ctx.translate(p.x,p.y);
+ ctx.fillStyle='#06061488';ctx.beginPath();ctx.ellipse(0,8,28,10,0,0,TAU);ctx.fill();
+ ctx.strokeStyle=ativo?p.cor+'aa':'#6a5a8a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,6,26,9,0,0,TAU);ctx.stroke();
+ ctx.restore();
+ cristal(p.x,p.y+2,40,15,p.cor,Math.min(1,p.lit));
+ if(p.lit>0)brilho(p.x,p.y-16,60,p.cor,Math.min(1,p.lit)*.7);
+}
+function pintaPorta(q){
+ if(q.aberta&&q.estado==='ok'&&!q.fade)q.fade=1;
+ const a=q.aberta?Math.max(0,(q.fadeT=(q.fadeT||1)-.016)):1;if(a<=0)return;
+ ctx.save();ctx.globalAlpha=a;
+ for(let y=BAND_TOP-30;y<BAND_BOT+30;y+=26)cristal(q.portaX,y+26,34,16,'#9a6bff',.5);
+ brilho(q.portaX,BAND_MID,120,'#b98aff',.35*a);ctx.restore();
+}
+function pintaLaje(l){
+ const k=Math.min(1,l.t),cx=l.x,cy=l.y;
+ ctx.save();ctx.translate(cx,cy);ctx.scale(1,.7);
+ if(!l.boom){
+  ctx.globalAlpha=.4+.5*k;ctx.strokeStyle=k>.7?'#ff9ae0':'#c58bff';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(-26,-6);ctx.lineTo(-6,2);ctx.lineTo(4,-12);ctx.lineTo(24,4);ctx.moveTo(-8,18);ctx.lineTo(2,2);ctx.lineTo(14,22);ctx.stroke();
+  ctx.globalCompositeOperation='lighter';ctx.fillStyle='#c58bff';ctx.globalAlpha=.15+.25*k;ctx.beginPath();ctx.arc(0,0,40,0,TAU);ctx.fill();
+ }else{
+  const e=Math.min(1,l.boom/.3);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-e;ctx.fillStyle='#f4e4ff';ctx.beginPath();ctx.arc(0,0,30+40*e,0,TAU);ctx.fill();
+  ctx.strokeStyle='#c58bff';ctx.lineWidth=4;ctx.stroke();
+ }
+ ctx.restore();
+}
+const prevDepth=integratedDepth;
+integratedDepth=function(){
+ const list=prevDepth.apply(this,arguments);
+ try{
+  if(!inStage())return list;
+  const S=modeRun.stage,P=S.pecas;if(!P)return list;
+  P_T=P.t;
+  for(const q of P.pecas){
+   if(q.tipo==='lasers')for(const p of q.pil){list.push({kind:'cz-pilar',y:BAND_BOT+30,priority:2,paint(){pintaPilar(q,p)}})}
+   else if(q.tipo==='prismas'){
+    for(const p of q.pos)list.push({kind:'cz-prisma',y:p.y,priority:1,paint(){pintaPrisma(q,p)}});
+    if(!q.aberta||q.fadeT>0)list.push({kind:'cz-porta',y:BAND_BOT+40,priority:2,paint(){pintaPorta(q)}});
+   }
+   else if(q.tipo==='rachaduras')for(const l of q.lajes)list.push({kind:'cz-laje',y:l.y-30,priority:0,paint(){pintaLaje(l)}});
+  }
+  return list.sort((x,y)=>x.y-y.y||(x.priority||0)-(y.priority||0));
+ }catch(e){return list}
+};
+
+window.CruzadaPecas={PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
+})();
