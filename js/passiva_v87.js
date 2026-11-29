@@ -4,12 +4,12 @@
  *  - Cada campeão tem 1 ponto por nível (nível 10 = 10 pontos). Três caminhos genéricos: Fúria (ataque), Muralha (defesa) e Fluxo (ritmo).
  *  - Cada caminho tem 3 degraus com 3 opções (escolhe uma por degrau, custa 1 ponto) e termina num nó FINAL exclusivo do campeão (custa 2 pontos).
  *  - Vale em todos os modos, menos Ranqueada (e menos online, até o servidor guardar a progressão — etapa 2).
- *  - A tela da árvore só aparece com PASSIVA_LIBERADA=true (ou ?passiva=1 para testar). Restaurar é grátis por enquanto.
+ *  - A tela da árvore está liberada (botão "Passivas" na tela do campeão); window.PASSIVA_LIBERADA=false ou ?passiva=0 esconde. Restaurar é grátis por enquanto.
  *  - account.passiva[heroi] = {f:'ac',m:'',x:'bk'}  (letras = opção escolhida em cada degrau; 'k' = nó final)
  */
 (function(){
 if(!window.COMBAT_V3||!window.V3API||typeof account==='undefined')return;
-const LIBERADA=window.PASSIVA_LIBERADA===true||/[?&]passiva=1/.test(location.search);
+const LIBERADA=window.PASSIVA_LIBERADA!==false&&!/[?&]passiva=0/.test(location.search);   // liberada para todos; ?passiva=0 esconde (testes)
 const {isHero}=V3API;
 const MAX_LV=10,CUSTO_FINAL=2;
 const NIVEL_PVP=.4;   // peso do nível quando o rival é outro jogador/bot nos modos que não são de campanha (simulação: nível 10 × nível 1 fazia 91% de vitórias)
