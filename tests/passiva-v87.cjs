@@ -13,9 +13,9 @@ async function abre(b,q){
 (async()=>{
  const b=await chromium.launch();
  /* ---------- botão escondido sem a liberação ---------- */
- let p=await abre(b,'');
+ let p=await abre(b,'&passiva=0');
  await p.evaluate(()=>{showScreen('library')});await p.waitForTimeout(300);await p.evaluate(()=>openChampionDetails(3));await p.waitForTimeout(500);
- ok(await p.evaluate(()=>!document.querySelector('.pv87-slot')&&PassivaV87.LIBERADA===false),'sem liberar, o botão de passivas NÃO existe');
+ ok(await p.evaluate(()=>!document.querySelector('.pv87-slot')&&PassivaV87.LIBERADA===false),'com ?passiva=0 o botão de passivas NÃO existe');
  /* ---------- dados ---------- */
  const D=await p.evaluate(()=>{const P=PassivaV87;const nomes=[];let ok3=true;for(let h=0;h<10;h++)for(const c of P.ORDEM){const n=P.noFinal(h,c);if(!n){ok3=false;continue}nomes.push(n.n)}
   return{n:nomes.length,uni:new Set(nomes).size,ok3,opc:P.ORDEM.every(c=>P.CAMINHOS[c].passos.map(s=>s.length).join()==='1,2,3,3')}});
@@ -78,10 +78,10 @@ async function abre(b,q){
  ok(F.temRenasce>0&&F.vivo&&F.hpR>=F.max*.19&&F.morreu2,'final Renasce: sobrevive ao golpe fatal UMA vez e morre no segundo');
  ok(p.errs.length===0,'sem erro no console: '+p.errs.join(' | '));
  /* ---------- com a liberação aparece e funciona ---------- */
- const q=await abre(b,'&passiva=1');
+ const q=await abre(b,'');
  await q.evaluate(()=>{showScreen('library');account.heroLv={3:{lv:6,xp:0}};account.passiva={};saveAccount()});await q.waitForTimeout(300);
  await q.evaluate(()=>openChampionDetails(3));await q.waitForTimeout(600);
- ok(await q.evaluate(()=>!!document.querySelector('.pv87-slot')),'com ?passiva=1 o botão aparece na tela do campeão');
+ ok(await q.evaluate(()=>!!document.querySelector('.pv87-slot')),'liberada: o botão aparece na tela do campeão');
  await q.click('.pv87-slot');await q.waitForTimeout(300);
  ok(await q.evaluate(()=>document.querySelectorAll('.pv87-no').length===30&&document.querySelector('.pv87-pts em').textContent==='6'),'a tela mostra 3 caminhos × (3 degraus de 3 + final) e 6 pontos');
  const aprende=async(c,i,l)=>{await q.click(`[data-pv-c="${c}"][data-pv-i="${i}"][data-pv-l="${l}"]`);await q.click('[data-pv="aprender"]')};
