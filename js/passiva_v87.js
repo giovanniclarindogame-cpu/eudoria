@@ -238,23 +238,27 @@ function html(){
  const h=heroSel,r=limpa(h),liv=livres(h);
  const col=c=>{
   const C=CAMINHOS[c],s=r[c];
-  let g=`<div class="pv87-col" style="--c:${C.cor}"><h4>${C.ic} ${C.n}</h4>`;
+  const rows=[];
   for(let i=0;i<=NP;i++){
    const feito=i<s.length,atual=i===s.length;
-   g+=`<div class="pv87-lig ${feito?'on':''}"></div>`;
+   let row='';
    if(i<NP){
-    g+=`<div class="pv87-linha ${feito?'feito':''}">`;
+    row+=`<div class="pv87-linha ${feito?'feito':''}">`;
     for(let j=0;j<OPC[i];j++){
      const L='abc'[j],esc1=feito&&s[i]===L,pode=atual&&liv>=1,sel=selNo&&selNo.c===c&&selNo.i===i&&selNo.l===L;
-     g+=`<button type="button" class="pv87-no ${esc1?'on':''} ${feito&&!esc1?'off':''} ${pode?'pode':''} ${sel?'sel':''}" data-pv-c="${c}" data-pv-i="${i}" data-pv-l="${L}">${ico(h,c,i,j)}</button>`;
+     row+=`<button type="button" class="pv87-no ${esc1?'on':''} ${feito&&!esc1?'off':''} ${pode?'pode':''} ${sel?'sel':''}" data-pv-c="${c}" data-pv-i="${i}" data-pv-l="${L}">${ico(h,c,i,j)}</button>`;
     }
-    g+='</div>';
+    row+='</div>';
    }else{
     const pode=atual&&liv>=CUSTO_FINAL,sel=selNo&&selNo.c===c&&selNo.i===NP;
-    g+=`<div class="pv87-linha final"><button type="button" class="pv87-no fin ${feito?'on':''} ${pode?'pode':''} ${sel?'sel':''}" data-pv-c="${c}" data-pv-i="${NP}" data-pv-l="k">${ico(h,c,NP,0)}</button></div>`;
+    row+=`<div class="pv87-linha final"><button type="button" class="pv87-no fin ${feito?'on':''} ${pode?'pode':''} ${sel?'sel':''}" data-pv-c="${c}" data-pv-i="${NP}" data-pv-l="k">${ico(h,c,NP,0)}</button></div>`;
    }
+   rows.push({row,feito});
   }
-  return g+`<button type="button" class="pv87-un" data-pv-un="${c}" ${s?'':'disabled'}>↶ Desfazer</button></div>`;
+  // de baixo para cima: o começo fica embaixo e o nó final no topo (rola para cima)
+  let g=`<div class="pv87-col" style="--c:${C.cor}">`;
+  for(let i=NP;i>=0;i--){g+=rows[i].row+`<div class="pv87-lig ${rows[i].feito?'on':''}"></div>`}
+  return g+`<h4>${C.ic} ${C.n}</h4><button type="button" class="pv87-un" data-pv-un="${c}" ${s?'':'disabled'}>↶ Desfazer</button></div>`;
  };
  let info='<p class="pv87-hint">Toque num ícone para ver o que ele faz.</p>';
  if(selNo){
@@ -269,10 +273,15 @@ function html(){
   <div class="pv87-cols">${ORDEM.map(col).join('')}</div>${info}
   <footer><button type="button" class="pv87-rs" data-pv="reset">Restaurar tudo (grátis)</button><small>1 ponto por nível · vale em todos os modos, menos Ranqueada.</small></footer></div>`;
 }
+function desenha(M,inicio){
+ const antes=M.querySelector('.pv87-cols');const st=antes?antes.scrollTop:0;
+ M.innerHTML=html();
+ const c=M.querySelector('.pv87-cols');if(c)c.scrollTop=inicio?c.scrollHeight:st;   // abre olhando o começo (embaixo); depois mantém a posição
+}
 function abrir(h){
  heroSel=+h;selNo=null;limpa(heroSel);
  let M=document.getElementById('passiva87');if(!M){M=document.createElement('div');M.id='passiva87';M.className='pv87';M.setAttribute('role','dialog');M.setAttribute('aria-modal','true');document.body.appendChild(M)}
- M.innerHTML=html();
+ desenha(M,true);
 }
 function fechar(){const M=document.getElementById('passiva87');if(M)M.remove()}
 document.addEventListener('click',e=>{
@@ -281,13 +290,13 @@ document.addEventListener('click',e=>{
  if(bt){e.preventDefault();e.stopPropagation();abrir(heroSel);return}
  if(!M||!M.contains(e.target))return;
  const no_=e.target.closest('[data-pv-l]');
- if(no_){selNo={c:no_.dataset.pvC,i:+no_.dataset.pvI,l:no_.dataset.pvL};M.innerHTML=html();return}
+ if(no_){selNo={c:no_.dataset.pvC,i:+no_.dataset.pvI,l:no_.dataset.pvL};desenha(M);return}
  const un=e.target.closest('[data-pv-un]');
- if(un&&!un.disabled){desfazer(heroSel,un.dataset.pvUn);M.innerHTML=html();return}
+ if(un&&!un.disabled){desfazer(heroSel,un.dataset.pvUn);desenha(M);return}
  const a=e.target.closest('[data-pv]');
  if(a&&a.dataset.pv==='fechar'||e.target===M){fechar();return}
- if(a&&a.dataset.pv==='reset'){restaurar(heroSel);selNo=null;M.innerHTML=html()}
- if(a&&a.dataset.pv==='aprender'&&selNo){escolher(heroSel,selNo.c,selNo.l);M.innerHTML=html()}
+ if(a&&a.dataset.pv==='reset'){restaurar(heroSel);selNo=null;desenha(M)}
+ if(a&&a.dataset.pv==='aprender'&&selNo){escolher(heroSel,selNo.c,selNo.l);desenha(M)}
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('passiva87'))fechar()});
 if(LIBERADA){
