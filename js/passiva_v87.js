@@ -12,7 +12,7 @@ if(!window.COMBAT_V3||!window.V3API||typeof account==='undefined')return;
 const LIBERADA=window.PASSIVA_LIBERADA===true||/[?&]passiva=1/.test(location.search);
 const {isHero}=V3API;
 const MAX_LV=10,CUSTO_FINAL=2;
-const NIVEL_PVP=.5;   // peso do nível quando o rival é outro jogador/bot nos modos que não são de campanha (simulação: nível 10 × nível 1 fazia 91% de vitórias)
+const NIVEL_PVP=.4;   // peso do nível quando o rival é outro jogador/bot nos modos que não são de campanha (simulação: nível 10 × nível 1 fazia 91% de vitórias)
 
 /* ---------------- dados ---------------- */
 // ef: hp,atk,def,spd (fração) · crit (soma) · critDmg (soma) · cdr (fração) · ls (roubo de vida) · exec (dano extra em rival <35% de vida) · regen (vida/s) · mp (energia/s)
@@ -54,7 +54,7 @@ const FINAIS={
 };
 
 /* os números passaram por simulação de equilíbrio (tests/simulacao-passivas.cjs): FATOR ajusta cada caminho; os textos são gerados dos números */
-const FATOR={f:.6,m:.6,x:1.3};
+const FATOR={f:.6,m:.45,x:1.6};
 const pc=v=>Math.round(v*1000)/10,n1=v=>Math.round(v*10)/10;
 const TXT={
  hp:v=>`+${pc(v)}% de vida`,atk:v=>`+${pc(v)}% de ataque`,def:v=>`+${pc(v)}% de defesa`,spd:v=>`+${pc(v)}% de velocidade`,
@@ -116,7 +116,7 @@ function totalDe(r,h){
 }
 /* aplica nível + passivas num lutador (usado também pelo servidor nas partidas online) */
 function aplicaEm(a,lv,reg,esc){
- esc=esc==null?1:esc;   // esc = 0,5 nas partidas entre pessoas (o nível pesa menos no PvP)
+ esc=esc==null?1:esc;   // esc = 0,4 nas partidas entre pessoas (o nível pesa menos no PvP)
  if(!a)return;
  lv=Math.max(1,Math.min(MAX_LV,Math.floor(+lv)||1));
  const r={f:'',m:'',x:''};for(const c of ORDEM)r[c]=(reg&&typeof reg[c]==='string')?reg[c].slice(0,4):'';

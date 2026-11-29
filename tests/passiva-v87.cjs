@@ -47,9 +47,9 @@ async function abre(b,q){
  const E=await p.evaluate(()=>{const P=PassivaV87;account.heroLv={3:{lv:10,xp:0}};account.passiva={3:{f:'aaa',m:'aba',x:''}};
   matchMode='1v1';battleActivity='casual';account.activeChampion=3;selected=[...CHAMPIONS[3].kit];start();
   const a=p,s=a.v3stats||{};return{pv:!!a.pv,hp:a.max,atk:s.atk,crit:s.crit,spd:s.spd,t:P.total(3)}});
- const baseHp=Math.round(1000*(1+.05*9*.5)),T=E.t;   // no PvP o nível pesa metade
+ const baseHp=Math.round(1000*(1+.05*9*.4)),T=E.t;   // no PvP o nível pesa 0,4
  ok(E.pv&&Math.abs(E.hp-Math.round(baseHp*(1+T.hp)))<2&&E.hp>baseHp,'no Casual: nível 10 + passivas aumentam a vida ('+E.hp+' > '+baseHp+')');
- ok(Math.abs(E.atk-(1+.04*9*.5)*(1+T.atk))<1e-6&&E.atk>1.18,'ataque = nível × passiva');
+ ok(Math.abs(E.atk-(1+.04*9*.4)*(1+T.atk))<1e-6&&E.atk>1.14,'ataque = nível × passiva');
  /* ---------- Ranqueada não leva nada ---------- */
  const L=await p.evaluate(()=>{battleActivity='league';matchMode='1v1';start();const r={nulo:!p.v3stats&&!p.pv,max:p.max};battleActivity='casual';return r});
  ok(L.nulo&&L.max<=1000,'na Ranqueada (liga) nem nível nem passivas valem');
@@ -70,8 +70,8 @@ async function abre(b,q){
   prep({f:'',m:'aaak',x:''});const T=P.total(3);out.temRenasce=T.renasce;p.hp=50;hit(p,5000,b,0,0);out.vivo=p.hp>0;out.hpR=p.hp;out.dbg=[T.renasce,p.pv&&p.pv.renasce];out.max=p.max;p.inv=0;hit(p,5000,b,0,0);out.morreu2=p.hp<=0;
   return out});
  ok(F.ex>F.base*1.05,'Caçador de Feridos: mais dano em rival com pouca vida ('+F.base.toFixed(1)+' → '+F.ex.toFixed(1)+')');
- ok(F.ls>5,'Sede devolve vida pelo dano causado ('+F.ls.toFixed(1)+')');
- ok(F.reg>1.5&&F.cd>1.04,'regeneração e recarga rápida funcionam no passo ('+F.reg.toFixed(1)+' vida, recarga '+F.cd.toFixed(2)+' s por 1 s)');
+ ok(F.ls>3,'Sede devolve vida pelo dano causado ('+F.ls.toFixed(1)+')');
+ ok(F.reg>1.2&&F.cd>1.04,'regeneração e recarga rápida funcionam no passo ('+F.reg.toFixed(1)+' vida, recarga '+F.cd.toFixed(2)+' s por 1 s)');
  ok(F.temRenasce>0&&F.vivo&&F.hpR>=F.max*.19&&F.morreu2,'final Renasce: sobrevive ao golpe fatal UMA vez e morre no segundo');
  ok(p.errs.length===0,'sem erro no console: '+p.errs.join(' | '));
  /* ---------- com a liberação aparece e funciona ---------- */
