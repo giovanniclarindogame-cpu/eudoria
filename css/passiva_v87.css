@@ -1,5 +1,8 @@
 /* Árvore de passivas (v87): só aparece com PASSIVA_LIBERADA ou ?passiva=1 */
-.pv87-slot{display:flex;align-items:center;gap:8px;width:max-content;margin:10px auto 0;padding:9px 18px;border-radius:14px;border:2px solid #fff3c2;background:linear-gradient(180deg,#ffe066,#f5b800);color:#4a2a00;font:900 14px system-ui;box-shadow:0 3px 0 #8a5a00;cursor:pointer;touch-action:manipulation}
+.pv87-slot{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:0 8px;border-radius:14px;border:2px solid #fff3c2;background:linear-gradient(180deg,#7bdcff,#2f8fd8);color:#05284a;font:900 13px system-ui;box-shadow:0 3px 0 #1a5a96;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.hero-detail-actions:has(.pv87-slot){grid-template-columns:1fr 1.25fr 1fr!important;gap:8px!important}
+.hero-detail-actions:has(.pv87-slot) button{min-height:0!important;height:40px!important;font-size:13px!important;padding-top:0!important;padding-bottom:0!important}
+.hero-detail-actions:has(.pv87-slot) .pv87-slot{height:40px!important}
 .pv87{position:fixed;inset:0;z-index:9700;display:grid;place-items:center;padding:10px;background:rgba(4,8,30,.8);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
 .pv87-box{width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;border:3px solid #ffd45a;border-radius:20px;background:linear-gradient(180deg,#2a4fb8,#14286f);box-shadow:0 8px 0 #8a5a00,0 18px 40px #000a;overflow:hidden}
 .pv87-box header{display:flex;align-items:center;gap:12px;padding:9px 14px;background:rgba(5,12,50,.45);border-bottom:2px solid rgba(255,212,90,.5)}

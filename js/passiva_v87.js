@@ -307,11 +307,12 @@ if(LIBERADA){
   const r=prevDet.apply(this,arguments);
   try{
    heroSel=Number(id);
-   const el=document.getElementById('heroDetail'),kit=el&&el.querySelector('.hero-kit');
-   if(kit&&!el.querySelector('.pv87-slot')){
+   const el=document.getElementById('heroDetail'),acts=el&&el.querySelector('.hero-detail-actions');
+   if(acts&&!el.querySelector('.pv87-slot')){
     const b=document.createElement('button');b.type='button';b.className='pv87-slot';b.innerHTML=slotHtml(heroSel);
-    kit.insertAdjacentElement('afterend',b);
-   }
+    const conf=acts.querySelector('[data-hero-confirm]');
+    acts.insertBefore(b,conf||null);   // entre "Treinar" e "Selecionar"
+   }else atualizaSlot();
   }catch(e){console.error('[Eldoria] botão de passivas',e)}
   return r;
  };
