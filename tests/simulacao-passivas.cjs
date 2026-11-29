@@ -39,7 +39,7 @@ const MODO=process.argv[2]||'nivel',N=+process.argv[3]||4,HS=(process.argv[4]||'
      V3Modes.swapHero(b,h,1000);V3Modes.swapHero(p,h,1000);b.skin=h;p.skin=h;
      p.v3stats=null;p.pv=null;b.v3stats=null;b.pv=null;
      const bufP=k%2===0;   // o lado com nível/passivas alterna a cada luta (cancela a vantagem de lado)
-     P.aplicaEm(p,bufP?cf.lvP:cf.lvB,bufP?cf.regP:cf.regB);P.aplicaEm(b,bufP?cf.lvB:cf.lvP,bufP?cf.regB:cf.regP);
+     P.aplicaEm(p,bufP?cf.lvP:cf.lvB,bufP?cf.regP:cf.regB,P.NIVEL_PVP);P.aplicaEm(b,bufP?cf.lvB:cf.lvP,bufP?cf.regB:cf.regP,P.NIVEL_PVP);
      state='fight';count=0;time=120;let steps=0;
      while(state==='fight'&&time>0&&p.hp>0&&b.hp>0&&steps<7300){ai(1/60,p);ai(1/60,b);step(1/60);steps++}
      const hp=(bufP?p:b).hp/(bufP?p:b).max,hb=(bufP?b:p).hp/(bufP?b:p).max;
