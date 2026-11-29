@@ -73,3 +73,9 @@
 /* aviso de itens grátis */
 .it85-free{padding:3px 10px;border-radius:999px;border:2px solid #7dff9a;background:rgba(20,80,50,.55);font:900 10px/1.4 system-ui;letter-spacing:.06em;color:#bfffd0;white-space:nowrap}
 @media (max-height:430px){.it85-free{font-size:9px;padding:2px 8px}}
+
+/* item único: já está em outro campeão */
+.it85-cell.usado .it85-ico{filter:grayscale(.8) brightness(.6)}
+.it85-cell.usado small{opacity:.6}
+.it85-cell i.uso{color:#ffb3a0;letter-spacing:.04em}
+.it85-nota{margin:6px 0 0;font:600 11px/1.35 system-ui;color:#ffb3a0;text-align:center}
