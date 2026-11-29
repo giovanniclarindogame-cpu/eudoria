@@ -273,9 +273,11 @@ function html(){
   <div class="pv87-cols">${ORDEM.map(col).join('')}</div>${info}
   <footer><button type="button" class="pv87-rs" data-pv="reset">Restaurar tudo (grátis)</button><small>1 ponto por nível · vale em todos os modos, menos Ranqueada.</small></footer></div>`;
 }
+const slotHtml=h=>{const l=livres(h);return `<span class="pv87-arv">🌳</span> Passivas${l>0?`<em class="pv87-badge">${l}</em>`:''}`};
+function atualizaSlot(){const b=document.querySelector('#heroDetail .pv87-slot');if(b&&heroSel!=null)b.innerHTML=slotHtml(heroSel)}
 function desenha(M,inicio){
  const antes=M.querySelector('.pv87-cols');const st=antes?antes.scrollTop:0;
- M.innerHTML=html();
+ M.innerHTML=html();atualizaSlot();
  const c=M.querySelector('.pv87-cols');if(c)c.scrollTop=inicio?c.scrollHeight:st;   // abre olhando o começo (embaixo); depois mantém a posição
 }
 function abrir(h){
@@ -283,7 +285,7 @@ function abrir(h){
  let M=document.getElementById('passiva87');if(!M){M=document.createElement('div');M.id='passiva87';M.className='pv87';M.setAttribute('role','dialog');M.setAttribute('aria-modal','true');document.body.appendChild(M)}
  desenha(M,true);
 }
-function fechar(){const M=document.getElementById('passiva87');if(M)M.remove()}
+function fechar(){const M=document.getElementById('passiva87');if(M)M.remove();atualizaSlot()}
 document.addEventListener('click',e=>{
  const M=document.getElementById('passiva87');
  const bt=e.target.closest&&e.target.closest('.pv87-slot');
@@ -307,7 +309,7 @@ if(LIBERADA){
    heroSel=Number(id);
    const el=document.getElementById('heroDetail'),kit=el&&el.querySelector('.hero-kit');
    if(kit&&!el.querySelector('.pv87-slot')){
-    const b=document.createElement('button');b.type='button';b.className='pv87-slot';b.textContent='🌳 Passivas';
+    const b=document.createElement('button');b.type='button';b.className='pv87-slot';b.innerHTML=slotHtml(heroSel);
     kit.insertAdjacentElement('afterend',b);
    }
   }catch(e){console.error('[Eldoria] botão de passivas',e)}
