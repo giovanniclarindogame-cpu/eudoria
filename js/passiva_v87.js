@@ -92,10 +92,22 @@ function desfazer(h,c){h=+h;const r=limpa(h);if(!r[c])return false;r[c]=r[c].sli
 function restaurar(h){h=+h;const r=reg(h);r.f=r.m=r.x='';try{saveAccount()}catch{}return true}   // grátis por enquanto
 
 /* ---------------- soma dos efeitos ---------------- */
-function total(h){
- const r=limpa(+h),T={hp:0,atk:0,def:0,spd:0,crit:0,critDmg:0,cdr:0,ls:0,exec:0,exec2:0,regen:0,mp:0,frenesi:0,renasce:0,revide:0};
+function total(h){return totalDe(limpa(+h),+h)}
+function totalDe(r,h){
+ const T={hp:0,atk:0,def:0,spd:0,crit:0,critDmg:0,cdr:0,ls:0,exec:0,exec2:0,regen:0,mp:0,frenesi:0,renasce:0,revide:0};
  for(const c of ORDEM)for(let i=0;i<r[c].length;i++){const n=no(+h,c,i,r[c][i]);if(n)for(const k of Object.keys(n.ef))T[k]=(T[k]||0)+n.ef[k]}
  return T;
+}
+/* aplica nível + passivas num lutador (usado também pelo servidor nas partidas online) */
+function aplicaEm(a,lv,reg){
+ if(!a)return;
+ lv=Math.max(1,Math.min(MAX_LV,Math.floor(+lv)||1));
+ const r={f:'',m:'',x:''};for(const c of ORDEM)r[c]=(reg&&typeof reg[c]==='string')?reg[c].slice(0,4):'';
+ const T=totalDe(r,a.skin),tem=Object.keys(T).some(k=>T[k]);
+ if(lv<=1&&!tem)return;
+ const k=lv-1,st={hp:Math.round(1000*(1+.05*k)),atk:1+.04*k,def:1+.04*k,spd:1+.01*k,crit:.05+.007*k};
+ if(tem){st.hp=Math.round(st.hp*(1+T.hp));st.atk*=1+T.atk;st.def*=1+T.def;st.spd*=1+T.spd;st.crit+=T.crit;if(T.critDmg)st.critDmg=1.5+T.critDmg;a.pv=T}
+ a.v3stats=st;a.v3lv=lv;a.max=st.hp;a.hp=st.hp;
 }
 
 /* ---------------- modos em que vale ---------------- */
@@ -165,8 +177,8 @@ const prevStep=step;
 step=function(dt){
  const r=prevStep.apply(this,arguments);
  try{
-  const a=p;
-  if(a&&a.pv&&state==='fight'&&a.hp>0){
+  if(state==='fight')for(const a of actors){
+   if(!a||!a.pv||a.hp<=0)continue;
    const T=a.pv;
    if(T.cdr){for(const k of a.kit||[])if(a.cd[k]>0)a.cd[k]=Math.max(0,a.cd[k]-dt*T.cdr);if(a.v3dashCD>0)a.v3dashCD=Math.max(0,a.v3dashCD-dt*T.cdr)}
    if(T.regen&&a.hp<a.max)a.hp=Math.min(a.max,a.hp+T.regen*dt);
@@ -260,5 +272,5 @@ if(LIBERADA){
  };
 }
 
-window.PassivaV87={LIBERADA,CAMINHOS,FINAIS,KEY,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
+window.PassivaV87={aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,KEY,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
 })();

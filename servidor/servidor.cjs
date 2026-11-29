@@ -56,7 +56,7 @@ function novoWorker() {
 function reporAquecidas() { while (aquecidas.length < AQUECIDAS && partidas.size + aquecidas.length < MAX_PARTIDAS) aquecidas.push(novoWorker()); }
 
 // o servidor é quem concede XP, moedas e pontos: no fim da partida paga cada jogador que tem conta
-function premiar(p, w) {
+function premiar(p, w, ad) {
   const modo = p.modo; if (!['1v1', 'trio', '2v2', 'cacada'].includes(modo)) return;
   p.slots.forEach((s, i) => {
     const j = s && s.j; if (!j || !j.contaId) return;
@@ -65,7 +65,7 @@ function premiar(p, w) {
     if (modo === 'cacada') r = w === 1 ? 0 : 2;
     else { const time = modo === '2v2' ? (i < 2 ? 0 : 1) : i; r = w === -1 || w == null ? 1 : (time === w ? 0 : 2); }
     const rec = p.recDe ? p.recDe(i) : { f: 1 };
-    const res = progressao.conceder(c, { modo, r, hero: s.perfil && s.perfil.hero, f: rec.f });
+    const res = progressao.conceder(c, { modo, r, hero: s.perfil && s.perfil.hero, f: rec.f, dano: ad && ad[i] });
     contas.marcar(c);
     enviar(j.ws, JSON.stringify({ t: 'premio', r, modo, ...res }));
   });
@@ -73,7 +73,7 @@ function premiar(p, w) {
 function tratarWorker(e, m) {
   if (m.k === 'pronta') { e.pronta = true; if (m.erros) log('aviso: o jogo carregou com', m.erros, 'erros'); const f = e.esperando; e.esperando = []; f.forEach(fn => fn()); }
   else if (m.k === 'send') { const p = e.p; if (!p) return; enviarPara(p, m.slot, m.m); }
-  else if (m.k === 'fim') { const p = e.p; if (!p || p.fim) return; p.fim = true; try { premiar(p, m.w); } catch (err) { log('erro ao premiar:', err.message); } stats.partidasTerminadas++; limparReconexoes(p); setTimeout(() => encerrar(p, true), 20000).unref(); }
+  else if (m.k === 'fim') { const p = e.p; if (!p || p.fim) return; p.fim = true; try { premiar(p, m.w, m.ad); } catch (err) { log('erro ao premiar:', err.message); } stats.partidasTerminadas++; limparReconexoes(p); setTimeout(() => encerrar(p, true), 20000).unref(); }
   else if (m.k === 'estado') { const p = e.p; if (!p) return; const s = p.slots[m.slot]; if (s && s.j) enviar(s.j.ws, JSON.stringify({ ...p.matchObj(m.slot), t: 'volta', est: m.est })); }
   else if (m.k === 'stats') { stats.ticks += m.ticks; stats.ticksTarde += m.tarde; stats.tickMedio = stats.tickMedio * .8 + m.media * .2; stats.tickMax = Math.max(stats.tickMax * .9, m.max); }
   else if (m.k === 'erro') { stats.erros++; stats.ultimoErro = m.m; }
@@ -228,11 +228,12 @@ function criarPartida(jog, modo, fixos) {
     return { t: 'match', slot, seed, hh: o.perfil.hero, gh: me.perfil.hero, them: o.perfil, rec: recDe(slot) };
   };
   p.iniciar = () => {
+    const pg = slots.map(s => { const c = s && s.j && s.j.contaId && contas.porId(s.j.contaId); return c ? progressao.statsDe(c, s.perfil && s.perfil.hero) : null; });   // nível e passivas de cada vaga
     slots.forEach((s, i) => { if (s.j) enviar(s.j.ws, JSON.stringify(p.matchObj(i))); });
     const bots = slots.map(s => !s.j), hs = slots.map(s => s.perfil.hero), nomes = slots.map(s => s.perfil.name), its = slots.map(s => s.perfil.item || null);
-    if (modo === '2v2' || modo === 'coroa' || modo === 'cacada') e.w.postMessage({ k: 'iniciar', modo, seed, h: hs, n: nomes, it: its, bots });
-    else if (modo === 'trio') { const teams = slots.map(s => timeDe(s)); e.w.postMessage({ k: 'iniciar', modo, seed, h0: teams[0][0], h1: teams[1][0], teams, n0: nomes[0], n1: nomes[1], it: its, bots }); }
-    else e.w.postMessage({ k: 'iniciar', seed, h0: hs[0], h1: hs[1], n0: nomes[0], n1: nomes[1], it: its, bots });
+    if (modo === '2v2' || modo === 'coroa' || modo === 'cacada') e.w.postMessage({ k: 'iniciar', modo, seed, h: hs, n: nomes, it: its, bots, pg });
+    else if (modo === 'trio') { const teams = slots.map(s => timeDe(s)); e.w.postMessage({ k: 'iniciar', modo, seed, h0: teams[0][0], h1: teams[1][0], teams, n0: nomes[0], n1: nomes[1], it: its, bots, pg }); }
+    else e.w.postMessage({ k: 'iniciar', seed, h0: hs[0], h1: hs[1], n0: nomes[0], n1: nomes[1], it: its, bots, pg });
     p.iniciada = true; p.timerLiberar = setTimeout(() => liberar(p), 30000); checarLiberar(p);
   };
   log(`partida ${id} (${modo}): ${slots.map(s => s.perfil.name).join(' × ')} (ativas: ${partidas.size})`);
@@ -489,6 +490,7 @@ function rotaConta(req, res) {
     let m; try { m = JSON.parse(corpo || '{}'); } catch { return responder(res, 400, { erro: 'json' }); }
     if (rota === '/conta/criar') { const r = contas.criar(m.chaves); if (r.erro) return responder(res, r.erro === 'cheio' ? 503 : 400, r); log(`conta criada (${contas.total()} no total)`); return responder(res, 200, r); }
     if (rota === '/conta/entrar') { const r = contas.entrar(m.codigo); return r ? responder(res, 200, r) : responder(res, 404, { erro: 'codigo' }); }
+    if (rota === '/conta/acao') { const c = contas.porCodigo(m.codigo); if (!c) return responder(res, 404, { erro: 'codigo' }); const r = progressao.acao(c, String(m.acao || ''), String(m.id || '')); contas.marcar(c); return responder(res, r.ok ? 200 : 400, r); }
     if (rota === '/conta/salvar') { const r = contas.salvar(m.codigo, m.chaves, m.base, m.pv); if (r.erro) return responder(res, r.erro === 'codigo' ? 404 : 400, r); return responder(res, r.conflito ? 409 : 200, r); }
     responder(res, 404, { erro: 'rota' });
   });

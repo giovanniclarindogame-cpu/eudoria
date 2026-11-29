@@ -13,9 +13,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await p.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'))});
   await p.goto('http://localhost:8000/index.html?semsala=1&servidor=ws://localhost:'+PORT);await p.waitForTimeout(900);
   await p.getByText('ENTRAR',{exact:true}).click();await p.fill('#profileName','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1800);
-  ok(await p.evaluate(()=>typeof ProgSrv==='object'&&!ProgSrv.ativo()),'sem conta no servidor, nada muda (ganho local continua)');
+  ok(await p.evaluate(()=>typeof ProgSrv==='object'&&ProgSrv.ativo()&&!ProgSrv.temConta()&&awardMatchCoins(100)===0),'sem conta o ganho offline também está desligado');
   await p.evaluate(async()=>{account.coins=300;saveAccount();await ContaSrv.criar()});await p.waitForTimeout(300);
-  ok(await p.evaluate(()=>ProgSrv.ativo()&&account.coins===300),'conta criada: o servidor adota as 300 moedas');
+  ok(await p.evaluate(()=>ProgSrv.temConta()&&account.coins===300),'conta criada: o servidor adota as 300 moedas');
   // com conta, ganhos locais ficam desligados
   const L=await p.evaluate(()=>{const c0=account.coins;const r=awardMatchCoins(100);return{r,c:account.coins-c0}});
   ok(L.r===0&&L.c===0,'awardMatchCoins não paga mais no aparelho');

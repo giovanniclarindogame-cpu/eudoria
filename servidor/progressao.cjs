@@ -15,13 +15,14 @@
 const ITENS = require('./itens.cjs');
 const CHAVE = 'eldoria-champions-v1';
 const MAX_LV_HEROI = 10, MAX_LV_CONTA = 100;
-const EXTRA_DIA = { coins: 800, crystals: 60 };      // ganho aceito do cliente por dia (missões, giro diário, jornada…)
+const EXTRA_DIA = { coins: 0, crystals: 200 };       // ganho aceito do cliente por dia (o que ainda é calculado no aparelho: jornada inicial, cristais de duplicata)
 const TETO_ADOCAO = { coins: 60000, crystals: 3000 };
 const CAMINHOS = ['f', 'm', 'x'];
 const NEED_HEROI = lv => 60 + 40 * lv;               // igual a js/niveis_v3.js
 const NEED_CONTA = lv => 80 + 20 * lv;               // igual a js/perfil_v42.js
 
-const dia = (t = Date.now()) => { const d = new Date(t); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+const dia = (t = Date.now()) => { const d = new Date(t - 3 * 36e5);   // dia de Brasília (UTC-3)
+  return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 const int = (v, mn, mx, pad = 0) => { v = Math.floor(+v); return Number.isFinite(v) ? Math.max(mn, Math.min(mx, v)) : pad; };
 
 function lerConta(chaves) { try { const a = JSON.parse(chaves && chaves[CHAVE]); return a && typeof a === 'object' ? a : null; } catch { return null; } }
@@ -45,7 +46,7 @@ function passivaLimpa(entrada, lv) {
 }
 
 /* ---------- registro ---------- */
-function novo() { return { v: 1, coins: 0, crystals: 0, heroLv: {}, conta: { lv: 1, xp: 0, total: 0 }, passiva: {}, dia: { d: 0, usado: 0, quartos: 0, ec: 0, eg: 0 }, adotada: Date.now() }; }
+function novo() { return { v: 1, pres: { streak: 0, last: 0 }, coins: 0, crystals: 0, heroLv: {}, conta: { lv: 1, xp: 0, total: 0 }, passiva: {}, dia: { d: 0, usado: 0, quartos: 0, ec: 0, eg: 0 }, hoje: { d: 0, matches: 0, wins: 0, dano: 0, boss: 0, cacadas: 0, metas: [], bau: false }, adotada: Date.now() }; }
 
 function heroLvLimpo(src) {
   const out = {};
@@ -67,11 +68,20 @@ function adotar(c) {
   c.prog = p; return p;
 }
 const lvHeroi = (p, h) => (p.heroLv[h] || { lv: 1 }).lv;
-function viraDia(p, agora = Date.now()) { const d = dia(agora); if (p.dia.d !== d) p.dia = { d, usado: 0, quartos: 0, ec: 0, eg: 0 }; }
+function viraDia(p, agora = Date.now()) {
+  const d = dia(agora);
+  if (p.dia.d !== d) p.dia = { d, usado: 0, quartos: 0, ec: 0, eg: 0 };
+  if (!p.hoje || p.hoje.d !== d) p.hoje = { d, matches: 0, wins: 0, dano: 0, boss: 0, cacadas: 0, metas: [], bau: false };
+  if (!p.pres) p.pres = { streak: 0, last: 0 };
+}
+const diaAnterior = d => dia(Date.UTC(Math.floor(d / 10000), Math.floor(d / 100) % 100 - 1, d % 100, 12) - 864e5 + 3 * 36e5);
 
 /* ---------- o que o servidor devolve para o cliente refletir ---------- */
 function publico(p) {
-  return { v: p.v, coins: p.coins, crystals: p.crystals, heroLv: p.heroLv, conta: p.conta, passiva: p.passiva, extra: { ec: p.dia.ec, eg: p.dia.eg, max: EXTRA_DIA } };
+  const hojeOk = p.hoje && p.hoje.d === dia();
+  return { v: p.v, coins: p.coins, crystals: p.crystals, heroLv: p.heroLv, conta: p.conta, passiva: p.passiva, extra: { ec: p.dia.ec, eg: p.dia.eg, max: EXTRA_DIA },
+    hoje: hojeOk ? { matches: p.hoje.matches, wins: p.hoje.wins, dano: p.hoje.dano, boss: p.hoje.boss, cacadas: p.hoje.cacadas, metas: p.hoje.metas, bau: p.hoje.bau } : { matches: 0, wins: 0, dano: 0, boss: 0, cacadas: 0, metas: [], bau: false },
+    pres: { streak: p.pres ? p.pres.streak : 0, hoje: !!(p.pres && p.pres.last === dia()), ontem: !!(p.pres && p.pres.last === diaAnterior(dia())) } };
 }
 
 /* ---------- confere o pacote que o cliente mandou e reescreve o que é do servidor ---------- */
@@ -139,8 +149,12 @@ function subirConta(p, xp) {
   p.coins += moedas; return { ups, ganho: xp, lv: k.lv, moedas };
 }
 // r: 0 = vitória, 1 = empate, 2 = derrota. f: fator do anti-farm. Retorna o que mostrar ao jogador.
-function conceder(c, { modo, r, hero, f = 1 }, agora = Date.now()) {
+function conceder(c, { modo, r, hero, f = 1, dano = 0 }, agora = Date.now()) {
   const p = adotar(c); viraDia(p, agora);
+  if (MOEDAS[modo] && f > 0 && r >= 0 && r <= 2) {   // contadores das metas do dia: só o que o servidor viu acontecer
+    p.hoje.matches++; if (r === 0) p.hoje.wins++; p.hoje.dano += Math.max(0, Math.min(20000, Math.round(+dano) || 0));
+    if (modo === 'cacada') { p.hoje.cacadas++; if (r === 0) p.hoje.boss++; }
+  }
   if (!MOEDAS[modo] || !(f > 0) || !(r >= 0 && r <= 2)) return { ganhou: false, f };
   const mo = moedasDoDia(p, Math.round(MOEDAS[modo][r] * f)); p.coins += mo;
   const h = Number.isInteger(hero) && hero >= 0 && hero < 10 ? subirHeroi(p, hero, Math.round(XP_HEROI[modo][r] * f)) : null;
@@ -149,4 +163,39 @@ function conceder(c, { modo, r, hero, f = 1 }, agora = Date.now()) {
   return { ganhou: true, f, moedas: mo + k.moedas, heroi: h && { id: hero, ...h }, conta: k, prog: publico(p) };
 }
 
-module.exports = { adotar, conferir, conceder, publico, passivaLimpa, EXTRA_DIA, NEED_HEROI, NEED_CONTA };
+
+/* ---------- resgates (presente diário, metas e baú) ---------- */
+const PRESENTE = [{ c: 50 }, { c: 60 }, { c: 70, g: 5 }, { c: 80 }, { c: 100 }, { c: 120, g: 5 }, { c: 150, g: 25 }];   // igual a GIFT de js/retencao.js
+const METAS = { wins: { t: 2, k: 'wins', c: 50 }, matches: { t: 4, k: 'matches', c: 40 }, boss: { t: 1, k: 'boss', g: 8 }, hunt: { t: 1, k: 'cacadas', c: 45 }, damage: { t: 2500, k: 'dano', c: 45 } };
+const BAU = { g: 20 };
+function acao(c, nome, id, agora = Date.now()) {
+  const p = adotar(c); viraDia(p, agora); const hoje = dia(agora);
+  if (nome === 'presente') {
+    if (p.pres.last === hoje) return { ok: false, erro: 'ja' };
+    const seq = p.pres.last === diaAnterior(hoje) ? p.pres.streak + 1 : 1, r = PRESENTE[(seq - 1) % 7];
+    p.pres = { streak: seq, last: hoje }; p.coins += r.c || 0; p.crystals += r.g || 0; p.v++;
+    return { ok: true, premio: r, prog: publico(p) };
+  }
+  if (nome === 'meta') {
+    const m = METAS[id]; if (!m) return { ok: false, erro: 'meta' };
+    if (p.hoje.metas.includes(id)) return { ok: false, erro: 'ja' };
+    if ((p.hoje[m.k] || 0) < m.t) return { ok: false, erro: 'falta', atual: p.hoje[m.k] || 0 };
+    p.hoje.metas.push(id); p.coins += m.c || 0; p.crystals += m.g || 0; p.v++;
+    return { ok: true, premio: { c: m.c || 0, g: m.g || 0 }, prog: publico(p) };
+  }
+  if (nome === 'bau') {
+    if (p.hoje.bau) return { ok: false, erro: 'ja' };
+    if (p.hoje.metas.length < 3) return { ok: false, erro: 'falta' };
+    p.hoje.bau = true; p.crystals += BAU.g; p.v++;
+    return { ok: true, premio: { c: 0, g: BAU.g }, prog: publico(p) };
+  }
+  return { ok: false, erro: 'acao' };
+}
+
+// nível e passivas de um campeão da conta, para a luta online (o servidor é quem sabe)
+function statsDe(c, hero) {
+  const p = adotar(c);
+  if (!Number.isInteger(hero) || hero < 0 || hero > 9) return null;
+  return { hero, lv: lvHeroi(p, hero), pas: p.passiva[hero] || null };
+}
+module.exports = { statsDe, acao, adotar, conferir, conceder, publico, passivaLimpa, EXTRA_DIA, NEED_HEROI, NEED_CONTA };
