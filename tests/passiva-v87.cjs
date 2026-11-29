@@ -55,8 +55,8 @@ async function abre(b,q){
  ok(L.nulo&&L.max<=1000,'na Ranqueada (liga) nem nível nem passivas valem');
  /* ---------- efeitos ---------- */
  const F=await p.evaluate(()=>{
-  const P=PassivaV87;account.heroLv={3:{lv:10,xp:0}};const out={};
-  const prep=pas=>{account.passiva={3:pas};battleActivity='casual';matchMode='1v1';account.activeChampion=3;selected=[...CHAMPIONS[3].kit];start();state='fight';p.inv=0;b.inv=0;b.v3stats=null;b.pv=null;if(p.v3stats)p.v3stats.crit=0};   // sem crítico aleatório nas comparações
+  const P=PassivaV87;account.heroLv={3:{lv:10,xp:0}};const out={};Math.random=()=>.5;   // sem sorteio (crítico, esquiva) nas comparações
+  const prep=pas=>{account.passiva={3:pas};battleActivity='casual';matchMode='1v1';account.activeChampion=3;selected=[...CHAMPIONS[3].kit];start();state='fight';p.inv=0;b.inv=0;p.guard=false;b.guard=false;p.dodgeTime=0;b.dodgeTime=0;b.v3stats=null;b.pv=null;if(p.v3stats)p.v3stats.crit=0};   // sem crítico aleatório nas comparações
   const dano=(t,o,n)=>{const h=t.hp;hit(t,n,o,0,0);return h-t.hp};
   // dano base (sem passiva ofensiva) x com Caçador de Feridos
   prep({f:'',m:'',x:''});const base=dano(b,p,100);

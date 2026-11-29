@@ -161,7 +161,7 @@ start=function(){
 let emHit=false;
 const prevHit=hit;
 hit=function(t,n,o,k,an,id){
- let usouRenasce=false;
+ let arm=false;
  try{
   if(!emHit&&n>0){
    const A=o&&o.pv,B=t&&t.pv;
@@ -172,15 +172,20 @@ hit=function(t,n,o,k,an,id){
     if(A.frenesi&&o.hp<o.max*.4)m+=A.frenesi;
     n*=m;
    }
-   if(B&&o&&o!==t&&o.team!==t.team&&B.renasce&&!t.pvRenasceUsado&&state==='fight'&&n>=t.hp&&t.hp>0){
-    t.pvRenasceUsado=true;usouRenasce=true;n=Math.max(0,t.hp-1);
-   }
+   // Renasce: ganha uma vida extra "de mentira" enquanto o golpe é calculado; se ela acabar, o golpe era fatal
+   if(B&&B.renasce&&!t.pvRenasceUsado&&state==='fight'&&t.hp>0&&o&&o!==t&&o.team!==t.team){arm=true;t.hp+=1e6}
   }
  }catch{}
- const hp0=t&&t.hp;
- const r=prevHit.call(this,t,n,o,k,an,id);
+ const hp0=t&&t.hp-(arm?1e6:0);
+ let r;
+ try{r=prevHit.call(this,t,n,o,k,an,id)}
+ finally{if(arm)t.hp-=1e6}
  try{
-  if(usouRenasce&&t.hp>0){t.hp=Math.max(t.hp,t.max*t.pv.renasce);t.inv=Math.max(t.inv||0,.8);try{float(t.x,t.y-60,'RENASCE!','#ffd45a');ring(t.x,t.y,90,'#ffd45a',.4)}catch{}if(t===p)try{toast('Passiva final: você renasceu!')}catch{}}
+  if(arm&&t.hp<=0){
+   t.pvRenasceUsado=true;t.hp=Math.max(1,t.max*t.pv.renasce);t.inv=Math.max(t.inv||0,.8);t.root=0;t.hitReact=0;
+   try{float(t.x,t.y-60,'RENASCE!','#ffd45a');ring(t.x,t.y,90,'#ffd45a',.4)}catch{}
+   if(t===p)try{toast('Passiva final: você renasceu!')}catch{}
+  }
   if(!emHit&&t&&t.pv&&o&&o!==t&&o.team!==t.team&&t.pv.revide){
    const dealt=Math.max(0,hp0-t.hp);
    if(dealt>0&&o.hp>0){emHit=true;try{prevHit.call(this,o,dealt*t.pv.revide,t,0,0)}finally{emHit=false}}
