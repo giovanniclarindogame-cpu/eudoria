@@ -13,7 +13,7 @@
 if(typeof prepareArenaMode==='undefined'||typeof stepArenaMode==='undefined'||typeof integratedDepth==='undefined')return;
 const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=374,BAND_MID=(BAND_TOP+BAND_BOT)/2;
 // números de equilíbrio (simulação: tests/simulacao-cruzada-v88.cjs)
-const CFG={laser:.05,laje:.05,erro:.04,ondas:.55,capHp:2.5,capDmg:1,bomba:1,cura:.12};
+const CFG={laser:.05,laje:.05,erro:.04,ondas:.55,capHp:2.5,capDmg:1,bomba:1,cura:.12,duo:1.6};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
 const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
 const PLANOS={
  zorvath:[
@@ -58,7 +58,7 @@ function montar(def){
 const prevPrepare=prepareArenaMode;
 prepareArenaMode=function(){
  prevPrepare.apply(this,arguments);
- try{if(arenaModeId==='stage'&&modeRun&&modeRun.stage){const S=modeRun.stage;S.pecas=montar(S.def);}}catch(e){console.error('[Eldoria] peças da Cruzada',e)}
+ try{if(arenaModeId==='stage'&&modeRun&&modeRun.stage){const S=modeRun.stage;S.pecas=montar(S.def);if(S.pecas&&S.duo)S.mul=CFG.duo;}}catch(e){console.error('[Eldoria] peças da Cruzada',e)}
 };
 
 /* ------------------------------ lógica ------------------------------ */
