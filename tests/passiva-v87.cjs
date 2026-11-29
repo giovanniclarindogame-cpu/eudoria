@@ -18,9 +18,9 @@ async function abre(b,q){
  ok(await p.evaluate(()=>!document.querySelector('.pv87-slot')&&PassivaV87.LIBERADA===false),'sem liberar, o botão de passivas NÃO existe');
  /* ---------- dados ---------- */
  const D=await p.evaluate(()=>{const P=PassivaV87;const nomes=[];let ok3=true;for(let h=0;h<10;h++)for(const c of P.ORDEM){const n=P.noFinal(h,c);if(!n){ok3=false;continue}nomes.push(n.n)}
-  return{n:nomes.length,uni:new Set(nomes).size,ok3,opc:P.ORDEM.every(c=>P.CAMINHOS[c].passos.length===3&&P.CAMINHOS[c].passos.every(s=>s.length===3))}});
+  return{n:nomes.length,uni:new Set(nomes).size,ok3,opc:P.ORDEM.every(c=>P.CAMINHOS[c].passos.map(s=>s.length).join()==='1,2,3,3')}});
  ok(D.n===30&&D.uni===30&&D.ok3,'são 30 nós finais, um exclusivo por caminho de cada um dos 10 heróis');
- ok(D.opc,'3 caminhos × 3 degraus × 3 opções');
+ ok(D.opc,'3 caminhos × 4 degraus com 1, 2, 3 e 3 opções (9 por caminho) + final');
  /* ---------- regras de pontos ---------- */
  const R=await p.evaluate(()=>{const P=PassivaV87;const out={};account.heroLv={};account.passiva={};
   out.p1=P.pontos(3);
@@ -29,19 +29,20 @@ async function abre(b,q){
   account.heroLv[3]={lv:10,xp:0};
   out.liv10=P.livres(3);
   out.pula=P.escolher(3,'m','k');                        // não pode pular para o final
-  P.escolher(3,'m','a');P.escolher(3,'m','b');P.escolher(3,'m','c');
+  P.escolher(3,'m','a');P.escolher(3,'m','b');P.escolher(3,'m','c');out.degrau4=P.escolher(3,'m','a');
+  out.letraRuim=P.escolher(3,'f','c');                   // o 2º degrau só tem 2 opções
   out.finalOk=P.escolher(3,'m','k');                     // gasta 2
   out.gasto=P.gasto(3);out.liv=P.livres(3);
-  out.f1=P.escolher(3,'f','a');P.escolher(3,'f','b');P.escolher(3,'f','a');   // 5 + 3 = 8
-  out.finalF=P.escolher(3,'f','k');                      // 8+2=10
+  out.f1=P.escolher(3,'f','a');P.escolher(3,'f','a');P.escolher(3,'f','a');   // f já tinha 1: 1+3 = 4 pontos em f
+  out.finalF=P.escolher(3,'f','k');                      // sem pontos para o final (precisaria de 2)
   out.finalF2=P.escolher(3,'x','a');                     // sem pontos
   out.liv0=P.livres(3);
   P.desfazer(3,'f');out.livDes=P.livres(3);
   account.heroLv[3]={lv:4,xp:0};P.limpa(3);out.apos=P.gasto(3)<=4;   // nível menor tira o excesso
   P.restaurar(3);out.zero=P.gasto(3);return out});
  ok(R.p1===1&&R.nao===true&&R.sem===false,'nível 1 = 1 ponto; sem ponto não escolhe');
- ok(R.liv10===9&&R.pula===false&&R.finalOk===true&&R.gasto===6&&R.liv===4,'nível 10 = 10 pontos (1 já gasto); final só depois dos 3 degraus e custa 2');
- ok(R.f1===true&&R.finalF===true&&R.finalF2===false&&R.liv0===0&&R.livDes===2,'gasta os 10 pontos, não passa disso, desfazer devolve');
+ ok(R.liv10===9&&R.pula===false&&R.degrau4===true&&R.letraRuim===false&&R.finalOk===true&&R.gasto===7&&R.liv===3,'nível 10 = 10 pontos (1 já gasto); o final só vem depois dos 4 degraus, custa 2, e o 2º degrau só tem 2 opções');
+ ok(R.f1===true&&R.finalF===false&&R.finalF2===false&&R.liv0===0&&R.livDes===1,'gasta os 10 pontos, não passa disso, desfazer devolve');
  ok(R.apos&&R.zero===0,'baixar de nível tira o excesso; restaurar é grátis e zera tudo');
  /* ---------- na luta (casual) ---------- */
  const E=await p.evaluate(()=>{const P=PassivaV87;account.heroLv={3:{lv:10,xp:0}};account.passiva={3:{f:'aaa',m:'aba',x:''}};
@@ -60,14 +61,16 @@ async function abre(b,q){
   const dano=(t,o,n)=>{const h=t.hp;hit(t,n,o,0,0);return h-t.hp};
   // dano base (sem passiva ofensiva) x com Caçador de Feridos
   prep({f:'',m:'',x:''});const base=dano(b,p,100);
-  prep({f:'ab',m:'',x:''});b.hp=b.max*.2;const ex=dano(b,p,100);
+  prep({f:'aab',m:'',x:''});b.hp=b.max*.2;   // 3º degrau, opção b = Caçador de Feridos
+  const ex=dano(b,p,100);
   out.base=base;out.ex=ex;
   // roubo de vida (Sede)
-  prep({f:'ba',m:'',x:''});p.hp=p.max*.5;const h0=p.hp;dano(b,p,200);out.ls=p.hp-h0;
+  prep({f:'aaa',m:'',x:''});p.hp=p.max*.5;   // 3º degrau, opção a = Sede
+  const h0=p.hp;dano(b,p,200);out.ls=p.hp-h0;
   // regen + recarga pelo step
-  prep({f:'',m:'ac',x:'ccc'});p.hp=p.max*.5;p.cd[p.kit[0]]=5;const hp1=p.hp;for(let i=0;i<60;i++)step(1/60);out.reg=p.hp-hp1;out.cd=5-p.cd[p.kit[0]];
+  prep({f:'',m:'aac',x:'abaa'});p.hp=p.max*.5;p.cd[p.kit[0]]=5;const hp1=p.hp;for(let i=0;i<60;i++)step(1/60);out.reg=p.hp-hp1;out.cd=5-p.cd[p.kit[0]];
   // renasce (final Muralha do Guardião Solar, caminho m tem os 3 degraus + final)
-  prep({f:'',m:'aaak',x:''});const T=P.total(3);out.temRenasce=T.renasce;p.hp=50;hit(p,5000,b,0,0);out.vivo=p.hp>0;out.hpR=p.hp;out.dbg=[T.renasce,p.pv&&p.pv.renasce];out.max=p.max;p.inv=0;hit(p,5000,b,0,0);out.morreu2=p.hp<=0;
+  prep({f:'',m:'aaaak',x:''});const T=P.total(3);out.temRenasce=T.renasce;p.hp=50;hit(p,5000,b,0,0);out.vivo=p.hp>0;out.hpR=p.hp;out.dbg=[T.renasce,p.pv&&p.pv.renasce];out.max=p.max;p.inv=0;hit(p,5000,b,0,0);out.morreu2=p.hp<=0;
   return out});
  ok(F.ex>F.base*1.05,'Caçador de Feridos: mais dano em rival com pouca vida ('+F.base.toFixed(1)+' → '+F.ex.toFixed(1)+')');
  ok(F.ls>3,'Sede devolve vida pelo dano causado ('+F.ls.toFixed(1)+')');
@@ -82,11 +85,11 @@ async function abre(b,q){
  await q.click('.pv87-slot');await q.waitForTimeout(300);
  ok(await q.evaluate(()=>document.querySelectorAll('.pv87-no').length===30&&document.querySelector('.pv87-pts em').textContent==='6'),'a tela mostra 3 caminhos × (3 degraus de 3 + final) e 6 pontos');
  const aprende=async(c,i,l)=>{await q.click(`[data-pv-c="${c}"][data-pv-i="${i}"][data-pv-l="${l}"]`);await q.click('[data-pv="aprender"]')};
- for(const [i,l] of [[0,'b'],[1,'c'],[2,'a']])await aprende('m',i,l);
+ for(const [i,l] of [[0,'a'],[1,'b'],[2,'c'],[3,'a']])await aprende('m',i,l);
  await q.waitForTimeout(100);
- ok(await q.evaluate(()=>PassivaV87.reg(3).m==='bca'&&document.querySelector('.pv87-pts em').textContent==='3'),'clicar nas opções gasta pontos (3 restantes)');
- await aprende('m',3,'k');
- ok(await q.evaluate(()=>PassivaV87.reg(3).m==='bcak'&&document.querySelector('.pv87-pts em').textContent==='1'),'o final custa 2 pontos');
+ ok(await q.evaluate(()=>PassivaV87.reg(3).m==='abca'&&document.querySelector('.pv87-pts em').textContent==='2'),'clicar nas opções gasta pontos (2 restantes)');
+ await aprende('m',4,'k');
+ ok(await q.evaluate(()=>PassivaV87.reg(3).m==='abcak'&&document.querySelector('.pv87-pts em').textContent==='0'),'o final custa 2 pontos');
  await q.screenshot({path:'/tmp/passiva.png'});
  await q.click('[data-pv="reset"]');
  ok(await q.evaluate(()=>PassivaV87.gasto(3)===0&&document.querySelector('.pv87-pts em').textContent==='6'),'Restaurar tudo devolve os pontos');

@@ -18,16 +18,16 @@ const MODO=process.argv[2]||'nivel',N=+process.argv[3]||4,HS=(process.argv[4]||'
   if(MODO==='nivel')for(const lv of [1,3,5,7,10])cfgs.push({nome:'nível '+lv+' × nível 1',lvP:lv,regP:vazio,lvB:1,regB:vazio});
   if(MODO==='opcoes'){
    cfgs.push({nome:'nível 10 sem passiva (controle)',lvP:10,regP:vazio,lvB:10,regB:vazio});
-   for(const c of ['f','m','x'])for(let st=0;st<3;st++)for(const L of 'abc'){
-    let s='';for(let i=0;i<3;i++)s+=(i===st?L:'a');   // degrau st recebe a opção L; os outros ficam em 'a'
-    cfgs.push({nome:`${c}: degrau ${st+1} opção ${L}  (${P.CAMINHOS[c].passos[st]['abc'.indexOf(L)][0]})`,lvP:10,regP:{...vazio,[c]:s.slice(0,3)},lvB:10,regB:vazio,uniq:c+s});
+   for(const c of ['f','m','x'])for(let st=0;st<P.NP;st++)for(const L of 'abc'.slice(0,P.OPC[st])){
+    let s='';for(let i=0;i<P.NP;i++)s+=(i===st?L:'a');   // o degrau st recebe a opção L; os outros ficam em 'a'
+    cfgs.push({nome:`${c}: degrau ${st+1} opção ${L}  (${P.CAMINHOS[c].passos[st]['abc'.indexOf(L)][0]})`,lvP:10,regP:{...vazio,[c]:s},lvB:10,regB:vazio});
    }
   }
   if(MODO==='finais')for(const c of ['f','m','x']){
-   cfgs.push({nome:'final de '+P.CAMINHOS[c].n+' (caminho aaa + final = 5 pts)',lvP:10,regP:{...vazio,[c]:'aaak'},lvB:10,regB:vazio});
-   cfgs.push({nome:'só os 3 degraus de '+P.CAMINHOS[c].n+' (3 pts, sem final)',lvP:10,regP:{...vazio,[c]:'aaa'},lvB:10,regB:vazio});
+   cfgs.push({nome:'caminho completo de '+P.CAMINHOS[c].n+' (4 degraus + final = 6 pts)',lvP:10,regP:{...vazio,[c]:'aaaak'},lvB:10,regB:vazio});
+   cfgs.push({nome:'só os 4 degraus de '+P.CAMINHOS[c].n+' (4 pts, sem final)',lvP:10,regP:{...vazio,[c]:'aaaa'},lvB:10,regB:vazio});
   }
-  if(MODO==='combos')for(const [a,c] of [['f','m'],['f','x'],['m','x']])cfgs.push({nome:`10 pts: ${P.CAMINHOS[a].n}+${P.CAMINHOS[c].n} completos`,lvP:10,regP:{...vazio,[a]:'aaak',[c]:'aaak'},lvB:10,regB:vazio});
+  if(MODO==='combos')for(const [a,c] of [['f','m'],['f','x'],['m','x'],['m','f'],['x','f'],['x','m']])cfgs.push({nome:`10 pts: ${P.CAMINHOS[a].n} completo + 4 degraus de ${P.CAMINHOS[c].n}`,lvP:10,regP:{...vazio,[a]:'aaaak',[c]:'aaaa'},lvB:10,regB:vazio});
   const out=[];
   for(const cf of cfgs){
    const porHeroi={};let W=0,Ls=0,D=0,dif=0,n=0;

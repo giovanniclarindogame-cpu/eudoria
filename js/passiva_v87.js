@@ -16,7 +16,7 @@ const NIVEL_PVP=.4;   // peso do nível quando o rival é outro jogador/bot nos 
 
 /* ---------------- dados ---------------- */
 // ef: hp,atk,def,spd (fração) · crit (soma) · critDmg (soma) · cdr (fração) · ls (roubo de vida) · exec (dano extra em rival <35% de vida) · regen (vida/s) · mp (energia/s)
-const CAMINHOS={
+const CAM0={
  f:{n:'Fúria',cor:'#ff7a5a',ic:'🔥',d:'Mais dano e ritmo de ataque.',passos:[
   [['Golpe Firme','+4% de ataque',{atk:.04}],['Olho Afiado','+3% de crítico',{crit:.03}],['Ímpeto','+3% de velocidade',{spd:.03}]],
   [['Sede','4% do dano vira vida',{ls:.04}],['Caçador de Feridos','+10% de dano em rival abaixo de 35% de vida',{exec:.10}],['Ritmo','+5% de recarga mais rápida',{cdr:.05}]],
@@ -30,6 +30,16 @@ const CAMINHOS={
   [['Corrente','+5% de recarga mais rápida',{cdr:.05}],['Reservas','Energia volta 4 por segundo mais rápido',{mp:4}],['Reflexo','+3% de velocidade e +2% de recarga',{spd:.03,cdr:.02}]],
   [['Maré Alta','+6% de recarga mais rápida',{cdr:.06}],['Torrente','Energia +3 por segundo e +3% de ataque',{mp:3,atk:.03}],['Vento Favorável','+4% de velocidade e +2% de crítico',{spd:.04,crit:.02}]]]}
 };
+
+/* Estrutura: 4 degraus com 1, 2, 3 e 3 opções (9 por caminho) e o nó final no 5º degrau. Escolhe-se uma opção por degrau. */
+const OPC=[1,2,3,3],NP=OPC.length,CUSTO_PASSO=1;
+const CAMINHOS={};
+for(const c of Object.keys(CAM0)){
+ const o=CAM0[c].passos,ic=(i,j)=>c+(i+1)+'abc'[j];   // arte dos ícones: c1a … c3c (a mesma dos 9 ícones de cada caminho)
+ const mk=(i,j)=>[...o[i][j],ic(i,j)];
+ CAMINHOS[c]={...CAM0[c],passos:[[mk(0,0)],[mk(0,1),mk(0,2)],[mk(1,0),mk(1,1),mk(1,2)],[mk(2,0),mk(2,1),mk(2,2)]]};
+}
+const letraOk=(i,l)=>i<NP?'abc'.slice(0,OPC[i]).includes(l)&&l!=='':l==='k';
 const ORDEM=['f','m','x'];
 const KEY={ // palavras-chave dos nós finais
  frenesi:{d:'Abaixo de 40% de vida causa +20% de dano.',ef:{frenesi:.2}},
@@ -74,7 +84,8 @@ function noFinal(hero,c){
  return{n:F[0],d:texto(ef),ef,final:true,custo:CUSTO_FINAL};
 }
 function no(hero,c,passo,letra){
- if(passo===3)return letra==='k'?noFinal(hero,c):null;
+ if(passo===NP)return letra==='k'?noFinal(hero,c):null;
+ if(passo>NP||!letraOk(passo,letra))return null;
  const o=CAMINHOS[c]&&CAMINHOS[c].passos[passo]&&CAMINHOS[c].passos[passo]['abc'.indexOf(letra)];
  if(!o)return null;const ef=escala(c,o[2]);return{n:o[0],d:texto(ef),ef,final:false,custo:1};
 }
@@ -84,24 +95,24 @@ const MAXN=()=>MAX_LV;
 const lvDe=h=>{try{const r=account.heroLv&&account.heroLv[h];return Math.max(1,Math.min(MAX_LV,Math.floor(+(r&&r.lv))||1))}catch{return 1}};
 const pontos=h=>lvDe(h);
 function reg(h){const A=account.passiva||(account.passiva={});const r=A[h]||(A[h]={f:'',m:'',x:''});for(const c of ORDEM)if(typeof r[c]!=='string')r[c]='';return r}
-function custoDe(r){let t=0;for(const c of ORDEM)for(let i=0;i<r[c].length;i++)t+=i===3?CUSTO_FINAL:1;return t}
+function custoDe(r){let t=0;for(const c of ORDEM)for(let i=0;i<r[c].length;i++)t+=i===NP?CUSTO_FINAL:CUSTO_PASSO;return t}
 const gasto=h=>custoDe(reg(h));
 const livres=h=>pontos(h)-gasto(h);
 function limpa(h){ // remove escolhas inválidas (letra errada, ordem quebrada, pontos acima do nível)
  const r=reg(h);
- for(const c of ORDEM){let s='';for(let i=0;i<r[c].length&&i<4;i++){const l=r[c][i];if(i<3?'abc'.includes(l):l==='k')s+=l;else break}r[c]=s}
+ for(const c of ORDEM){let s='';for(let i=0;i<r[c].length&&i<=NP;i++){const l=r[c][i];if(letraOk(i,l))s+=l;else break}r[c]=s}
  let g=custoDe(r);
  while(g>pontos(h)){ // tira primeiro dos nós finais, depois do caminho mais longo
-  let melhor=null;for(const c of ORDEM)if(r[c].length&&(!melhor||(r[c].length===4&&r[melhor].length!==4)||(r[c].length>r[melhor].length&&r[melhor].length!==4)))melhor=c;
+  let melhor=null;for(const c of ORDEM)if(r[c].length&&(!melhor||(r[c].length===NP+1&&r[melhor].length!==NP+1)||(r[c].length>r[melhor].length&&r[melhor].length!==NP+1)))melhor=c;
   if(!melhor)break;r[melhor]=r[melhor].slice(0,-1);g=custoDe(r);
  }
  return r;
 }
 function escolher(h,c,letra){
  h=+h;const r=limpa(h);if(!CAMINHOS[c])return false;
- const passo=r[c].length;if(passo>3)return false;
+ const passo=r[c].length;if(passo>NP)return false;
  if(!no(h,c,passo,letra))return false;
- if(livres(h)<(passo===3?CUSTO_FINAL:1))return false;
+ if(livres(h)<(passo===NP?CUSTO_FINAL:CUSTO_PASSO))return false;
  r[c]+=letra;try{saveAccount()}catch{}return true;
 }
 function desfazer(h,c){h=+h;const r=limpa(h);if(!r[c])return false;r[c]=r[c].slice(0,-1);try{saveAccount()}catch{}return true}
@@ -119,7 +130,7 @@ function aplicaEm(a,lv,reg,esc){
  esc=esc==null?1:esc;   // esc = 0,4 nas partidas entre pessoas (o nível pesa menos no PvP)
  if(!a)return;
  lv=Math.max(1,Math.min(MAX_LV,Math.floor(+lv)||1));
- const r={f:'',m:'',x:''};for(const c of ORDEM)r[c]=(reg&&typeof reg[c]==='string')?reg[c].slice(0,4):'';
+ const r={f:'',m:'',x:''};for(const c of ORDEM)r[c]=(reg&&typeof reg[c]==='string')?reg[c].slice(0,NP+1):'';
  const T=totalDe(r,a.skin),tem=Object.keys(T).some(k=>T[k]);
  if(lv<=1&&!tem)return;
  const k=(lv-1)*esc,st={hp:Math.round(1000*(1+.05*k)),atk:1+.04*k,def:1+.04*k,spd:1+.01*k,crit:.05+.007*k};
@@ -217,8 +228,9 @@ function nomeH(h){try{return CHAMPIONS[h].name}catch{return 'Campeão'}}
 const EMO={f:['⚔️','🎯','💨','🩸','🗡️','⏱️','🔥','💥','🫁'],m:['🧱','🛡️','💗','🪖','❤️','✨','🏰','🌵','🪨'],x:['🔷','👟','🎯','🌊','🔋','⚡','🌀','🌩️','🍃']};
 const emo=(c,i,j)=>(EMO[c]||[])[i*3+j]||'✦';
 function ico(h,c,i,j){ // arte do ChatGPT em assets/passiva_v87/ (cai para o emoji enquanto a arte não existir)
- const src=i===3?`assets/passiva_v87/final_${h}_${c}.webp`:`assets/passiva_v87/${c}${i+1}${'abc'[j]}.webp`;
- const fb=i===3?'★':emo(c,i,j);
+ const op=i===NP?null:CAMINHOS[c].passos[i][j];
+ const src=i===NP?`assets/passiva_v87/final_${h}_${c}.webp`:`assets/passiva_v87/${op[3]}.webp`;
+ const fb=i===NP?'★':emo(c,+op[3][1]-1,'abc'.indexOf(op[3][2]));
  return `<img src="${src}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${fb}'}))">`;
 }
 let selNo=null;
@@ -227,30 +239,30 @@ function html(){
  const col=c=>{
   const C=CAMINHOS[c],s=r[c];
   let g=`<div class="pv87-col" style="--c:${C.cor}"><h4>${C.ic} ${C.n}</h4>`;
-  for(let i=0;i<4;i++){
+  for(let i=0;i<=NP;i++){
    const feito=i<s.length,atual=i===s.length;
    g+=`<div class="pv87-lig ${feito?'on':''}"></div>`;
-   if(i<3){
+   if(i<NP){
     g+=`<div class="pv87-linha ${feito?'feito':''}">`;
-    for(let j=0;j<3;j++){
+    for(let j=0;j<OPC[i];j++){
      const L='abc'[j],esc1=feito&&s[i]===L,pode=atual&&liv>=1,sel=selNo&&selNo.c===c&&selNo.i===i&&selNo.l===L;
      g+=`<button type="button" class="pv87-no ${esc1?'on':''} ${feito&&!esc1?'off':''} ${pode?'pode':''} ${sel?'sel':''}" data-pv-c="${c}" data-pv-i="${i}" data-pv-l="${L}">${ico(h,c,i,j)}</button>`;
     }
     g+='</div>';
    }else{
-    const pode=atual&&liv>=CUSTO_FINAL,sel=selNo&&selNo.c===c&&selNo.i===3;
-    g+=`<div class="pv87-linha final"><button type="button" class="pv87-no fin ${feito?'on':''} ${pode?'pode':''} ${sel?'sel':''}" data-pv-c="${c}" data-pv-i="3" data-pv-l="k">${ico(h,c,3,0)}</button></div>`;
+    const pode=atual&&liv>=CUSTO_FINAL,sel=selNo&&selNo.c===c&&selNo.i===NP;
+    g+=`<div class="pv87-linha final"><button type="button" class="pv87-no fin ${feito?'on':''} ${pode?'pode':''} ${sel?'sel':''}" data-pv-c="${c}" data-pv-i="${NP}" data-pv-l="k">${ico(h,c,NP,0)}</button></div>`;
    }
   }
   return g+`<button type="button" class="pv87-un" data-pv-un="${c}" ${s?'':'disabled'}>↶ Desfazer</button></div>`;
  };
  let info='<p class="pv87-hint">Toque num ícone para ver o que ele faz.</p>';
  if(selNo){
-  const n=selNo.i===3?noFinal(h,selNo.c):no(h,selNo.c,selNo.i,selNo.l);
+  const n=selNo.i===NP?noFinal(h,selNo.c):no(h,selNo.c,selNo.i,selNo.l);
   if(n){
-   const r2=r[selNo.c],feito=r2.length>selNo.i,atual=r2.length===selNo.i,custo=selNo.i===3?CUSTO_FINAL:1;
+   const r2=r[selNo.c],feito=r2.length>selNo.i,atual=r2.length===selNo.i,custo=selNo.i===NP?CUSTO_FINAL:1;
    const acao=feito?(r2[selNo.i]===selNo.l?'<em class="ok">Aprendida</em>':'<em>Outra opção já escolhida</em>'):atual?(liv>=custo?`<button type="button" class="pv87-ok" data-pv="aprender">Aprender · ${custo} ponto${custo>1?'s':''}</button>`:'<em>Faltam pontos</em>'):'<em>Escolha os degraus de cima primeiro</em>';
-   info=`<div class="pv87-info" style="--c:${CAMINHOS[selNo.c].cor}"><div><b>${selNo.i===3?'★ ':''}${esc(n.n)}</b><span>${esc(n.d)}</span></div>${acao}</div>`;
+   info=`<div class="pv87-info" style="--c:${CAMINHOS[selNo.c].cor}"><div><b>${selNo.i===NP?'★ ':''}${esc(n.n)}</b><span>${esc(n.d)}</span></div>${acao}</div>`;
   }
  }
  return `<div class="pv87-box"><header><b>PASSIVAS · ${esc(nomeH(h))}</b><span class="pv87-pts">Pontos livres: <em>${liv}</em> / ${pontos(h)}</span><button type="button" class="pv87-x" data-pv="fechar" aria-label="Fechar">✕</button></header>
@@ -294,5 +306,5 @@ if(LIBERADA){
  };
 }
 
-window.PassivaV87={NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,KEY,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
+window.PassivaV87={NP,OPC,NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,KEY,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
 })();
