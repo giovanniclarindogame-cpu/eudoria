@@ -11,7 +11,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await p.evaluate(()=>{const b=document.querySelector('[data-tut-go]');if(b){let e=b;while(e.parentElement&&getComputedStyle(e).position!=='fixed')e=e.parentElement;e.style.display='none'}});
  await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'solo'});ArcadeAPI.startStage()});await p.waitForTimeout(800);
  const montado=await p.evaluate(()=>{window.requestAnimationFrame=()=>0;performance.now=()=>window.__sim=(window.__sim||0)+16;state='fight';count=0;return CruzadaPecas.P&&CruzadaPecas.P.pecas.map(q=>q.tipo)});
- ok(JSON.stringify(montado)===JSON.stringify(['lasers','prismas','rachaduras']),'a fase do Zorvath monta raios, prismas e piso rachado');
+ ok(JSON.stringify(montado)===JSON.stringify(['lasers','prismas','rachaduras','capitao']),'a fase do Zorvath monta raios, prismas, piso rachado e o Capitão');
  /* ---------- raios ---------- */
  const L=await p.evaluate(()=>{
   const S=modeRun.stage,P=S.pecas,q=P.pecas[0],pil=q.pil[2];
@@ -51,7 +51,24 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   for(let i=0;i<60*2;i++){p.x=l.x;p.y=l.y;p.inv=0;S.camX=l.x;step(1/60);if(p.hp<hp0){dano=hp0-p.hp;break}}
   return{surgiu,pc:dano/p.max}});
  ok(C.surgiu,'lajotas começam a rachar quando o jogador chega na zona');
- ok(C.pc>.06&&C.pc<.12,'quem fica em cima da laje leva ~9% quando ela explode: '+(C.pc*100).toFixed(1)+'%');
+ ok(C.pc>.06&&C.pc<.22,'quem fica em cima da laje leva ~9% (ou 18% se duas caírem juntas) quando ela explode: '+(C.pc*100).toFixed(1)+'%');
+ /* ---------- mini-chefe: Capitão Cristalino + portão final ---------- */
+ const K=await p.evaluate(()=>{
+  const S=modeRun.stage,q=S.pecas.pecas[3];p.hp=p.max;S.phase='walk';S.nextTrig=4;S.lockCx=null;S.camX=3300;p.x=3420;p.y=294;p.inv=0;
+  step(1/60);const a=q.chefe;
+  const ini={estado:q.estado,fase:S.phase,temChefe:!!a,hp:a&&a.max,rotulo:a&&a.label,naFase:S.mobs.includes(a)};
+  // chuva de cristais: depois de alguns segundos surgem marcas no chão
+  let bombas=0;for(let i=0;i<60*6;i++){p.x=3420;p.y=294;p.inv=5;p.hp=p.max;S.camX=3300;step(1/60);bombas=Math.max(bombas,S.bombs.length)}
+  // derrota o capitão
+  a.hp=0;step(1/60);step(1/60);
+  const fim={estado:q.estado,aberta:q.aberta};
+  let encerrou=false;for(let i=0;i<60*5&&!encerrou;i++){p.hp=p.max;step(1/60);encerrou=state==='end'||!!modeRun.settled}
+  return{ini,bombas,fim,encerrou,titulo:(document.querySelector('#resultTitle')||{}).textContent}});
+ ok(K.ini.estado==='luta'&&K.ini.fase==='capitao'&&K.ini.temChefe&&K.ini.rotulo==='Capitão Cristalino','o Capitão Cristalino surge ao chegar perto do portão do trono');
+ ok(K.ini.hp>1000&&K.ini.naFase,'ele é bem mais forte que um elite comum (vida '+K.ini.hp+')');
+ ok(K.bombas>0,'ele solta a chuva de cristais (marcas no chão)');
+ ok(K.fim.estado==='fim'&&K.fim.aberta,'derrotado: o portão do trono se abre');
+ ok(K.encerrou&&/Fase conclu/.test(K.titulo||''),'a fase termina com vitória depois do portão aberto ('+K.titulo+')');
  /* ---------- dupla: o aliado bot ajuda se o jogador não avança ---------- */
  await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'duo'});ArcadeAPI.startStage()});await p.waitForTimeout(800);
  const A=await p.evaluate(()=>{state='fight';count=0;const S=modeRun.stage,q=S.pecas.pecas[1];
