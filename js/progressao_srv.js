@@ -33,7 +33,7 @@ function premio(m){
  try{if(window.ContaSrv&&ContaSrv.versaoProg)ContaSrv.versaoProg(m.prog.v)}catch{}
  const nome=h=>{try{return CHAMPIONS[h].name}catch{return 'Campeão'}};
  const partes=[];
- if(!m.ganhou){partes.push('Sem recompensa nesta partida (repetida contra a mesma pessoa).')}
+ if(!m.ganhou){partes.push(m.motivo==='limite'?'Você já recebeu a recompensa de hoje neste modo (só a 1ª vitória do dia paga).':m.motivo==='derrota'?'Sem recompensa: neste modo só a 1ª vitória do dia paga.':'Sem recompensa nesta partida (repetida contra a mesma pessoa).')}
  else{
   partes.push(`+${m.moedas} moedas`);
   if(m.heroi)partes.push(m.heroi.maxed?`${nome(m.heroi.id)} no nível máximo`:`${nome(m.heroi.id)} +${m.heroi.ganho} XP${m.heroi.ups?` · NÍVEL ${m.heroi.lv}!`:''}`);

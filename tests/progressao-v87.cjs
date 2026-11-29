@@ -75,6 +75,13 @@ const acc=o=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:
   const t1=['wins','matches','damage'].map(id=>P.acao(cc,'meta',id,d0+3*864e5));ok(t1.every(x=>x.ok),'com os contadores do servidor, as 3 metas são pagas');
   ok(!P.acao(cc,'meta','wins',d0+3*864e5).ok,'meta já resgatada não paga de novo');
   const b1=P.acao(cc,'bau','',d0+3*864e5);ok(b1.ok&&b1.premio.g===20&&!P.acao(cc,'bau','',d0+3*864e5).ok,'baú: 20 cristais uma vez só');
+  /* ---------- Caçada e Cruzada: só a 1ª vitória do dia paga ---------- */
+  const cz={chaves:{}},t0=Date.UTC(2026,5,10,15);
+  const k1=P.conceder(cz,{modo:'cacada',r:2,hero:3,f:1},t0);ok(k1.ganhou===false&&k1.motivo==='derrota','Caçada: derrota não paga');
+  const k2=P.conceder(cz,{modo:'cacada',r:0,hero:3,f:1},t0);ok(k2.ganhou&&k2.moedas>=160&&k2.heroi.ganho===160,'Caçada: 1ª vitória do dia paga 160 moedas e 160 XP');
+  const k3=P.conceder(cz,{modo:'cacada',r:0,hero:3,f:1},t0+3600e3);ok(k3.ganhou===false&&k3.motivo==='limite','Caçada: a 2ª vitória no mesmo dia não paga');
+  const k4=P.conceder(cz,{modo:'cruzada',r:0,hero:3,f:1},t0);ok(k4.ganhou,'Cruzada tem o próprio limite diário (a 1ª vitória dela paga)');
+  const k5=P.conceder(cz,{modo:'cacada',r:0,hero:3,f:1},t0+864e5);ok(k5.ganhou,'no dia seguinte volta a pagar');
   X.ws.close();Y.ws.close();
  }finally{sv.kill()}
 })();
