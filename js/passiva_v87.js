@@ -124,7 +124,7 @@ function aplicaEm(a,lv,reg,esc){
  if(lv<=1&&!tem)return;
  const k=(lv-1)*esc,st={hp:Math.round(1000*(1+.05*k)),atk:1+.04*k,def:1+.04*k,spd:1+.01*k,crit:.05+.007*k};
  if(tem){st.hp=Math.round(st.hp*(1+T.hp));st.atk*=1+T.atk;st.def*=1+T.def;st.spd*=1+T.spd;st.crit+=T.crit;if(T.critDmg)st.critDmg=1.5+T.critDmg;a.pv=T}
- a.v3stats=st;a.v3lv=lv;a.max=st.hp;a.hp=st.hp;
+ a.v3stats=st;a.v3lv=lv;a.max=st.hp;a.hp=st.hp;a.pvRenasceUsado=false;
 }
 
 /* ---------------- modos em que vale ---------------- */
@@ -142,7 +142,7 @@ const prevStart=start;
 start=function(){
  const r=prevStart.apply(this,arguments);
  try{
-  if(p){p.pv=null}
+  if(p){p.pv=null;p.pvRenasceUsado=false}
   if(p&&isHero(p)&&vale()){
    const T=total(p.skin);
    const tem=Object.keys(T).some(k=>T[k]);
