@@ -13,6 +13,8 @@ const DIR = process.env.DADOS || path.join(__dirname, 'dados');
 const ARQ = path.join(DIR, 'contas.json');
 const CHAVES = ['eldoria-champions-v1', 'eldoria.retencao.v1', 'eldoria.cacada.v1', 'eldoria.arcade.v1', 'eldoria-lobby-v18', 'ecos-loadout'];
 const MAX_CHAVE = 120 * 1024, MAX_TOTAL = 300 * 1024, MAX_CONTAS = +process.env.MAX_CONTAS || 20000;
+const progressao = require('./progressao.cjs');
+const progressao_chave = 'eldoria-champions-v1';
 const ALFA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // sem I, L, O, 0 e 1 (não se confundem ao digitar)
 let contas = {}, chats = {}, porHash = new Map(), porCod = new Map(), sujo = false, timer = null;   // chats: "idA:idB" -> [{de,t,ts}]   // porCod: código de amigo -> id
 
@@ -52,23 +54,26 @@ function criar(chaves) {
   let codigo, h; do { codigo = novoCodigo(); h = hash(codigo); } while (porHash.has(h));
   const id = crypto.randomBytes(6).toString('hex'), agora = Date.now();
   contas[id] = { id, hash: h, criada: agora, atualizada: agora, acesso: agora, versao: 1, nome: nomeDe(ch), chaves: ch };
-  porHash.set(h, id); agendar();
-  return { codigo, id, versao: 1 };
+  porHash.set(h, id); const r = progressao.conferir(contas[id], ch); contas[id].chaves = r.chaves; agendar();
+  return { codigo, id, versao: 1, chaves: r.chaves, prog: progressao.publico(r.prog) };
 }
 const porCodigo = codigo => { const id = porHash.get(hash(codigo)); return id ? contas[id] : null; };
 function entrar(codigo) {
   const c = porCodigo(codigo); if (!c) return null;
+  const r = progressao.conferir(c, c.chaves, -1); c.chaves = r.chaves;   // -1: o pacote guardado é velho; vale o do servidor
   c.acesso = Date.now(); agendar();
-  return { id: c.id, versao: c.versao, chaves: c.chaves, nome: c.nome };
+  return { id: c.id, versao: c.versao, chaves: c.chaves, nome: c.nome, prog: progressao.publico(r.prog) };
 }
-function salvar(codigo, chaves, base) {
+function salvar(codigo, chaves, base, pv) {
   const c = porCodigo(codigo); if (!c) return { erro: 'codigo' };
   const ch = limpaChaves(chaves); if (!ch) return { erro: 'pacote' };
-  if (+base !== c.versao) return { conflito: true, versao: c.versao, chaves: c.chaves };
-  const igual = CHAVES.every(k => (ch[k] || '') === (c.chaves[k] || ''));
-  if (!igual) { c.chaves = ch; c.versao++; c.atualizada = Date.now(); c.nome = nomeDe(ch); }
+  if (+base !== c.versao) return { conflito: true, versao: c.versao, chaves: c.chaves, prog: progressao.publico(progressao.adotar(c)) };
+  const r = progressao.conferir(c, ch, pv); const conf = r.chaves;
+  const igual = CHAVES.every(k => (conf[k] || '') === (c.chaves[k] || ''));
+  if (!igual) { c.chaves = conf; c.versao++; c.atualizada = Date.now(); c.nome = nomeDe(conf); }
   c.acesso = Date.now(); agendar();
-  return { ok: true, versao: c.versao };
+  // se o servidor corrigiu algo, devolve o pacote corrigido para o aparelho adotar
+  return { ok: true, versao: c.versao, prog: progressao.publico(r.prog), corrigido: r.mudou ? conf[progressao_chave] : undefined };
 }
 
 /* ---------- campeões liberados ---------- */
@@ -173,4 +178,5 @@ function naoLidas(c) {   // amigo -> quantidade de mensagens dele que ainda não
 }
 
 carregar();
-module.exports = { chatEnviar, chatHistorico, naoLidas, porId, codAmigo, atualizarPerfil, lista, saoAmigos, pedirAmizade, responderPedido, removerAmigo, resumo, criar, entrar, salvar, porCodigo, heroisPermitidos, livresDaSemana, normaliza, CHAVES, total: () => Object.keys(contas).length, gravar };
+function marcar(c) { c.acesso = Date.now(); agendar(); }
+module.exports = { marcar, chatEnviar, chatHistorico, naoLidas, porId, codAmigo, atualizarPerfil, lista, saoAmigos, pedirAmizade, responderPedido, removerAmigo, resumo, criar, entrar, salvar, porCodigo, heroisPermitidos, livresDaSemana, normaliza, CHAVES, total: () => Object.keys(contas).length, gravar };

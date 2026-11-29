@@ -195,6 +195,7 @@ function onSrv(m){
    try{stats0()}catch{}
    try{window.OnlineV46.beginServer(m)}catch(e){console.error('[Eldoria online] volta',e);falhaSrv('Não foi possível voltar à partida.')}
    avisar();break;
+  case'premio':try{window.ProgSrv&&ProgSrv.premio(m)}catch(e){console.error('[Eldoria] prêmio',e)}break;
   case'pick':if(S.sala){S.sala.picks[m.s|0]=validHero(m.hero);render()}break;
   case'ready':if(S.sala){S.sala.ready[m.s|0]=!!m.v;if(S.sala.n===2)S.theirReady=!!m.v;render()}break;
   case'match':

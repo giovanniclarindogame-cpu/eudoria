@@ -32,7 +32,7 @@ function laco(proximo) {
     const ms = performance.now() - t0;
     st.ticks++; st.soma += ms; if (ms > st.max) st.max = ms; if (ms > PERIODO) st.tarde++;
     proximo += PERIODO; n++;
-    if (!over && w.__SRV.over) { over = true; parentPort.postMessage({ k: 'fim' }); }
+    if (!over && w.__SRV.over) { over = true; parentPort.postMessage({ k: 'fim', w: w.__SRV.w }); }
   }
   if (proximo < agora - 200) proximo = agora;   // ficou muito para trás: não tenta recuperar
   timer = setTimeout(() => laco(proximo), Math.max(1, proximo - performance.now()));

@@ -30,12 +30,14 @@ function agora(){return Date.now()}
 async function criar(){
  const ch=pacote(),r=await api('/conta/criar',{chaves:ch});
  if(!r.codigo)throw new Error(r.erro||'falhou');
- gravarReg({codigo:r.codigo,versao:r.versao,enviado:texto(ch),em:agora()});
+ gravarReg({codigo:r.codigo,versao:r.versao,enviado:texto(ch),em:agora(),pv:r.prog?r.prog.v:undefined});
+ try{if(r.prog&&window.ProgSrv)ProgSrv.aplicar(r.prog)}catch{}
  return r.codigo;
 }
 function aplicar(chaves,versao,cod){
+ const pvAnt=lerReg()?.pv;
  for(const k of KEYS){try{if(chaves[k]!=null)localStorage.setItem(k,chaves[k]);else localStorage.removeItem(k)}catch{}}
- gravarReg({codigo:cod,versao,enviado:texto(pacote()),em:agora()});
+ gravarReg({codigo:cod,versao,enviado:texto(pacote()),em:agora(),pv:pvAnt});
  location.reload();
 }
 async function entrarComCodigo(c){
@@ -52,9 +54,12 @@ async function sincronizar(forcar){
   try{
    const ch=pacote(),t=texto(ch);
    if(!forcar&&t===reg.enviado)return 'igual';
-   const r=await api('/conta/salvar',{codigo:reg.codigo,chaves:ch,base:reg.versao});
-   if(r.status===200){gravarReg({...reg,versao:r.versao,enviado:t,em:agora()});return 'salvo'}
-   if(r.status===409&&r.chaves){aplicar(r.chaves,r.versao,reg.codigo);return 'trocado'}   // outro aparelho gravou depois: fica o mais novo
+   const r=await api('/conta/salvar',{codigo:reg.codigo,chaves:ch,base:reg.versao,pv:reg.pv});
+   if(r.status===200){
+    gravarReg({...reg,versao:r.versao,enviado:t,em:agora(),pv:r.prog?r.prog.v:reg.pv});
+    try{if(r.prog&&window.ProgSrv){ProgSrv.aplicar(r.prog);const g=lerReg();if(g)gravarReg({...g,enviado:texto(pacote())})}}catch{}
+    return 'salvo'}
+   if(r.status===409&&r.chaves){gravarReg({...reg,pv:r.prog?r.prog.v:reg.pv});aplicar(r.chaves,r.versao,reg.codigo);return 'trocado'}   // outro aparelho gravou depois: fica o mais novo
    if(r.status===404)return 'sumiu';
    return 'erro';
   }catch{return 'offline'}
@@ -69,11 +74,13 @@ async function garantir(){
  else await sincronizar();
  return codigo();
 }
+const ContaSrvPv=v=>{const g=lerReg();if(g)gravarReg({...g,pv:v})};
 async function iniciar(){
  const reg=lerReg();if(!reg?.codigo||!base())return;
  try{
   const r=await api('/conta/entrar',{codigo:reg.codigo});
   if(r.status===200&&r.chaves){
+   try{if(r.prog&&window.ProgSrv){ProgSrv.aplicar(r.prog);ContaSrvPv(r.prog.v)}}catch{}
    if(r.versao>reg.versao){
     // outro aparelho gravou depois: traz o progresso (só recarrega se for diferente do que está aqui)
     if(texto(r.chaves)!==texto(pacote()))return aplicar(r.chaves,r.versao,reg.codigo);
@@ -86,7 +93,7 @@ setInterval(()=>{if(!document.hidden)sincronizar()},25000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)sincronizar()});
 addEventListener('pagehide',()=>{ // última chance: envia sem esperar resposta
  const reg=lerReg();if(!reg?.codigo||!base())return;const ch=pacote();if(texto(ch)===reg.enviado)return;
- try{navigator.sendBeacon(base()+'/conta/salvar',new Blob([JSON.stringify({codigo:reg.codigo,chaves:ch,base:reg.versao})],{type:'text/plain'}))}catch{}
+ try{navigator.sendBeacon(base()+'/conta/salvar',new Blob([JSON.stringify({codigo:reg.codigo,chaves:ch,base:reg.versao,pv:reg.pv})],{type:'text/plain'}))}catch{}
 });
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(iniciar,300));else setTimeout(iniciar,300);
 
@@ -128,5 +135,6 @@ function desenhar(){
  <p class="conta-msg" role="status"></p></div></div>`;
  el.hidden=false;
 }
-window.ContaSrv={tem,codigo,criar,sincronizar,garantir,entrarComCodigo,abrir:desenhar,pacote,KEYS};
+function versaoProg(v){const g=lerReg();if(g&&Number.isFinite(+v))gravarReg({...g,pv:+v})}
+window.ContaSrv={versaoProg,tem,codigo,criar,sincronizar,garantir,entrarComCodigo,abrir:desenhar,pacote,KEYS};
 })();

@@ -15,6 +15,7 @@ const http = require('http'), path = require('path'), os = require('os');
 const { WebSocketServer } = require('ws');
 const { Worker } = require('worker_threads');
 const contas = require('./contas.cjs');
+const progressao = require('./progressao.cjs');
 const feedback = require('./feedback.cjs');
 const PORT = +process.env.PORT || 8787, AQUECIDAS = process.env.AQUECIDAS != null ? +process.env.AQUECIDAS : 2, MAX_PARTIDAS = +process.env.MAX_PARTIDAS || 60;
 const crypto = require('crypto');
@@ -53,10 +54,26 @@ function novoWorker() {
   return e;
 }
 function reporAquecidas() { while (aquecidas.length < AQUECIDAS && partidas.size + aquecidas.length < MAX_PARTIDAS) aquecidas.push(novoWorker()); }
+
+// o servidor é quem concede XP, moedas e pontos: no fim da partida paga cada jogador que tem conta
+function premiar(p, w) {
+  const modo = p.modo; if (!['1v1', 'trio', '2v2', 'cacada'].includes(modo)) return;
+  p.slots.forEach((s, i) => {
+    const j = s && s.j; if (!j || !j.contaId) return;
+    const c = contas.porId(j.contaId); if (!c) return;
+    let r;
+    if (modo === 'cacada') r = w === 1 ? 0 : 2;
+    else { const time = modo === '2v2' ? (i < 2 ? 0 : 1) : i; r = w === -1 || w == null ? 1 : (time === w ? 0 : 2); }
+    const rec = p.recDe ? p.recDe(i) : { f: 1 };
+    const res = progressao.conceder(c, { modo, r, hero: s.perfil && s.perfil.hero, f: rec.f });
+    contas.marcar(c);
+    enviar(j.ws, JSON.stringify({ t: 'premio', r, modo, ...res }));
+  });
+}
 function tratarWorker(e, m) {
   if (m.k === 'pronta') { e.pronta = true; if (m.erros) log('aviso: o jogo carregou com', m.erros, 'erros'); const f = e.esperando; e.esperando = []; f.forEach(fn => fn()); }
   else if (m.k === 'send') { const p = e.p; if (!p) return; enviarPara(p, m.slot, m.m); }
-  else if (m.k === 'fim') { const p = e.p; if (!p || p.fim) return; p.fim = true; stats.partidasTerminadas++; limparReconexoes(p); setTimeout(() => encerrar(p, true), 20000).unref(); }
+  else if (m.k === 'fim') { const p = e.p; if (!p || p.fim) return; p.fim = true; try { premiar(p, m.w); } catch (err) { log('erro ao premiar:', err.message); } stats.partidasTerminadas++; limparReconexoes(p); setTimeout(() => encerrar(p, true), 20000).unref(); }
   else if (m.k === 'estado') { const p = e.p; if (!p) return; const s = p.slots[m.slot]; if (s && s.j) enviar(s.j.ws, JSON.stringify({ ...p.matchObj(m.slot), t: 'volta', est: m.est })); }
   else if (m.k === 'stats') { stats.ticks += m.ticks; stats.ticksTarde += m.tarde; stats.tickMedio = stats.tickMedio * .8 + m.media * .2; stats.tickMax = Math.max(stats.tickMax * .9, m.max); }
   else if (m.k === 'erro') { stats.erros++; stats.ultimoErro = m.m; }
@@ -202,6 +219,7 @@ function criarPartida(jog, modo, fixos) {
     if (times.every(x => x.length)) for (const [j, r] of antifarm.registrar(times)) REC.set(j, r);
   }
   const recDe = slot => { const s = slots[slot]; const r = s && s.j && REC.get(s.j); return r ? { f: r.f, n: r.n } : { f: 1, n: 0 }; };
+  p.recDe = recDe;
   p.matchObj = (slot) => {
     const me = slots[slot], hs = slots.map(s => s.perfil.hero), ps = slots.map(s => s.perfil);
     if (modo === '2v2' || modo === 'coroa' || modo === 'cacada') return { t: 'match', modo, slot, seed, hs, ps, rec: recDe(slot) };
@@ -471,7 +489,7 @@ function rotaConta(req, res) {
     let m; try { m = JSON.parse(corpo || '{}'); } catch { return responder(res, 400, { erro: 'json' }); }
     if (rota === '/conta/criar') { const r = contas.criar(m.chaves); if (r.erro) return responder(res, r.erro === 'cheio' ? 503 : 400, r); log(`conta criada (${contas.total()} no total)`); return responder(res, 200, r); }
     if (rota === '/conta/entrar') { const r = contas.entrar(m.codigo); return r ? responder(res, 200, r) : responder(res, 404, { erro: 'codigo' }); }
-    if (rota === '/conta/salvar') { const r = contas.salvar(m.codigo, m.chaves, m.base); if (r.erro) return responder(res, r.erro === 'codigo' ? 404 : 400, r); return responder(res, r.conflito ? 409 : 200, r); }
+    if (rota === '/conta/salvar') { const r = contas.salvar(m.codigo, m.chaves, m.base, m.pv); if (r.erro) return responder(res, r.erro === 'codigo' ? 404 : 400, r); return responder(res, r.conflito ? 409 : 200, r); }
     responder(res, 404, { erro: 'rota' });
   });
 }

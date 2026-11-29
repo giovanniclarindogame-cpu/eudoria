@@ -1,0 +1,44 @@
+'use strict';
+/*
+ * Progressão guardada pelo servidor (cliente). Ver servidor/progressao.cjs.
+ *  - Com conta no servidor, quem concede XP, moedas e pontos é o servidor (no fim de cada partida online). Partidas offline não dão progresso.
+ *  - O servidor devolve o estado ("prog"): moedas, cristais, nível/XP dos campeões, nível da conta e passivas. Este módulo o copia para o aparelho.
+ *  - Antes do servidor confirmar, o que o aparelho ganha sozinho é desligado (award local) para não aparecer ganho que depois some.
+ */
+(function(){
+if(typeof account==='undefined')return;
+const ativo=()=>{try{return !!(window.ContaSrv&&ContaSrv.tem())&&!/[?&]allheroes=1/.test(location.search)&&!/[?&]progoff=1/.test(location.search)}catch{return false}};
+let ultimo=null;
+function aplicar(p){
+ if(!p||typeof p!=='object')return;
+ try{
+  if(Number.isFinite(p.coins))account.coins=p.coins;
+  if(Number.isFinite(p.crystals))account.crystals=p.crystals;
+  if(p.heroLv&&typeof p.heroLv==='object')account.heroLv=JSON.parse(JSON.stringify(p.heroLv));
+  if(p.conta&&typeof p.conta==='object')account.conta={...account.conta,...p.conta};
+  if(p.passiva&&typeof p.passiva==='object')account.passiva=JSON.parse(JSON.stringify(p.passiva));
+  try{saveAccount()}catch{}
+  try{refreshWallet&&refreshWallet()}catch{}
+ }catch(e){console.error('[Eldoria] progressão',e)}
+}
+function premio(m){
+ if(!m||!m.prog)return;
+ ultimo=m;
+ aplicar(m.prog);
+ try{if(window.ContaSrv&&ContaSrv.versaoProg)ContaSrv.versaoProg(m.prog.v)}catch{}
+ const nome=h=>{try{return CHAMPIONS[h].name}catch{return 'Campeão'}};
+ const partes=[];
+ if(!m.ganhou){partes.push('Sem recompensa nesta partida (repetida contra a mesma pessoa).')}
+ else{
+  partes.push(`+${m.moedas} moedas`);
+  if(m.heroi)partes.push(m.heroi.maxed?`${nome(m.heroi.id)} no nível máximo`:`${nome(m.heroi.id)} +${m.heroi.ganho} XP${m.heroi.ups?` · NÍVEL ${m.heroi.lv}!`:''}`);
+  if(m.conta)partes.push(`conta +${m.conta.ganho} XP${m.conta.ups?` · NÍVEL ${m.conta.lv}!`:''}`);
+ }
+ const txt='Servidor: '+partes.join(' · ');
+ try{const el=document.getElementById('resultText');if(el&&!/Servidor:/.test(el.textContent))el.textContent=el.textContent+' '+txt}catch{}
+ try{toast(txt)}catch{}
+}
+// ganhos feitos no aparelho ficam desligados enquanto a conta do servidor existe
+if(typeof awardMatchCoins==='function'){const prev=awardMatchCoins;awardMatchCoins=function(){if(ativo())return 0;return prev.apply(this,arguments)}}
+window.ProgSrv={ativo,aplicar,premio,ultimo:()=>ultimo};
+})();

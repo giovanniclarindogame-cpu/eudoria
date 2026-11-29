@@ -34,6 +34,7 @@ const TIERS=['bronze','prata','ouro','platina','diamante','mestre'];
 /* ---------- nível da conta ---------- */
 function rec(){const c=account.conta||(account.conta={lv:1,xp:0,total:0});c.lv=Math.max(1,Math.min(MAX_LV,Math.floor(+c.lv)||1));c.xp=Math.max(0,Math.floor(+c.xp)||0);c.total=Math.max(0,Math.floor(+c.total)||0);return c}
 function gain(n,why=''){
+ if(window.ProgSrv&&ProgSrv.ativo())return{ups:0,gain:0,lv:rec().lv,servidor:true};   // com conta, o XP vem só do servidor
  if(!account?.profile||!(n>0))return{ups:0,gain:0,lv:rec().lv};
  const c=rec();let ups=0,coins=0;const before=c.lv;c.total+=n;
  if(c.lv<MAX_LV){c.xp+=n;while(c.lv<MAX_LV&&c.xp>=need(c.lv)){c.xp-=need(c.lv);c.lv++;ups++;coins+=50+10*c.lv}if(c.lv>=MAX_LV)c.xp=0}
