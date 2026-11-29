@@ -18,6 +18,7 @@ const MAX_LV_HEROI = 10, MAX_LV_CONTA = 100;
 const EXTRA_DIA = { coins: 0, crystals: 200 };       // ganho aceito do cliente por dia (o que ainda é calculado no aparelho: jornada inicial, cristais de duplicata)
 const TETO_ADOCAO = { coins: 60000, crystals: 3000 };
 const CAMINHOS = ['f', 'm', 'x'];
+const OPC = [1, 2, 3, 3], NP = OPC.length;   // 4 degraus (1, 2, 3 e 3 opções) + nó final (igual a js/passiva_v87.js)
 const NEED_HEROI = lv => 60 + 40 * lv;               // igual a js/niveis_v3.js
 const NEED_CONTA = lv => 80 + 20 * lv;               // igual a js/perfil_v42.js
 
@@ -34,12 +35,12 @@ function passivaLimpa(entrada, lv) {
   const r = { f: '', m: '', x: '' };
   for (const c of CAMINHOS) {
     const s = typeof src[c] === 'string' ? src[c] : '';
-    for (let i = 0; i < s.length && i < 4; i++) { const l = s[i]; if (i < 3 ? 'abc'.includes(l) : l === 'k') r[c] += l; else break; }
+    for (let i = 0; i <= NP && i < s.length; i++) { const l = s[i]; if (i < NP ? 'abc'.slice(0, OPC[i]).includes(l) : l === 'k') r[c] += l; else break; }
   }
-  const custo = () => CAMINHOS.reduce((t, c) => t + [...r[c]].reduce((u, _, i) => u + (i === 3 ? 2 : 1), 0), 0);
+  const custo = () => CAMINHOS.reduce((t, c) => t + [...r[c]].reduce((u, _, i) => u + (i === NP ? 2 : 1), 0), 0);
   gasto = custo();
   while (gasto > pontos) {   // excesso: tira primeiro os finais, depois o caminho mais longo
-    let m = null; for (const c of CAMINHOS) if (r[c].length && (!m || (r[c].length === 4 && r[m].length !== 4) || (r[c].length > r[m].length && r[m].length !== 4))) m = c;
+    let m = null; for (const c of CAMINHOS) if (r[c].length && (!m || (r[c].length === NP + 1 && r[m].length !== NP + 1) || (r[c].length > r[m].length && r[m].length !== NP + 1))) m = c;
     if (!m) break; r[m] = r[m].slice(0, -1); gasto = custo();
   }
   Object.assign(out, r); return out;
