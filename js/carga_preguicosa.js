@@ -4,7 +4,7 @@
  * Antes, ao abrir o jogo, os 10 heróis baixavam ~110 MB de imagens (e ocupavam ~570 MB de memória) mesmo sem entrar em luta.
  *  - window.lazyImage(src) cria uma imagem que ainda não baixa. O download começa quando o código
  *    (a) pergunta image.complete / naturalWidth / naturalHeight (é assim que as artes checam "já carregou?") ou
- *    (b) desenha a imagem num canvas (drawImage). Até lá, parece uma imagem ainda carregando: o código já lida com isso.
+ *    (b) pede decode() ou desenha a imagem num canvas (drawImage). Até lá, parece uma imagem ainda carregando: o código já lida com isso.
  *  - ?preload=1 volta ao comportamento antigo (baixar tudo ao abrir), para comparar.
  *  - window.LazyArt mostra quantas imagens foram criadas e quantas já foram pedidas.
  */
@@ -19,6 +19,7 @@
  window.lazyImage=function(src){
   const im=new Image();im.__lz={src,on:false};stats.criadas++;stats.porUrl.set(src,im);
   for(const k of ['complete','naturalWidth','naturalHeight'])Object.defineProperty(im,k,{configurable:true,get(){start(im);try{return GET[k].call(im)}catch{return k==='complete'?false:0}}});
+  if(typeof P.decode==='function')im.decode=function(){start(this);return P.decode.call(this)};
   return im;
  };
  const draw=CanvasRenderingContext2D.prototype.drawImage;

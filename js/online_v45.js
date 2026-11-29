@@ -128,7 +128,7 @@ function procurar(modo,op){
   const meu=[Number.isInteger(account?.profile?.skin)?account.profile.skin:0],todos=CHAMPIONS.map(c=>c.id);
   if(Cg.precisa(meu)){
    S.baixandoArte=true;
-   Cg.garantir(meu,{topo:'ENTRANDO NA ARENA',titulo:'BAIXANDO AS ARTES'}).catch(()=>{}).then(()=>{S.baixandoArte=false;procurarAgora(modo,op);Cg.segundoPlano(todos)});
+   Cg.garantir(meu,{topo:'ENTRANDO NA ARENA',titulo:'BAIXANDO AS ARTES'}).catch(()=>true).then(concluiu=>{S.baixandoArte=false;if(concluiu){procurarAgora(modo,op);Cg.segundoPlano(todos)}});
    return true;
   }
   setTimeout(()=>Cg.segundoPlano(todos),1500);

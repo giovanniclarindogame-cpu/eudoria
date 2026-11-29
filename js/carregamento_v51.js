@@ -16,10 +16,11 @@ const MAX_MS=25000,MIN_MS=700;
 // Decoded/uploaded images survive between matches; prepare only new sheets.
 const decodificadas=new WeakSet(),enviadas=new WeakSet();
 const C=window.Carregamento={aquecer:{},on:false,esperando:false,morno:new Set(),opcoes:null,aoPreparar:null,liberado:false,ultima:null};
+let sequencia=0;
 const DICAS=[
  'Arraste uma habilidade para escolher a direção do golpe.',
  'O botão grande é o dash: ele tem um instante de invulnerabilidade.',
- 'A ultimate só libera quando sua vida está em 20% ou menos.',
+ 'Confira a recarga e os requisitos da ultimate do seu campeão.',
  'O duelo é melhor de 3 rounds: quem vencer 2 leva a luta.',
  'Cada campeão tem um jeito próprio de lutar: teste todos no Dojo.',
  'Vencer a primeira luta do dia dá o dobro de XP de conta.'
@@ -104,15 +105,15 @@ function segurar(){
 }
 function retomar(){
  if(state!=='loading')return false;
- state='count';count=3.4;last=performance.now();
+ state='count';count=C.estado?.count??3.4;last=performance.now();
  const c=$q('#countdown');if(c){c.style.display='flex';c.dataset.go='false'}
  return true;
 }
 
 /* ---------- preparo ---------- */
-async function preparar(ids,imgs,mostrarTela,livre){
+async function preparar(ids,imgs,mostrarTela,atual){
  const t0=performance.now(),total=imgs.length+ids.length;let feito=0;
- const passo=msg=>{feito++;if(mostrarTela)progresso(feito/total,msg)};
+ const passo=msg=>{feito++;if(mostrarTela&&atual())progresso(feito/total,msg)};
  // 1) baixar
  imgs.forEach(im=>{try{lazyStart(im)}catch{}});
  const cancelar=[];
@@ -125,13 +126,14 @@ async function preparar(ids,imgs,mostrarTela,livre){
  let limite;
  try{await Promise.race([baixar,new Promise(r=>{limite=setTimeout(r,MAX_MS)})])}
  finally{clearTimeout(limite);for(const fim of cancelar)fim()}
- if(!livre&&state!=='loading'&&mostrarTela)return false;
+ if(!atual())return false;
  // 2) decodificar (em lotes, para a tela continuar viva)
  if(mostrarTela)progresso(null,'Preparando as imagens…');
  const novas=imgs.filter(im=>pronta(im)&&!decodificadas.has(im));
  for(let i=0;i<novas.length;i+=4){
   await Promise.all(novas.slice(i,i+4).map(async im=>{try{if(im.decode)await im.decode();decodificadas.add(im)}catch{}}));
   await quadro();
+  if(!atual())return false;
   if(performance.now()-t0>MAX_MS+8000)break;
  }
  // 2b) passa cada folha inteira por um desenho reduzido: obriga o navegador a decodificá-la e mandá-la à placa de vídeo agora
@@ -144,47 +146,54 @@ async function preparar(ids,imgs,mostrarTela,livre){
  // 3) aquecer: desenha cada campeão uma vez fora da tela (monta os recortes de sprites e envia as imagens à placa de vídeo)
  const cv=document.createElement('canvas');cv.width=cv.height=200;const g=cv.getContext('2d');
  for(const id of ids){
+  if(!atual())return false;
   if(mostrarTela)progresso(null,`Aquecendo ${nomeHeroi(id)}…`);
   if(!C.morno.has(id)){
-   let guarda;try{guarda=lobbyActor.skin}catch{}
+   const boneco={...lobbyActor,skin:id};
    for(let k=0;k<3;k++){
-    try{lobbyActor.skin=id;g.clearRect(0,0,200,200);g.save();g.translate(100,172);g.imageSmoothingEnabled=false;drawAnimatedFighter(g,lobbyActor,150,k*.37)}catch{}
+    if(!atual())return false;
+    try{g.clearRect(0,0,200,200);g.save();g.translate(100,172);g.imageSmoothingEnabled=false;drawAnimatedFighter(g,boneco,150,k*.37)}catch{}
     try{g.restore()}catch{}
     await quadro();
    }
-   try{lobbyActor.skin=guarda}catch{}
    C.morno.add(id);
   }
   passo();
  }
  return true;
 }
-async function iniciarPreparo(mostrarTela,esperar){
+async function iniciarPreparo(mostrarTela,esperar,vez){
+ if(vez!==sequencia)return;
  if(state!=='loading'){mostrarTela=false;esperar=false}   // alguém já mudou o estado (luta que começa direto, tutorial): só prepara por baixo, sem tela por cima
  const ids=heroisDaLuta(),imgs=imagensDe(ids).concat(ehCacada()?extrasCacada():[]);
  const tudoPronto=imgs.every(pronta)&&ids.every(id=>C.morno.has(id));
  C.ultima={ids,imagens:imgs.length,rapido:tudoPronto};
- if(tudoPronto){C.aoPreparar&&C.aoPreparar();if(!esperar){retomar();return}}
+ if(tudoPronto){if(esperar)C.aoPreparar?.();if(!esperar){C.opcoes=null;retomar();return}}
  else{
   if(mostrarTela)mostrar(ids);
   const t0=performance.now();
-  try{await preparar(ids,imgs,mostrarTela)}catch(e){console.warn('[Eldoria] preparo da luta',e)}
+  try{await preparar(ids,imgs,mostrarTela,()=>vez===sequencia)}catch(e){console.warn('[Eldoria] preparo da luta',e)}
   if(mostrarTela){const falta=MIN_MS-(performance.now()-t0);if(falta>0)await new Promise(r=>setTimeout(r,falta))}
+  if(vez!==sequencia)return;
   if(state!=='loading'){esconder();return}
-  C.aoPreparar&&C.aoPreparar();
+  if(esperar)C.aoPreparar?.();
  }
  // online: espera o outro lado
  if(esperar&&!C.liberado){
   C.esperando=true;if(mostrarTela){if(!C.on)mostrar(ids);progresso(1,'Esperando o rival…')}
-  await new Promise(res=>{C.resolver=res;setTimeout(res,MAX_MS)});
+  await new Promise(res=>{
+   const timer=setTimeout(()=>C.resolver?.(),MAX_MS);
+   C.resolver=()=>{clearTimeout(timer);C.resolver=null;res()};
+  });
+  if(vez!==sequencia)return;
   C.esperando=false;
  }
  C.liberado=false;C.opcoes=null;
  retomar();esconder();
 }
 // chamado pelo online quando o outro lado está pronto (ou quando chega o primeiro estado do servidor)
-C.liberar=function(){C.liberado=true;if(C.resolver){const r=C.resolver;C.resolver=null;r()}};
-C.cancelar=function(){C.resolver&&C.liberar();C.liberado=false;C.esperando=false;esconder()};
+C.liberar=function(){C.liberado=true;C.resolver?.()};
+C.cancelar=function(){sequencia++;C.resolver?.();C.opcoes=null;C.liberado=false;C.esperando=false;esconder()};
 
 /* ---------- baixar antes, no clique (v67) ---------- */
 // precisa(ids): true se ainda falta baixar/aquecer alguma arte desses campeões
@@ -197,10 +206,12 @@ C.precisa=function(ids,custom){
 C.garantir=async function(ids,custom){
  ids=(ids||[]).filter(id=>Number.isInteger(id)&&CHAMPIONS[id]);
  if(!C.precisa(ids,custom)||C.on)return false;
+ const vez=++sequencia;
  const imgs=imagensDe(ids).concat(ehCacada(custom)?extrasCacada():[]),t0=performance.now();
  mostrar(ids,Object.assign({topo:'ENTRANDO',titulo:'PREPARANDO O JOGO'},custom||{}));
- try{await preparar(ids,imgs,true,true)}catch(e){console.warn('[Eldoria] preparo antecipado',e)}
+ try{await preparar(ids,imgs,true,()=>vez===sequencia)}catch(e){console.warn('[Eldoria] preparo antecipado',e)}
  const falta=MIN_MS-(performance.now()-t0);if(falta>0)await new Promise(r=>setTimeout(r,falta));
+ if(vez!==sequencia)return false;
  esconder();return true;
 };
 // segundoPlano(ids): começa a baixar por trás (sem tela), por exemplo enquanto procura rivais
@@ -220,14 +231,21 @@ C.aquecer[2]=async function(){   // Ronin: prepara o quadro 0 de cada folha de e
 
 /* ---------- gancho: toda luta passa por start() ---------- */
 if(!OFF){
+ const prevShowScreen=showScreen;
+ showScreen=function(){
+  C.cancelar();
+  return prevShowScreen.apply(this,arguments);
+ };
  const prevStart=start;
  start=function(){
   const r=prevStart.apply(this,arguments);
   try{
-   if(C.on)return r;                       // já está carregando
-   const op=C.opcoes||{};C.liberado=false;
-   if(state==='count'){segurar();setTimeout(()=>iniciarPreparo(true,!!op.esperar),0)}   // adia: quem chamou ainda troca os campeões (swapHero) depois do start
-   else if(state==='paused')setTimeout(()=>iniciarPreparo(false,false),0);               // tutorial na frente: só prepara por baixo
+   const op=C.opcoes||{};
+   if(C.on||C.resolver)C.cancelar();
+   C.liberado=false;
+   const vez=++sequencia;
+   if(state==='count'){segurar();setTimeout(()=>iniciarPreparo(true,!!op.esperar,vez),0)}   // adia: quem chamou ainda troca os campeões (swapHero) depois do start
+   else if(state==='paused')setTimeout(()=>iniciarPreparo(false,false,vez),0);               // tutorial na frente: só prepara por baixo
   }catch(e){console.error('[Eldoria] tela de carregamento',e)}
   return r;
  };

@@ -32,6 +32,29 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  await pg.evaluate(()=>{try{leave()}catch{};equipChampion(1,false);lobbyPrefs.mode='1v1';queueMatch('1v1');V3Modes.swapHero(b,2,1000);state='fight';window.__viu2=false;const o=new MutationObserver(()=>{if(!document.querySelector('#carregandoV51').hidden)window.__viu2=true});o.observe(document.querySelector('#carregandoV51'),{attributes:true})});
  await sleep(2500);
  ok(await pg.evaluate(()=>!window.__viu2&&state==='fight'),'luta que começa direto em "fight" não ganha tela de carregamento por cima');
+ // Uma preparação antiga não deve esconder a tela ou liberar a contagem da partida seguinte.
+ await pg.evaluate(()=>{
+  showScreen('home');
+  Carregamento.morno.delete(4);
+  let liberar;
+  const espera=new Promise(r=>{liberar=r});
+  Carregamento.aquecer[4]=()=>{window.primeiraAquecendo=true;return espera};
+  window.liberarPrimeira=liberar;
+  equipChampion(4,false);queueMatch('1v1');V3Modes.swapHero(b,7,1000);
+ });
+ await pg.waitForFunction(()=>window.primeiraAquecendo);
+ await pg.evaluate(()=>{
+  showScreen('home');
+  Carregamento.morno.delete(7);
+  Carregamento.aquecer[7]=()=>new Promise(r=>{window.liberarSegunda=r});
+  equipChampion(7,false);queueMatch('1v1');V3Modes.swapHero(b,7,1000);
+ });
+ await pg.waitForFunction(()=>window.liberarSegunda);
+ await pg.evaluate(()=>window.liberarPrimeira());
+ await sleep(850);
+ ok(await pg.evaluate(()=>state==='loading'&&Carregamento.on),'concluir o carregamento cancelado não libera a partida seguinte');
+ await pg.evaluate(()=>window.liberarSegunda());
+ await pg.waitForFunction(()=>state==='count'||state==='fight');
  // falha de rede numa arte não trava a luta
  const pg2=await nova();await pg2.route('**/assets/cavaleiro_v37/**',r=>r.abort());
  await pg2.evaluate(()=>{equipChampion(8,false);lobbyPrefs.mode='1v1';queueMatch('1v1');V3Modes.swapHero(b,8,1000)});
