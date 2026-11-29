@@ -19,7 +19,7 @@ const C=window.Carregamento={aquecer:{},on:false,esperando:false,morno:new Set()
 let sequencia=0;
 const DICAS=[
  'Arraste uma habilidade para escolher a direção do golpe.',
- 'O botão grande é o dash: ele tem um instante de invulnerabilidade.',
+ 'Use o botão de dash para ganhar um instante de invulnerabilidade.',
  'Confira a recarga e os requisitos da ultimate do seu campeão.',
  'O duelo é melhor de 3 rounds: quem vencer 2 leva a luta.',
  'Cada campeão tem um jeito próprio de lutar: teste todos no Dojo.',
