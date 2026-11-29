@@ -46,10 +46,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  await pg.evaluate(()=>{
   showScreen('home');
   Carregamento.morno.delete(7);
-  Carregamento.aquecer[7]=()=>new Promise(r=>{window.liberarSegunda=r});
+  const espera=new Promise(r=>{window.liberarSegunda=r});
+  Carregamento.aquecer[7]=()=>{window.segundaAquecendo=true;return espera};
   equipChampion(7,false);queueMatch('1v1');V3Modes.swapHero(b,7,1000);
  });
- await pg.waitForFunction(()=>window.liberarSegunda);
+ await pg.waitForFunction(()=>window.segundaAquecendo);
  await pg.evaluate(()=>window.liberarPrimeira());
  await sleep(850);
  ok(await pg.evaluate(()=>state==='loading'&&Carregamento.on),'concluir o carregamento cancelado não libera a partida seguinte');
