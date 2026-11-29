@@ -47,6 +47,7 @@ if(typeof identitySpeed==='function'){const prevSpd=identitySpeed;identitySpeed=
 
 /* ---------- XP no fim da Cruzada / Caçada ---------- */
 function gainXp(id,amount){
+ if(window.ProgSrv&&ProgSrv.ativo())return{ups:0,gain:0,lv:rec(id).lv,maxed:rec(id).lv>=MAX_LV,servidor:true};   // com conta, o XP vem só do servidor
  const r=rec(id);let ups=0;
  if(r.lv>=MAX_LV){return{ups:0,gain:0,lv:r.lv,maxed:true}}
  r.xp+=amount;
