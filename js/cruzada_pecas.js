@@ -17,7 +17,8 @@ const PLANOS={
  zorvath:[
   {tipo:'lasers',x0:930,x1:1370,n:5},
   {tipo:'prismas',x:1900,depois:2},            // depois da onda 2 (nextTrig >= 2)
-  {tipo:'rachaduras',x0:2420,x1:2820}
+  {tipo:'rachaduras',x0:2420,x1:2820},
+  {tipo:'capitao',x:3400,portaX:3900}          // mini-chefe: Capitão Cristalino guarda o portão do trono
  ]
 };
 const inStage=()=>modeRun&&modeRun.id==='stage'&&modeRun.stage;
@@ -25,7 +26,7 @@ const alvos=()=>actors.filter(a=>a.team===0&&a.hp>0);
 function aviso(big,small){   // mesmo cartaz da fase (#arcBanner)
  let el=document.getElementById('arcBanner');
  if(!el){el=document.createElement('div');el.id='arcBanner';el.setAttribute('role','status');const bt=document.getElementById('battle');if(!bt)return;bt.appendChild(el)}
- el.className='';void el.offsetWidth;el.innerHTML=`<b>${big}</b>${small?`<small>${small}</small>`:''}`;el.className='show go';
+ el.className='';void el.offsetWidth;const art=img('faixa');el.innerHTML=art?`<div class="czf" style="background-image:url(assets/cruzada_zorvath_v88/faixa.webp?v=1)"><b>${big}</b>${small?`<small>${small}</small>`:''}</div>`:`<b>${big}</b>${small?`<small>${small}</small>`:''}`;el.className='show go';
 }
 function dano(a,pc,fonte){   // dano de ambiente: o dono é o "fantasma" da fase (equipe 1)
  try{const n=Math.round(a.max*pc);if(fonte&&a.inv>0)return;hit(a,n,b,0,0)}catch(e){}
@@ -45,6 +46,8 @@ function montar(def){
    P.pecas.push({...q,pos,seq,estado:'espera',idx:0,tm:0,mostra:0,portaX:q.x+330,aberta:false,erros:0});
   }else if(q.tipo==='rachaduras'){
    P.pecas.push({...q,lajes:[],prox:0});
+  }else if(q.tipo==='capitao'){
+   P.pecas.push({...q,estado:'espera',chefe:null,tm:0,bombT:4,aberta:false});
   }
  }
  return P;
@@ -57,9 +60,44 @@ prepareArenaMode=function(){
 
 /* ------------------------------ lógica ------------------------------ */
 function fase(q,P,S,dt){
+ if(q.tipo==='capitao')return capitao(q,P,S,dt);
  if(q.tipo==='lasers')return lasers(q,P,S,dt);
  if(q.tipo==='prismas')return prismas(q,P,S,dt);
  if(q.tipo==='rachaduras')return rachaduras(q,P,S,dt);
+}
+
+function capitao(q,P,S,dt){
+ const lead=Math.max(...alvos().map(a=>a.x),0);
+ if(q.estado==='espera'){
+  if(S.phase==='walk'&&S.nextTrig>=4&&lead>=q.x&&window.ArcadeAPI){
+   q.estado='luta';S.phase='capitao';S.lockCx=q.portaX-300;
+   aviso('CAPITÃO CRISTALINO','Guardião do portão do trono');
+   const a=ArcadeAPI.spawnMob('e',Math.min(q.portaX-80,S.camX+360),BAND_MID);
+   if(a){a.max=a.hp=Math.round(a.max*4);a.r+=6;a.label='Capitão Cristalino';const m=a.mob;m.cfg={...m.cfg,dmg:m.cfg.dmg*1.15,cd:m.cfg.cd*.75};m.chefe=true;q.chefe=a;q.bombT=4}
+  }
+  return;
+ }
+ if(q.estado==='luta'){
+  const a=q.chefe;
+  if(a&&a.hp>0&&actors.includes(a)){
+   q.bombT-=dt;
+   if(q.bombT<=0){   // chuva de cristais: marcas no chão perto de cada jogador, explodem em ~1 s
+    q.bombT=6.5;
+    for(const t of alvos())for(let k=0;k<2;k++)S.bombs.push({x:Math.max(40,t.x+(Math.random()-.5)*150),y:Math.min(BAND_BOT-6,Math.max(BAND_TOP+6,t.y+(Math.random()-.5)*90)),t:1.15,dur:1.15,r:74,dmg:a.mob.cfg.dmg*1.2,owner:a});
+    try{float(a.x,a.y-70,'CHUVA DE CRISTAIS','#e0b0ff')}catch{}
+   }
+  }else{
+   q.estado='fim';q.tm=0;q.aberta=true;
+   for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*.2);
+   aviso('PORTÃO DO TRONO ABERTO','O Zorvath aguarda na Caçada');
+  }
+  if(!q.aberta)for(const t of alvos())if(t.x>q.portaX-30)t.x=q.portaX-30;
+  return;
+ }
+ if(q.estado==='fim'){
+  q.tm+=dt;S.lockCx=q.portaX-300;
+  if(q.tm>3.6&&!modeRun.settled){q.estado='feito';try{endArenaMode(true)}catch(e){console.error('[Eldoria] fim da Cruzada',e)}}
+ }
 }
 function estadoPilar(q,p,t){
  const u=((t+p.off)%q.periodo+q.periodo)%q.periodo;
@@ -154,7 +192,9 @@ stepArenaMode=function(dt){
 };
 
 /* ------------------------------ desenho ------------------------------ */
-const ARTE={};   // arte pintada (opcional): assets/cruzada_zorvath_v88/<nome>.webp
+const ARTE={};
+const img=n=>{const i=arte(n);return i&&i.complete&&i.naturalWidth?i:null};
+function sprite(n,x,yBase,h,alpha){const i=img(n);if(!i)return false;const w=h*i.naturalWidth/i.naturalHeight;ctx.save();if(alpha!=null)ctx.globalAlpha=alpha;ctx.drawImage(i,x-w/2,yBase-h,w,h);ctx.restore();return true}   // arte pintada (opcional): assets/cruzada_zorvath_v88/<nome>.webp
 function arte(nome){
  if(ARTE[nome]!==undefined)return ARTE[nome];
  ARTE[nome]=null;const im=new Image();im.onload=()=>{ARTE[nome]=im};im.onerror=()=>{ARTE[nome]=false};im.src='assets/cruzada_zorvath_v88/'+nome+'.webp?v=1';
@@ -170,7 +210,8 @@ function cristal(x,y,h,w,cor,luz){
 }
 function pintaPilar(q,p){
  const e=p.estado||'ocioso',topo=BAND_TOP-18,fundo=BAND_BOT+14;
- cristal(p.x,topo+10,34,13,'#c58bff',e==='ocioso'?.2:1);cristal(p.x,fundo+16,34,13,'#c58bff',e==='ocioso'?.2:1);
+ const nome=e==='fogo'?'pilar_2':e==='aviso'?'pilar_1':'pilar_0';
+ if(!sprite(nome,p.x,BAND_TOP+8,86)){cristal(p.x,topo+10,34,13,'#c58bff',e==='ocioso'?.2:1);cristal(p.x,fundo+16,34,13,'#c58bff',e==='ocioso'?.2:1)}
  if(e==='aviso'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='#e8b8ff';ctx.globalAlpha=.35+.3*Math.sin(P_T*30);ctx.lineWidth=2;ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(p.x,topo+14);ctx.lineTo(p.x,fundo);ctx.stroke();ctx.restore()}
  if(e==='fogo'){
   ctx.save();ctx.globalCompositeOperation='lighter';
@@ -183,6 +224,11 @@ function pintaPilar(q,p){
 let P_T=0;
 function pintaPrisma(q,p){
  const ativo=q.estado==='entrada';
+ if(img('prisma_apagado_'+p.i)){
+  sprite('prisma_apagado_'+p.i,p.x,p.y+18,76);
+  if(p.lit>0){brilho(p.x,p.y-12,64,p.cor,Math.min(1,p.lit)*.6);sprite('prisma_aceso_'+p.i,p.x,p.y+18,76,Math.min(1,p.lit))}
+  return;
+ }
  ctx.save();ctx.translate(p.x,p.y);
  ctx.fillStyle='#06061488';ctx.beginPath();ctx.ellipse(0,8,28,10,0,0,TAU);ctx.fill();
  ctx.strokeStyle=ativo?p.cor+'aa':'#6a5a8a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,6,26,9,0,0,TAU);ctx.stroke();
@@ -190,15 +236,23 @@ function pintaPrisma(q,p){
  cristal(p.x,p.y+2,40,15,p.cor,Math.min(1,p.lit));
  if(p.lit>0)brilho(p.x,p.y-16,60,p.cor,Math.min(1,p.lit)*.7);
 }
-function pintaPorta(q){
- if(q.aberta&&q.estado==='ok'&&!q.fade)q.fade=1;
- const a=q.aberta?Math.max(0,(q.fadeT=(q.fadeT||1)-.016)):1;if(a<=0)return;
- ctx.save();ctx.globalAlpha=a;
- for(let y=BAND_TOP-30;y<BAND_BOT+30;y+=26)cristal(q.portaX,y+26,34,16,'#9a6bff',.5);
- brilho(q.portaX,BAND_MID,120,'#b98aff',.35*a);ctx.restore();
+function pintaPorta(q,x,aberta){
+ x=x==null?q.portaX:x;aberta=aberta==null?q.aberta:aberta;
+ if(sprite(aberta?'porta_aberta':'porta_fechada',x,BAND_BOT+34,262))return;
+ if(aberta)return;
+ ctx.save();
+ for(let y=BAND_TOP-30;y<BAND_BOT+30;y+=26)cristal(x,y+26,34,16,'#9a6bff',.5);
+ brilho(x,BAND_MID,120,'#b98aff',.35);ctx.restore();
 }
 function pintaLaje(l){
  const k=Math.min(1,l.t),cx=l.x,cy=l.y;
+ if(img('laje_0')){
+  const nome=l.boom?'laje_2':k>.35?'laje_1':'laje_0';
+  const h=l.boom?72:58;
+  if(l.boom){brilho(cx,cy,70,'#f4e4ff',Math.max(0,1-l.boom/.3)*.7)}
+  sprite(nome,cx,cy+h*.5,h,l.boom?Math.max(0,1-l.boom/.35):1);
+  return;
+ }
  ctx.save();ctx.translate(cx,cy);ctx.scale(1,.7);
  if(!l.boom){
   ctx.globalAlpha=.4+.5*k;ctx.strokeStyle=k>.7?'#ff9ae0':'#c58bff';ctx.lineWidth=2.5;
@@ -208,6 +262,15 @@ function pintaLaje(l){
   const e=Math.min(1,l.boom/.3);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-e;ctx.fillStyle='#f4e4ff';ctx.beginPath();ctx.arc(0,0,30+40*e,0,TAU);ctx.fill();
   ctx.strokeStyle='#c58bff';ctx.lineWidth=4;ctx.stroke();
  }
+ ctx.restore();
+}
+// Zorvath à vista atrás do portão final: silhueta com olhos acesos (o covil de verdade é a Caçada)
+function pintaTrono(x,t){
+ ctx.save();ctx.translate(x,BAND_MID-30);
+ brilho(0,-20,170,'#9a4bff',.5+.1*Math.sin(t*2));
+ ctx.fillStyle='#0b0418';ctx.beginPath();ctx.moveTo(-34,60);ctx.lineTo(-30,-10);ctx.lineTo(-52,-34);ctx.lineTo(-24,-30);ctx.lineTo(-20,-70);ctx.lineTo(-8,-46);ctx.lineTo(0,-96);ctx.lineTo(8,-46);ctx.lineTo(20,-70);ctx.lineTo(24,-30);ctx.lineTo(52,-34);ctx.lineTo(30,-10);ctx.lineTo(34,60);ctx.closePath();ctx.fill();
+ ctx.globalCompositeOperation='lighter';ctx.fillStyle='#ff6af0';ctx.globalAlpha=.8+.2*Math.sin(t*5);
+ ctx.beginPath();ctx.ellipse(-9,-30,6,3,.2,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(9,-30,6,3,-.2,0,TAU);ctx.fill();
  ctx.restore();
 }
 const prevDepth=integratedDepth;
@@ -221,7 +284,11 @@ integratedDepth=function(){
    if(q.tipo==='lasers')for(const p of q.pil){list.push({kind:'cz-pilar',y:BAND_BOT+30,priority:2,paint(){pintaPilar(q,p)}})}
    else if(q.tipo==='prismas'){
     for(const p of q.pos)list.push({kind:'cz-prisma',y:p.y,priority:1,paint(){pintaPrisma(q,p)}});
-    if(!q.aberta||q.fadeT>0)list.push({kind:'cz-porta',y:BAND_BOT+40,priority:2,paint(){pintaPorta(q)}});
+    list.push({kind:'cz-porta',y:BAND_BOT+40,priority:2,paint(){pintaPorta(q)}});
+   }
+   else if(q.tipo==='capitao'){
+    if(q.aberta)list.push({kind:'cz-trono',y:BAND_BOT+36,priority:1,paint(){pintaTrono(q.portaX,P.t)}});
+    list.push({kind:'cz-porta2',y:BAND_BOT+40,priority:2,paint(){pintaPorta(q,q.portaX,q.aberta)}});
    }
    else if(q.tipo==='rachaduras')for(const l of q.lajes)list.push({kind:'cz-laje',y:l.y-30,priority:0,paint(){pintaLaje(l)}});
   }
@@ -229,5 +296,6 @@ integratedDepth=function(){
  }catch(e){return list}
 };
 
+['pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])].forEach(arte);
 window.CruzadaPecas={PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
 })();
