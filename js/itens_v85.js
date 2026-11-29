@@ -45,12 +45,19 @@ function conta(){
  let I=account.itens;if(!I||typeof I!=='object'){I=account.itens={tem:{},eq:{}}}
  I.tem=I.tem&&typeof I.tem==='object'?I.tem:{};I.eq=I.eq&&typeof I.eq==='object'?I.eq:{};
  I.tem.pilula=true;   // item inicial, de graça
+ if(!I.unico){   // v87: cada item só pode estar em UM campeão; contas antigas com o mesmo item em vários ficam só com o de menor número
+  const vistos=new Set();for(const h of Object.keys(I.eq).map(Number).sort((a,b)=>a-b)){const id=I.eq[h];if(vistos.has(id))delete I.eq[h];else vistos.add(id)}
+  I.unico=true;salvar();
+ }
  return I;
 }
 const salvar=()=>{try{saveAccount()}catch{}};
 const tem=id=>{if(GRATIS)return !!BY[id];const I=conta();return !!(I&&I.tem[id])};
 function eqDe(hero){const I=conta();const id=I&&I.eq[hero];return id&&BY[id]&&tem(id)?id:null}
-function equipar(hero,id){const I=conta();if(!I)return false;if(id==null){delete I.eq[hero];salvar();return true}if(!BY[id]||!tem(id))return false;I.eq[hero]=id;salvar();return true}
+// quem está com o item (outro campeão que não o `exceto`); null se estiver livre
+function usadoPor(id,exceto){const I=conta();if(!I||!id)return null;for(const h of Object.keys(I.eq)){if(+h!==+exceto&&I.eq[h]===id)return +h}return null}
+const nomeHeroi=h=>{try{return CHAMPIONS[h].name}catch{return 'outro campeão'}};
+function equipar(hero,id){const I=conta();if(!I)return false;if(id==null){delete I.eq[hero];salvar();return true}if(!BY[id]||!tem(id))return false;if(usadoPor(id,hero)!=null)return false;I.eq[hero]=id;salvar();return true}   // item único: não equipa se já está em outro campeão
 function comprar(id){
  const I=conta(),d=BY[id];if(!I||!d||GRATIS||I.tem[id])return false;
  if(account.coins<d.preco)return false;
@@ -436,9 +443,10 @@ function detalhe(){
  const D=$q('#it85Det');if(!D)return;
  const d=itemSel&&BY[itemSel];
  if(!d){D.innerHTML='<p class="it85-hint">Toque em um item para ver o efeito.</p>';return}
- const eq=eqDe(heroSel)===d.id,tm=tem(d.id);
+const eq=eqDe(heroSel)===d.id,tm=tem(d.id),uso=usadoPor(d.id,heroSel);
  let acao;
- if(eq)acao='<button class="it85-btn2 sec" data-it85="remover">Remover do campeão</button>';
+ if(uso!=null)acao=`<button class="it85-btn2 off" disabled>Em uso: ${esc(nomeHeroi(uso))}</button><p class="it85-nota">Cada item fica com um campeão só. Remova do ${esc(nomeHeroi(uso))} para usar neste.</p>`;
+ else if(eq)acao='<button class="it85-btn2 sec" data-it85="remover">Remover do campeão</button>';
  else if(tm)acao=`<button class="it85-btn2 go" data-it85="equipar">Equipar</button>`;
  else if(account.coins>=d.preco)acao=`<button class="it85-btn2 buy" data-it85="comprar">Comprar · ◉ ${d.preco}</button>`;
  else acao=`<button class="it85-btn2 off" disabled>Faltam ◉ ${d.preco-account.coins}</button>`;
@@ -449,8 +457,8 @@ function detalhe(){
 }
 function grade(){
  const I=conta(),G=$q('#itens85 .it85-grid');if(!G)return;
- G.innerHTML=ITENS.map(d=>{const tm=tem(d.id),eq=eqDe(heroSel)===d.id;
-  return `<button type="button" class="it85-cell ${d.rar} ${tm?'tem':'lock'} ${eq?'eq':''} ${itemSel===d.id?'sel':''}" data-it85-item="${d.id}" aria-label="${esc(d.n)}">${icone(d)}<small>${esc(d.n)}</small>${tm?'':`<i>◉ ${d.preco}</i>`}${eq?'<em>✓</em>':''}</button>`}).join('');
+ G.innerHTML=ITENS.map(d=>{const tm=tem(d.id),eq=eqDe(heroSel)===d.id,uso=usadoPor(d.id,heroSel);
+  return `<button type="button" class="it85-cell ${d.rar} ${tm?'tem':'lock'} ${eq?'eq':''} ${uso!=null?'usado':''} ${itemSel===d.id?'sel':''}" data-it85-item="${d.id}" aria-label="${esc(d.n)}${uso!=null?' (em uso: '+esc(nomeHeroi(uso))+')':''}">${icone(d)}<small>${esc(d.n)}</small>${uso!=null?`<i class="uso">EM USO</i>`:tm?'':`<i>◉ ${d.preco}</i>`}${eq?'<em>✓</em>':''}</button>`}).join('');
  const m=$q('#itens85 .it85-coin');if(m)m.textContent='◉ '+account.coins;
 }
 function abrir(hero){
@@ -473,11 +481,11 @@ document.addEventListener('click',e=>{
  const a=ac.dataset.it85;
  if(a==='fechar'||e.target===M){fechar();return}
  if(a==='comprar'&&itemSel){if(comprar(itemSel)){try{toast('Item comprado!')}catch{}try{refreshWallet&&refreshWallet()}catch{}}}
- else if(a==='equipar'&&itemSel){equipar(heroSel,itemSel);try{toast('Item equipado!')}catch{}}
+ else if(a==='equipar'&&itemSel){if(equipar(heroSel,itemSel)){try{toast('Item equipado!')}catch{}}else{try{toast('Esse item já está em outro campeão.')}catch{}}}
  else if(a==='remover'){equipar(heroSel,null)}
  grade();detalhe();atualizaSlot();
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$q('#itens85'))fechar()});
 
-window.ItensV85={GRATIS,ITENS,BY,RAR,conta,tem,eqDe,equipar,comprar,equip,usar,use:usar,abrir,fechar,mod,DEC,AUR,GONE,BRK,SMK,sorteia,botDesejo,IDS:ITENS.map(d=>d.id),icone};
+window.ItensV85={GRATIS,usadoPor,ITENS,BY,RAR,conta,tem,eqDe,equipar,comprar,equip,usar,use:usar,abrir,fechar,mod,DEC,AUR,GONE,BRK,SMK,sorteia,botDesejo,IDS:ITENS.map(d=>d.id),icone};
 })();

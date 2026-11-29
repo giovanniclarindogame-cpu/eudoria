@@ -44,7 +44,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await p.evaluate(()=>{ItensV85.equipar(5,null);ItensV85.equipar(5,'pilula')});
 
  /* ---------- luta: botão + efeitos ---------- */
- await p.evaluate(()=>{for(const id of ItensV85.IDS)ItensV85.conta().tem[id]=true;ItensV85.equipar(0,'pilula');matchMode='1v1';battleActivity='training';account.activeChampion=0;selected=[...CHAMPIONS[0].kit];start()});
+ await p.evaluate(()=>{for(const id of ItensV85.IDS)ItensV85.conta().tem[id]=true;ItensV85.equipar(5,null);ItensV85.equipar(0,'pilula');matchMode='1v1';battleActivity='training';account.activeChampion=0;selected=[...CHAMPIONS[0].kit];start()});
  await p.waitForFunction(()=>state==='fight',null,{timeout:25000});await p.waitForTimeout(800);
  const H=await p.evaluate(()=>{const e=document.getElementById('itemBtn85');return{vis:!!e&&!e.hidden,cls:e?.className,item:p.item?.id}});
  ok(H.vis&&H.item==='pilula'&&/pronto/.test(H.cls),'na luta aparece o botão ITEM pronto, com o item do campeão ('+JSON.stringify(H)+')');
@@ -118,6 +118,26 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(R.relogio===1,'Relógio de Prata: ergue uma muralha');
  ok(R.relogioEmpurra[0]===1&&R.relogioEmpurra[1]>0&&R.relogioEmpurra[2],'Relógio de Prata: a pedra surge debaixo do rival, empurra para fora e machuca ('+R.relogioEmpurra+')');
  ok(R.recarga[0]===false&&R.recarga[1]>=40,'itens ativos entram em recarga e não valem de novo antes ('+R.recarga+')');
+ /* ---------- item único: um item só fica em um campeão ---------- */
+ const U=await p.evaluate(()=>{
+  const I=ItensV85,o={};I.equipar(5,null);I.equipar(0,null);I.equipar(1,null);
+  o.a=I.equipar(5,'pilula');o.b=I.equipar(0,'pilula');o.c=I.eqDe(0);o.uso=I.usadoPor('pilula',0);   // o 2º campeão não pode pegar o mesmo item
+  o.d=I.equipar(5,null);o.e=I.equipar(0,'pilula');                                                    // removendo do primeiro, o segundo pode
+  o.f=I.equipar(0,'pilula');                                                                          // reequipar no mesmo campeão continua valendo
+  I.equipar(0,null);return o});
+ ok(U.a===true&&U.b===false&&U.c===null&&U.uso===5,'um item já equipado em um campeão não pode ser equipado em outro ('+JSON.stringify(U)+')');
+ ok(U.d===true&&U.e===true&&U.f===true,'removendo do primeiro campeão, o item fica livre para o outro; reequipar no mesmo é permitido');
+ await p.evaluate(()=>{document.getElementById('welcomeScreen')?.remove();const t=document.querySelector('[data-tut-go]');if(t){let e=t;while(e.parentElement&&getComputedStyle(e).position!=='fixed')e=e.parentElement;e.style.display='none'}ItensV85.equipar(5,'pilula');showScreen('library');openChampionDetails(0)});await p.waitForTimeout(500);
+ await p.click('.item85-slot');await p.waitForTimeout(300);
+ const J=await p.evaluate(()=>({usado:document.querySelectorAll('.it85-cell.usado').length,txt:document.querySelector('.it85-cell.usado i.uso')?.textContent}));
+ ok(J.usado===1&&J.txt==='EM USO','na janela de outro campeão o item aparece como EM USO ('+JSON.stringify(J)+')');
+ await p.click('[data-it85-item=pilula]');await p.waitForTimeout(200);
+ const KB=await p.evaluate(()=>({btn:document.querySelector('.it85-acts button')?.textContent,off:document.querySelector('.it85-acts button')?.disabled,nota:document.querySelector('.it85-nota')?.textContent}));
+ ok(KB.off&&/Em uso/.test(KB.btn)&&/Remova/.test(KB.nota),'o botão fica bloqueado e explica como liberar ('+KB.btn+')');
+ await p.click('.it85-x');await p.evaluate(()=>ItensV85.equipar(5,null));
+ // contas antigas: o mesmo item em vários campeões fica só com o de menor número
+ const M=await p.evaluate(()=>{const I=account.itens;I.unico=false;I.eq={7:'kon',2:'kon',4:'escudo',9:'escudo'};const r={2:ItensV85.eqDe(2),7:ItensV85.eqDe(7),4:ItensV85.eqDe(4),9:ItensV85.eqDe(9)};I.eq={};return r});
+ ok(M[2]==='kon'&&M[7]===null&&M[4]==='escudo'&&M[9]===null,'contas antigas com item repetido ficam com um só, no campeão de menor número ('+JSON.stringify(M)+')');
  /* ---------- liberado de graça (padrão por enquanto) ---------- */
  const g=await (await b.newContext({viewport:{width:915,height:412},hasTouch:true,isMobile:true})).newPage();g.on('pageerror',e=>errs.push('grátis: '+e.message));
  await g.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'))});
