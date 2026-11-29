@@ -12,13 +12,15 @@
 (function(){
 if(typeof prepareArenaMode==='undefined'||typeof stepArenaMode==='undefined'||typeof integratedDepth==='undefined')return;
 const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=374,BAND_MID=(BAND_TOP+BAND_BOT)/2;
+// números de equilíbrio (simulação: tests/simulacao-cruzada-v88.cjs)
+const CFG={laser:.05,laje:.05,erro:.04,ondas:.55,capHp:2.5,capDmg:1,bomba:1,cura:.12,duo:1.6};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
 const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
 const PLANOS={
  zorvath:[
   {tipo:'lasers',x0:930,x1:1370,n:5},
   {tipo:'prismas',x:1900,depois:2},            // depois da onda 2 (nextTrig >= 2)
   {tipo:'rachaduras',x0:2420,x1:2820},
-  {tipo:'capitao',x:3400,portaX:3900}          // mini-chefe: Capitão Cristalino guarda o portão do trono
+  {tipo:'capitao',x:3300,portaX:3900}          // mini-chefe: Capitão Cristalino guarda o portão do trono
  ]
 };
 const inStage=()=>modeRun&&modeRun.id==='stage'&&modeRun.stage;
@@ -29,13 +31,14 @@ function aviso(big,small){   // mesmo cartaz da fase (#arcBanner)
  el.className='';void el.offsetWidth;const art=img('faixa');el.innerHTML=art?`<div class="czf" style="background-image:url(assets/cruzada_zorvath_v88/faixa.webp?v=1)"><b>${big}</b>${small?`<small>${small}</small>`:''}</div>`:`<b>${big}</b>${small?`<small>${small}</small>`:''}`;el.className='show go';
 }
 function dano(a,pc,fonte){   // dano de ambiente: o dono é o "fantasma" da fase (equipe 1)
- try{const n=Math.round(a.max*pc);if(fonte&&a.inv>0)return;hit(a,n,b,0,0)}catch(e){}
+ try{const n=Math.round(a.max*pc);if(fonte&&a.inv>0)return;const P=modeRun.stage.pecas;hit(a,n,(P&&P.dono)||b,0,0)}catch(e){}
 }
 
 /* ------------------------------ montagem ------------------------------ */
 function montar(def){
- const plano=PLANOS[def.id];if(!plano)return null;
- const P={t:0,pecas:[]};
+ let plano=PLANOS[def.id];if(!plano)return null;
+ if(/[?&]sempecas=1/.test(location.search))plano=plano.filter(q=>q.tipo==='capitao');   // só para a simulação de equilíbrio (compara com/sem armadilhas)
+ const P={t:0,pecas:[],dono:(typeof b!=='undefined'?b:null)};   // dono do dano de ambiente: o "fantasma" da fase (b no começo)
  for(const q of plano){
   if(q.tipo==='lasers'){
    const pil=[];for(let i=0;i<q.n;i++){pil.push({x:q.x0+(q.x1-q.x0)*i/(q.n-1),off:i*.62,id:i})}
@@ -55,7 +58,7 @@ function montar(def){
 const prevPrepare=prepareArenaMode;
 prepareArenaMode=function(){
  prevPrepare.apply(this,arguments);
- try{if(arenaModeId==='stage'&&modeRun&&modeRun.stage){const S=modeRun.stage;S.pecas=montar(S.def);}}catch(e){console.error('[Eldoria] peças da Cruzada',e)}
+ try{if(arenaModeId==='stage'&&modeRun&&modeRun.stage){const S=modeRun.stage;S.pecas=montar(S.def);if(S.pecas&&S.duo)S.mul=CFG.duo;}}catch(e){console.error('[Eldoria] peças da Cruzada',e)}
 };
 
 /* ------------------------------ lógica ------------------------------ */
@@ -73,7 +76,7 @@ function capitao(q,P,S,dt){
    q.estado='luta';S.phase='capitao';S.lockCx=q.portaX-300;
    aviso('CAPITÃO CRISTALINO','Guardião do portão do trono');
    const a=ArcadeAPI.spawnMob('e',Math.min(q.portaX-80,S.camX+360),BAND_MID);
-   if(a){a.max=a.hp=Math.round(a.max*4);a.r+=6;a.label='Capitão Cristalino';const m=a.mob;m.cfg={...m.cfg,dmg:m.cfg.dmg*1.15,cd:m.cfg.cd*.75};m.chefe=true;q.chefe=a;q.bombT=4}
+   if(a){a.max=a.hp=Math.round(a.max*CFG.capHp);a.r+=6;a.label='Capitão Cristalino';const m=a.mob;m.cfg={...m.cfg,dmg:m.cfg.dmg*CFG.capDmg,cd:m.cfg.cd*.75};m.chefe=true;q.chefe=a;q.bombT=4}
   }
   return;
  }
@@ -83,7 +86,7 @@ function capitao(q,P,S,dt){
    q.bombT-=dt;
    if(q.bombT<=0){   // chuva de cristais: marcas no chão perto de cada jogador, explodem em ~1 s
     q.bombT=6.5;
-    for(const t of alvos())for(let k=0;k<2;k++)S.bombs.push({x:Math.max(40,t.x+(Math.random()-.5)*150),y:Math.min(BAND_BOT-6,Math.max(BAND_TOP+6,t.y+(Math.random()-.5)*90)),t:1.15,dur:1.15,r:74,dmg:a.mob.cfg.dmg*1.2,owner:a});
+    for(const t of alvos())for(let k=0;k<2;k++)S.bombs.push({x:Math.max(40,t.x+(Math.random()-.5)*150),y:Math.min(BAND_BOT-6,Math.max(BAND_TOP+6,t.y+(Math.random()-.5)*90)),t:1.15,dur:1.15,r:74,dmg:a.mob.cfg.dmg*1.2*CFG.bomba,owner:a});
     try{float(a.x,a.y-70,'CHUVA DE CRISTAIS','#e0b0ff')}catch{}
    }
   }else{
@@ -103,12 +106,17 @@ function estadoPilar(q,p,t){
  const u=((t+p.off)%q.periodo+q.periodo)%q.periodo;
  if(u>=q.periodo-.45)return'fogo';if(u>=q.periodo-1.45)return'aviso';return'ocioso';
 }
+function zonaSuperada(q,S){
+ if(q.premio)return;const lead=Math.max(...alvos().map(a=>a.x),0);
+ if(lead>q.x1+90){q.premio=true;for(const a of alvos()){a.hp=Math.min(a.max,a.hp+a.max*CFG.cura);try{float(a.x,a.y-60,'ZONA SUPERADA','#d9b8ff')}catch{}}}
+}
 function lasers(q,P,S,dt){
+ zonaSuperada(q,S);
  for(const p of q.pil){
   const e=estadoPilar(q,p,P.t);
   if(e==='fogo'){
    if(p.ultimo!=='fogo')p.rodada=(p.rodada||0)+1;   // novo disparo: cada um leva no máximo um golpe por disparo
-   for(const a of alvos()){if(Math.abs(a.x-p.x)<24&&a.y>BAND_TOP-18&&a.y<BAND_BOT+12&&a._lz!==p.id+':'+p.rodada){a._lz=p.id+':'+p.rodada;dano(a,.08,true)}}
+   for(const a of alvos()){if(Math.abs(a.x-p.x)<24&&a.y>BAND_TOP-18&&a.y<BAND_BOT+12&&a._lz!==p.id+':'+p.rodada){a._lz=p.id+':'+p.rodada;dano(a,CFG.laser,true)}}
   }
   p.ultimo=e;p.estado=e;
  }
@@ -137,15 +145,18 @@ function prismas(q,P,S,dt){
    else ali.pecaAlvo=null;
   }
   for(const a of alvos()){
-   a._pris=a._pris||{};
+   a._pris=a._pris||{};a._pt=a._pt||{};
    q.pos.forEach(p=>{
     const on=Math.hypot(a.x-p.x,a.y-p.y)<34;
-    if(on&&!a._pris[p.i]){
-     a._pris[p.i]=true;
-     if(p.i===q.seq[q.idx]){q.idx++;q.parado=0;p.lit=1.4;if(q.idx>=q.seq.length){q.estado='ok';for(const z of actors)z.pecaAlvo=null;q.aberta=true;S.phase='walk';S.lockCx=null;for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*.15);aviso('PORTÃO ABERTO','Siga para o trono')}}
-     else{q.erros++;q.estado='erro';q.tm=0;q.parado=0;for(const z of actors)z.pecaAlvo=null;for(const x of alvos())dano(x,.07,false);aviso('PRISMA ERRADO','Observe a ordem de novo')}
-    }
-    if(!on)a._pris[p.i]=false;
+    if(on){
+     a._pt[p.i]=(a._pt[p.i]||0)+dt;
+     p.lit=Math.max(p.lit,Math.min(.7,a._pt[p.i]/.3*.7));   // brilha aos poucos enquanto você fica em cima
+     if(a._pt[p.i]>=.3&&!a._pris[p.i]){   // precisa ficar ~0,3 s em cima: passar por cima correndo não conta
+      a._pris[p.i]=true;
+      if(p.i===q.seq[q.idx]){q.idx++;q.parado=0;p.lit=1.4;if(q.idx>=q.seq.length){q.estado='ok';for(const z of actors)z.pecaAlvo=null;q.aberta=true;S.phase='walk';S.lockCx=null;for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*.15);aviso('PORTÃO ABERTO','Siga para o trono')}}
+      else{q.erros++;q.estado='erro';q.tm=0;q.parado=0;for(const z of actors)z.pecaAlvo=null;for(const x of alvos())dano(x,CFG.erro,false);aviso('PRISMA ERRADO','Observe a ordem de novo')}
+     }
+    }else{a._pt[p.i]=0;a._pris[p.i]=false}
    });
   }
  }else if(q.estado==='erro'){
@@ -156,6 +167,7 @@ function prismas(q,P,S,dt){
  if(!q.aberta)for(const a of alvos())if(a.x>q.portaX-26)a.x=q.portaX-26;
 }
 function rachaduras(q,P,S,dt){
+ zonaSuperada(q,S);
  const lead=Math.max(...alvos().map(a=>a.x),0);
  if(lead>q.x0-260&&lead<q.x1+260){
   q.prox-=dt;
@@ -163,7 +175,7 @@ function rachaduras(q,P,S,dt){
  }
  for(const l of q.lajes){
   l.t+=dt;
-  if(l.t>=1&&!l.boom){l.boom=.001;for(const a of alvos())if(Math.hypot(a.x-l.x,(a.y-l.y)*1.4)<46)dano(a,.09,true);try{ring(l.x,l.y,50,'#c58bff',.4)}catch{}}
+  if(l.t>=1&&!l.boom){l.boom=.001;for(const a of alvos())if(Math.hypot(a.x-l.x,(a.y-l.y)*1.4)<46)dano(a,CFG.laje,true);try{ring(l.x,l.y,50,'#c58bff',.4)}catch{}}
   if(l.boom)l.boom+=dt;
  }
  q.lajes=q.lajes.filter(l=>!l.boom||l.boom<.35);
@@ -186,7 +198,8 @@ stepArenaMode=function(dt){
  try{
   if(!inStage())return r;
   const S=modeRun.stage,P=S.pecas;
-  if(P&&state==='fight'){P.t+=dt;for(const q of P.pecas)fase(q,P,S,dt)}
+  if(P&&state==='fight'){for(const a of S.mobs){if(a.mob&&!a.mob.cz){a.mob.cz=1;if(!a.mob.chefe)a.mob.dmgMul=(a.mob.dmgMul||1)*CFG.ondas}}
+   P.t+=dt;for(const q of P.pecas)fase(q,P,S,dt)}
  }catch(e){console.error('[Eldoria] peças da Cruzada',e)}
  return r;
 };
@@ -297,5 +310,5 @@ integratedDepth=function(){
 };
 
 ['pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])].forEach(arte);
-window.CruzadaPecas={PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
+window.CruzadaPecas={CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
 })();

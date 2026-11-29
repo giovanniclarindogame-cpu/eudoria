@@ -18,7 +18,8 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   S.camX=pil.x;p.x=pil.x;p.y=294;p.inv=0;p.hp=p.max;let hp0=p.hp,dmg=0,avisos=0,fogos=0;
   for(let i=0;i<60*8;i++){p.x=pil.x;p.y=294;p.inv=0;S.camX=pil.x;const e=pil.estado;if(e==='aviso')avisos++;if(e==='fogo')fogos++;step(1/60);if(p.hp<hp0){dmg=hp0-p.hp;break}}
   return{dmg,pc:dmg/p.max,avisos,fogos}});
- ok(L.dmg>0&&L.pc>.06&&L.pc<.1,'o raio acerta quem fica na coluna (~8% da vida): '+(L.pc*100).toFixed(1)+'%');
+ const CF=await p.evaluate(()=>CruzadaPecas.CFG);
+ ok(L.dmg>0&&Math.abs(L.pc-CF.laser)<.02,'o raio acerta quem fica na coluna (~'+(CF.laser*100)+'% da vida): '+(L.pc*100).toFixed(1)+'%');
  ok(L.avisos>20,'antes do disparo o pilar avisa (linha fina por ~1 s)');
  const L2=await p.evaluate(()=>{
   const S=modeRun.stage,q=S.pecas.pecas[0],pil=q.pil[0];S.camX=pil.x+60;p.hp=p.max;p.inv=0;
@@ -33,15 +34,15 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   const mostrou=q.estado==='entrada';
   // erro: pisa no prisma errado
   const errado=q.pos.find(x=>x.i!==q.seq[0]);const hp0=p.hp;
-  p.x=errado.x;p.y=errado.y;step(1/60);const aposErro={estado:q.estado,dano:hp0-p.hp};
+  p.x=errado.x;p.y=errado.y;for(let i=0;i<8;i++)step(1/60);const sem=q.estado;for(let i=0;i<20;i++)step(1/60);const aposErro={estado:q.estado,dano:hp0-p.hp,semDwell:sem};
   p.x=q.x-200;p.y=294;for(let i=0;i<60*9&&q.estado!=='entrada';i++)step(1/60);
   // acerta a ordem
   const reentrou=q.estado==='entrada';
-  for(const idx of q.seq){const pl=q.pos[idx];p.x=pl.x;p.y=pl.y;step(1/60);step(1/60);p.x=q.x-260;p.y=294;step(1/60)}
+  for(const idx of q.seq){const pl=q.pos[idx];p.x=pl.x;p.y=pl.y;for(let i=0;i<25;i++)step(1/60);p.x=q.x-260;p.y=294;step(1/60)}
   return{ini,mostrou,aposErro,reentrou,idx:q.idx,seq:q.seq,final:{estado:q.estado,aberta:q.aberta,fase:S.phase,trava:S.lockCx}}});
  ok(R.ini.estado==='mostra'&&R.ini.fase==='puzzle'&&R.ini.trava!=null,'ao chegar, a câmera trava e os prismas mostram a ordem');
  ok(R.mostrou,'depois de mostrar a ordem, o puzzle espera a entrada');
- ok(R.aposErro.estado==='erro'&&R.aposErro.dano>0,'prisma errado: pulso de dano e a ordem é mostrada de novo');
+ ok(R.aposErro.semDwell==='entrada'&&R.aposErro.estado==='erro'&&R.aposErro.dano>0,'passar correndo por um prisma não conta; ficar em cima do errado: pulso de dano e a ordem é mostrada de novo');
  ok(R.reentrou&&R.final.estado==='ok'&&R.final.aberta&&R.final.fase==='walk'&&R.final.trava===null,'na ordem certa: portão abre e a fase segue');
  /* ---------- piso rachado ---------- */
  const C=await p.evaluate(()=>{
@@ -51,21 +52,21 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   for(let i=0;i<60*2;i++){p.x=l.x;p.y=l.y;p.inv=0;S.camX=l.x;step(1/60);if(p.hp<hp0){dano=hp0-p.hp;break}}
   return{surgiu,pc:dano/p.max}});
  ok(C.surgiu,'lajotas começam a rachar quando o jogador chega na zona');
- ok(C.pc>.06&&C.pc<.22,'quem fica em cima da laje leva ~9% (ou 18% se duas caírem juntas) quando ela explode: '+(C.pc*100).toFixed(1)+'%');
+ ok(C.pc>CF.laje-.02&&C.pc<CF.laje*2+.03,'quem fica em cima da laje leva ~'+(CF.laje*100)+'% (ou o dobro se duas caírem juntas) quando ela explode: '+(C.pc*100).toFixed(1)+'%');
  /* ---------- mini-chefe: Capitão Cristalino + portão final ---------- */
  const K=await p.evaluate(()=>{
-  const S=modeRun.stage,q=S.pecas.pecas[3];p.hp=p.max;S.phase='walk';S.nextTrig=4;S.lockCx=null;S.camX=3300;p.x=3420;p.y=294;p.inv=0;
+  const S=modeRun.stage,q=S.pecas.pecas[3];p.hp=p.max;S.phase='walk';S.nextTrig=4;S.lockCx=null;S.camX=3200;p.x=3320;p.y=294;p.inv=0;
   step(1/60);const a=q.chefe;
   const ini={estado:q.estado,fase:S.phase,temChefe:!!a,hp:a&&a.max,rotulo:a&&a.label,naFase:S.mobs.includes(a)};
   // chuva de cristais: depois de alguns segundos surgem marcas no chão
-  let bombas=0;for(let i=0;i<60*6;i++){p.x=3420;p.y=294;p.inv=5;p.hp=p.max;S.camX=3300;step(1/60);bombas=Math.max(bombas,S.bombs.length)}
+  let bombas=0;for(let i=0;i<60*6;i++){p.x=3320;p.y=294;p.inv=5;p.hp=p.max;S.camX=3200;step(1/60);bombas=Math.max(bombas,S.bombs.length)}
   // derrota o capitão
   a.hp=0;step(1/60);step(1/60);
   const fim={estado:q.estado,aberta:q.aberta};
   let encerrou=false;for(let i=0;i<60*5&&!encerrou;i++){p.hp=p.max;step(1/60);encerrou=state==='end'||!!modeRun.settled}
   return{ini,bombas,fim,encerrou,titulo:(document.querySelector('#resultTitle')||{}).textContent}});
  ok(K.ini.estado==='luta'&&K.ini.fase==='capitao'&&K.ini.temChefe&&K.ini.rotulo==='Capitão Cristalino','o Capitão Cristalino surge ao chegar perto do portão do trono');
- ok(K.ini.hp>1000&&K.ini.naFase,'ele é bem mais forte que um elite comum (vida '+K.ini.hp+')');
+ ok(K.ini.hp>=600&&K.ini.naFase,'ele é bem mais forte que um elite comum (vida '+K.ini.hp+')');
  ok(K.bombas>0,'ele solta a chuva de cristais (marcas no chão)');
  ok(K.fim.estado==='fim'&&K.fim.aberta,'derrotado: o portão do trono se abre');
  ok(K.encerrou&&/Fase conclu/.test(K.titulo||''),'a fase termina com vitória depois do portão aberto ('+K.titulo+')');
