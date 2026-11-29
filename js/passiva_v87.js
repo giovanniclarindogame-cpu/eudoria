@@ -180,33 +180,51 @@ step=function(dt){
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let heroSel=null,ultimoNo=null;
 function nomeH(h){try{return CHAMPIONS[h].name}catch{return 'Campeão'}}
+const EMO={f:['⚔️','🎯','💨','🩸','🗡️','⏱️','🔥','💥','🫁'],m:['🧱','🛡️','💗','🪖','❤️','✨','🏰','🌵','🪨'],x:['🔷','👟','🎯','🌊','🔋','⚡','🌀','🌩️','🍃']};
+const emo=(c,i,j)=>(EMO[c]||[])[i*3+j]||'✦';
+function ico(h,c,i,j){ // arte do ChatGPT em assets/passiva_v87/ (cai para o emoji enquanto a arte não existir)
+ const src=i===3?`assets/passiva_v87/final_${h}_${c}.webp`:`assets/passiva_v87/${c}${i+1}${'abc'[j]}.webp`;
+ const fb=i===3?'★':emo(c,i,j);
+ return `<img src="${src}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${fb}'}))">`;
+}
+let selNo=null;
 function html(){
  const h=heroSel,r=limpa(h),liv=livres(h);
  const col=c=>{
   const C=CAMINHOS[c],s=r[c];
-  let g=`<div class="pv87-col" style="--c:${C.cor}"><h4>${C.ic} ${C.n}</h4><small>${C.d}</small>`;
+  let g=`<div class="pv87-col" style="--c:${C.cor}"><h4>${C.ic} ${C.n}</h4>`;
   for(let i=0;i<4;i++){
    const feito=i<s.length,atual=i===s.length;
+   g+=`<div class="pv87-lig ${feito?'on':''}"></div>`;
    if(i<3){
-    g+=`<div class="pv87-passo ${feito?'feito':''}">`;
+    g+=`<div class="pv87-linha ${feito?'feito':''}">`;
     for(let j=0;j<3;j++){
-     const L='abc'[j],n=no(h,c,i,L),esc1=feito&&s[i]===L,pode=atual&&liv>=1;
-     g+=`<button type="button" class="pv87-no ${esc1?'on':''} ${feito&&!esc1?'off':''} ${pode?'pode':''}" data-pv-c="${c}" data-pv-l="${L}" ${pode?'':'disabled'} title="${esc(n.d)}"><b>${esc(n.n)}</b><small>${esc(n.d)}</small></button>`;
+     const L='abc'[j],esc1=feito&&s[i]===L,pode=atual&&liv>=1,sel=selNo&&selNo.c===c&&selNo.i===i&&selNo.l===L;
+     g+=`<button type="button" class="pv87-no ${esc1?'on':''} ${feito&&!esc1?'off':''} ${pode?'pode':''} ${sel?'sel':''}" data-pv-c="${c}" data-pv-i="${i}" data-pv-l="${L}">${ico(h,c,i,j)}</button>`;
     }
     g+='</div>';
    }else{
-    const n=noFinal(h,c),pode=atual&&liv>=CUSTO_FINAL;
-    g+=`<div class="pv87-passo final ${feito?'feito':''}"><button type="button" class="pv87-no fin ${feito?'on':''} ${pode?'pode':''}" data-pv-c="${c}" data-pv-l="k" ${pode?'':'disabled'}><b>★ ${esc(n.n)}</b><small>${esc(n.d)}</small><i>Final · ${CUSTO_FINAL} pontos</i></button></div>`;
+    const pode=atual&&liv>=CUSTO_FINAL,sel=selNo&&selNo.c===c&&selNo.i===3;
+    g+=`<div class="pv87-linha final"><button type="button" class="pv87-no fin ${feito?'on':''} ${pode?'pode':''} ${sel?'sel':''}" data-pv-c="${c}" data-pv-i="3" data-pv-l="k">${ico(h,c,3,0)}</button></div>`;
    }
   }
-  return g+`<button type="button" class="pv87-un" data-pv-un="${c}" ${s?'':'disabled'}>↶ Desfazer último</button></div>`;
+  return g+`<button type="button" class="pv87-un" data-pv-un="${c}" ${s?'':'disabled'}>↶ Desfazer</button></div>`;
  };
+ let info='<p class="pv87-hint">Toque num ícone para ver o que ele faz.</p>';
+ if(selNo){
+  const n=selNo.i===3?noFinal(h,selNo.c):no(h,selNo.c,selNo.i,selNo.l);
+  if(n){
+   const r2=r[selNo.c],feito=r2.length>selNo.i,atual=r2.length===selNo.i,custo=selNo.i===3?CUSTO_FINAL:1;
+   const acao=feito?(r2[selNo.i]===selNo.l?'<em class="ok">Aprendida</em>':'<em>Outra opção já escolhida</em>'):atual?(liv>=custo?`<button type="button" class="pv87-ok" data-pv="aprender">Aprender · ${custo} ponto${custo>1?'s':''}</button>`:'<em>Faltam pontos</em>'):'<em>Escolha os degraus de cima primeiro</em>';
+   info=`<div class="pv87-info" style="--c:${CAMINHOS[selNo.c].cor}"><div><b>${selNo.i===3?'★ ':''}${esc(n.n)}</b><span>${esc(n.d)}</span></div>${acao}</div>`;
+  }
+ }
  return `<div class="pv87-box"><header><b>PASSIVAS · ${esc(nomeH(h))}</b><span class="pv87-pts">Pontos livres: <em>${liv}</em> / ${pontos(h)}</span><button type="button" class="pv87-x" data-pv="fechar" aria-label="Fechar">✕</button></header>
-  <div class="pv87-cols">${ORDEM.map(col).join('')}</div>
-  <footer><button type="button" class="pv87-rs" data-pv="reset">Restaurar tudo (grátis)</button><small>Cada nível dá 1 ponto. Vale em todos os modos, menos Ranqueada.</small></footer></div>`;
+  <div class="pv87-cols">${ORDEM.map(col).join('')}</div>${info}
+  <footer><button type="button" class="pv87-rs" data-pv="reset">Restaurar tudo (grátis)</button><small>1 ponto por nível · vale em todos os modos, menos Ranqueada.</small></footer></div>`;
 }
 function abrir(h){
- heroSel=+h;limpa(heroSel);
+ heroSel=+h;selNo=null;limpa(heroSel);
  let M=document.getElementById('passiva87');if(!M){M=document.createElement('div');M.id='passiva87';M.className='pv87';M.setAttribute('role','dialog');M.setAttribute('aria-modal','true');document.body.appendChild(M)}
  M.innerHTML=html();
 }
@@ -217,12 +235,13 @@ document.addEventListener('click',e=>{
  if(bt){e.preventDefault();e.stopPropagation();abrir(heroSel);return}
  if(!M||!M.contains(e.target))return;
  const no_=e.target.closest('[data-pv-l]');
- if(no_&&!no_.disabled){escolher(heroSel,no_.dataset.pvC,no_.dataset.pvL);M.innerHTML=html();return}
+ if(no_){selNo={c:no_.dataset.pvC,i:+no_.dataset.pvI,l:no_.dataset.pvL};M.innerHTML=html();return}
  const un=e.target.closest('[data-pv-un]');
  if(un&&!un.disabled){desfazer(heroSel,un.dataset.pvUn);M.innerHTML=html();return}
  const a=e.target.closest('[data-pv]');
  if(a&&a.dataset.pv==='fechar'||e.target===M){fechar();return}
- if(a&&a.dataset.pv==='reset'){restaurar(heroSel);M.innerHTML=html()}
+ if(a&&a.dataset.pv==='reset'){restaurar(heroSel);selNo=null;M.innerHTML=html()}
+ if(a&&a.dataset.pv==='aprender'&&selNo){escolher(heroSel,selNo.c,selNo.l);M.innerHTML=html()}
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('passiva87'))fechar()});
 if(LIBERADA){
