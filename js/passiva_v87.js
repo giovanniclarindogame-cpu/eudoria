@@ -273,7 +273,7 @@ function html(){
   <div class="pv87-cols">${ORDEM.map(col).join('')}</div>${info}
   <footer><button type="button" class="pv87-rs" data-pv="reset">Restaurar tudo (grátis)</button><small>1 ponto por nível · vale em todos os modos, menos Ranqueada.</small></footer></div>`;
 }
-const slotHtml=h=>{const l=livres(h);return `<span class="pv87-arv">🌳</span> Passivas${l>0?`<em class="pv87-badge">${l}</em>`:''}`};
+const slotHtml=h=>{const l=livres(h);return `Passivas${l>0?`<em class="pv87-badge">${l}</em>`:''}`};
 function atualizaSlot(){const b=document.querySelector('#heroDetail .pv87-slot');if(b&&heroSel!=null)b.innerHTML=slotHtml(heroSel)}
 function desenha(M,inicio){
  const antes=M.querySelector('.pv87-cols');const st=antes?antes.scrollTop:0;
