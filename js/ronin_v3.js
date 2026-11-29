@@ -38,14 +38,17 @@ rwCast=function(a,id,manual){
 };
 const prevCommit=rwCommit;
 rwCommit=function(a,q){
+ const devolver=on(a)&&q.slot===2&&reworkState(a).spiritForm>0&&window.PassivaV87?.temFinal(a,'x');
  const r=prevCommit.apply(this,arguments);
+ if(devolver){const st=reworkState(a);st.value=Math.min(100,st.value+10)}
  if(on(a)&&q.slot===3){a.v3ronDash=clock;a.v3ronPerfectUsed=false}
  return r;
 };
 const prevRelease=rwRelease;
 rwRelease=function(a,q){
  if(on(a)&&q.slot===0&&q.v3draw){
-  move(a,Math.cos(q.angle)*34,Math.sin(q.angle)*34);
+  const alcance=window.PassivaV87?.temFinal(a,'f')?64:34;
+  move(a,Math.cos(q.angle)*alcance,Math.sin(q.angle)*alcance);
   a.v3drawUntil=clock+.12;a.v3drawFx={t:clock,x:a.x,y:a.y,an:q.angle};
   try{combatImpact?.(1.15)}catch{}
  }
@@ -59,6 +62,7 @@ hit=function(t,n,o,k,an,id){
  if(on(t)&&o&&o!==t&&n>0&&!isDot()&&!sameTeam(t,o)&&!t.v3ronPerfectUsed&&clock-(t.v3ronDash??-9)<=PERFECT_WIN&&t.inv>0&&t.hp>0){
   t.v3ronPerfectUsed=true;
   t.cd[KIT[0]]=0;const st=reworkState(t);st.value=Math.min(100,st.value+PERFECT_PRE);
+  if(window.PassivaV87?.temFinal(t,'m')){t.v3m=Math.min(5,(t.v3m||0)+2);t.v3mT=clock}
   t.v3ronLast=-9;t.v3ronHurt=-9;
   t.v3ronPerfect={t:clock,x:t.x,y:t.y};
   try{float(t.x,t.y-78,'ESQUIVA PERFEITA','#ff8a96');combatImpact?.(1.3)}catch{}

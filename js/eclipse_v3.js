@@ -25,8 +25,11 @@ let slamming=false;
 const prevHit=hit;
 hit=function(t,n,o,k,an,id){
  const repulse=on(o)&&id===KIT[0]&&!slamming&&t&&t!==o&&!t.v10Clone&&n>0;
- const x0=t?.x,y0=t?.y,guard=!!t?.guard;
+ const x0=t?.x,y0=t?.y,hp=t?.hp,guard=!!t?.guard;
  const r=prevHit.apply(this,arguments);
+ if(r&&hp>t.hp&&on(o)&&id===KIT[1]&&!t.v10Clone&&window.PassivaV87?.temFinal(o,'x')){
+  const st=reworkState(o);st.barrierEnergy=Math.min(240,st.barrierEnergy+35);
+ }
  if(repulse&&r&&!guard&&t.hp>0){
   const moved=Math.hypot(t.x-x0,t.y-y0),dir=Math.atan2(t.y-o.y,t.x-o.x),probe=(t.r||18)+12;
   if(moved<70&&rwObstacle(t.x+Math.cos(dir)*probe,t.y+Math.sin(dir)*probe,0)){
@@ -45,11 +48,13 @@ hit=function(t,n,o,k,an,id){
 
 /* ---------- esfera controlada: tocar de novo detona ---------- */
 const liveSphere=a=>Reforged.projectiles.find(e=>e.owner===a&&e.slot===2&&e.life>0&&!e.hit?.size&&(e.travel||0)>30);
+const esferaRaio=a=>window.PassivaV87?.temFinal(a,'f')?115:SPHERE_R;
 function detonate(a){
  const e=liveSphere(a);if(!e)return false;
  e.life=0;
- rwArea(a,e.x,e.y,SPHERE_R,e.damage,2,e.knock||28);
- a.v3det={t:clock,x:e.x,y:e.y};
+ const radius=esferaRaio(a);
+ rwArea(a,e.x,e.y,radius,e.damage,2,e.knock||28);
+ a.v3det={t:clock,x:e.x,y:e.y,radius};
  try{combatImpact?.(1.25)}catch{}
  return true;
 }
@@ -73,7 +78,7 @@ step=function(dt){
  for(const a of actors){
   if(!on(a)||a===p||a.hp<=0)continue;
   const e=liveSphere(a);if(!e)continue;
-  const foe=enemy(a);if(foe&&foe.hp>0&&Math.hypot(foe.x-e.x,foe.y-e.y)<SPHERE_R*.8)detonate(a);
+  const foe=enemy(a);if(foe&&foe.hp>0&&Math.hypot(foe.x-e.x,foe.y-e.y)<esferaRaio(a)*.8)detonate(a);
  }
 };
 
@@ -95,10 +100,10 @@ integratedDepth=function(){
   const d=t.v3det&&clock-t.v3det.t<.4?t.v3det:null,e=t===p?liveSphere(t):null;
   if(d||e)list.push({kind:'v3-eclipse-sphere',y:99992+t.y*.001,priority:9,paint(){
    ctx.save();ctx.globalCompositeOperation='lighter';
-   if(d&&window.FX39?.ready('explosaoRubra')){const k=(clock-d.t)/.4;FX39.draw('explosaoRubra',d.x,d.y-10,SPHERE_R*2.3,{t:k})}
-   else if(d){const k=(clock-d.t)/.4;ctx.globalAlpha=1-k;ctx.strokeStyle='#ff6a8a';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(d.x,d.y,SPHERE_R*(.6+k*.5),SPHERE_R*(.6+k*.5)*.5,0,0,Math.PI*2);ctx.stroke()}
-   if(e&&window.FX39?.ready('runas')){FX39.draw('runas',e.x,e.y+6,SPHERE_R*2.1,{alpha:.7,ground:true,sy:.45,loop:true})}
-   else if(e){ctx.globalAlpha=.45+.3*Math.sin(clock*14);ctx.strokeStyle='#ff6a8a';ctx.setLineDash([5,5]);ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(e.x,e.y+6,SPHERE_R,SPHERE_R*.45,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+   if(d&&window.FX39?.ready('explosaoRubra')){const k=(clock-d.t)/.4;FX39.draw('explosaoRubra',d.x,d.y-10,d.radius*2.3,{t:k})}
+   else if(d){const k=(clock-d.t)/.4;ctx.globalAlpha=1-k;ctx.strokeStyle='#ff6a8a';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(d.x,d.y,d.radius*(.6+k*.5),d.radius*(.6+k*.5)*.5,0,0,Math.PI*2);ctx.stroke()}
+   if(e&&window.FX39?.ready('runas')){FX39.draw('runas',e.x,e.y+6,esferaRaio(t)*2.1,{alpha:.7,ground:true,sy:.45,loop:true})}
+   else if(e){ctx.globalAlpha=.45+.3*Math.sin(clock*14);ctx.strokeStyle='#ff6a8a';ctx.setLineDash([5,5]);ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(e.x,e.y+6,esferaRaio(t),esferaRaio(t)*.45,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
    ctx.restore();
   }});
  }

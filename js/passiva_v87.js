@@ -2,8 +2,8 @@
 /*
  * Árvore de passivas (v87).
  *  - Cada campeão tem 1 ponto por nível (nível 10 = 10 pontos). Três caminhos genéricos: Fúria (ataque), Muralha (defesa) e Fluxo (ritmo).
- *  - Cada caminho tem 3 degraus com 3 opções (escolhe uma por degrau, custa 1 ponto) e termina num nó FINAL exclusivo do campeão (custa 2 pontos).
- *  - Vale em todos os modos, menos Ranqueada (e menos online, até o servidor guardar a progressão — etapa 2).
+ *  - Cada caminho tem 4 degraus com 1, 2, 3 e 3 opções (escolhe uma por degrau, custa 1 ponto) e termina num nó FINAL exclusivo do campeão (custa 2 pontos).
+ *  - Vale em todos os modos, menos Ranqueada (o servidor aplica a progressão nas partidas online).
  *  - A tela da árvore está liberada (botão "Passivas" na tela do campeão); window.PASSIVA_LIBERADA=false ou ?passiva=0 esconde. Restaurar é grátis por enquanto.
  *  - account.passiva[heroi] = {f:'ac',m:'',x:'bk'}  (letras = opção escolhida em cada degrau; 'k' = nó final)
  */
@@ -41,27 +41,75 @@ for(const c of Object.keys(CAM0)){
 }
 const letraOk=(i,l)=>i<NP?'abc'.slice(0,OPC[i]).includes(l)&&l!=='':l==='k';
 const ORDEM=['f','m','x'];
-const KEY={ // palavras-chave dos nós finais
- frenesi:{d:'Abaixo de 40% de vida causa +20% de dano.',ef:{frenesi:.2}},
- executor:{d:'+25% de dano em rival abaixo de 30% de vida.',ef:{exec2:.25}},
- renasce:{d:'Uma vez por luta, ao receber um golpe fatal fica com 20% de vida.',ef:{renasce:.2}},
- revide:{d:'Devolve 15% do dano que recebe.',ef:{revide:.15}},
- fluxo:{d:'Recarga das habilidades muito mais rápida e energia sobrando.',ef:{}}
-};
-// finais exclusivos: [nome do nó, palavra-chave, bônus fixo]
-const BASE_F={atk:.08,crit:.04},BASE_M={hp:.10,def:.06},BASE_X={cdr:.10,spd:.03,mp:4};
+const BIT={f:1,m:2,x:4};
+// Nomes e ícones existentes. Cada bônus pertence à mecânica do campeão correspondente.
 const FINAIS={
- 0:{f:['Fúria das Estrelas','frenesi'],m:['Núcleo Estelar','renasce'],x:['Maré Cósmica','fluxo']},
- 1:{f:['Lâmina Silenciosa','executor'],m:['Véu das Brumas','revide'],x:['Passo Fantasma','fluxo']},
- 2:{f:['Última Lâmina','executor'],m:['Honra Carmesim','renasce'],x:['Corte Fluido','fluxo']},
- 3:{f:['Chama Voraz','frenesi'],m:['Manto do Amanhecer','renasce'],x:['Brasa Viva','fluxo']},
- 4:{f:['Horizonte Negro','executor'],m:['Órbita Fechada','revide'],x:['Fluxo Violeta','fluxo']},
- 5:{f:['Instinto de Presa','executor'],m:['Promessa Inquebrável','renasce'],x:['Perseguição Infinita','fluxo']},
- 6:{f:['Força Acumulada','frenesi'],m:['Centelha Persistente','renasce'],x:['Passo Crescente','fluxo']},
- 7:{f:['Fúria da Ressaca','frenesi'],m:['Casco de Aço','revide'],x:['Maré Eterna','fluxo']},
- 8:{f:['Rajada Máxima','executor'],m:['Escudo do Firmamento','renasce'],x:['Coração Aceso','fluxo']},
- 9:{f:['Transmutação Letal','executor'],m:['Aço Reativo','revide'],x:['Fluxo Alquímico','fluxo']}
+ 0:{
+  f:['Fúria das Estrelas','Uma soltura perfeita da Onda Concentrada alarga o feixe em 12 unidades.'],
+  m:['Núcleo Estelar','Ao entrar no Modo Poder, o primeiro golpe que você receber nos próximos 2 s causa 25% menos dano.'],
+  x:['Maré Cósmica','O primeiro soco que acertar em cada Combo Relâmpago dá 12 de Ki fora do Modo Poder.']
+ },
+ 1:{
+  f:['Lâmina Silenciosa','A Lâmina Rápida que acerta com Pelas Costas deixa o alvo lento por 1,2 s.'],
+  m:['Véu das Brumas','A janela de contra-ataque do Olho Copiador passa de 0,45 s para 0,65 s.'],
+  x:['Passo Fantasma','A primeira troca de lugar com cada clone reduz em 1,5 s a recarga do dash.']
+ },
+ 2:{
+  f:['Última Lâmina','O Saque do Corte Rápido avança 30 unidades a mais.'],
+  m:['Honra Carmesim','Uma Esquiva Perfeita concede duas marcas de Ritmo da Lâmina.'],
+  x:['Corte Fluido','A Onda Lunar devolve 10 de Pressão quando executada durante o Despertar Carmesim.']
+ },
+ 3:{
+  f:['Chama Voraz','Quando a Coluna Solar detona duas ou mais Brasas, uma Brasa volta a queimar no alvo.'],
+  m:['Manto do Amanhecer','Em cima do seu próprio rastro do Passo do Amanhecer, você recebe 20% menos dano.'],
+  x:['Brasa Viva','Depois de acertar um golpe de fogo, a Chama leva 4 s para começar a cair, em vez de 2,5 s.']
+ },
+ 4:{
+  f:['Horizonte Negro','Detonar a Esfera Rubra com um segundo toque aumenta o raio da explosão de 85 para 115.'],
+  m:['Órbita Fechada','A Barreira Cósmica criada pelo teleporte fica ativa por 2,4 s em vez de 1,6 s.'],
+  x:['Fluxo Violeta','Acertar a Atração devolve 35 de energia à Barreira Cósmica.']
+ },
+ 5:{
+  f:['Instinto de Presa','O Soco Carregado no nível máximo aplica as três marcas de Presa de uma vez.'],
+  m:['Promessa Inquebrável','Durante o Soco Carregado, golpes que tiram menos de 65 de vida não interrompem a carga. O limite normal é 40.'],
+  x:['Perseguição Infinita','A fisgada da Vara Giratória alcança 300 unidades em vez de 240.']
+ },
+ 6:{
+  f:['Força Acumulada','O impacto do Salto Ricochete ganha 65% de dano por quique, em vez de 40%.'],
+  m:['Centelha Persistente','Acima de 85 de Sobrecarga, a queima contínua consome 5 de vida por segundo em vez de 10.'],
+  x:['Passo Crescente','A fratura do braço causada pelo Limite Rompido dura 3,5 s em vez de 6 s.']
+ },
+ 7:{
+  f:['Fúria da Ressaca','O Quebra-Mar ativa a onda de volta com 30 de Elasticidade em vez de 50.'],
+  m:['Casco de Aço','Ao se puxar pela fita do Arpão Fisgado, você ganha 0,35 s de invulnerabilidade em vez de 0,12 s.'],
+  x:['Maré Eterna','Acertar com o Impulso da Âncora devolve mais 18 de Elasticidade além do ganho da habilidade.']
+ },
+ 8:{
+  f:['Rajada Máxima','O meteoro final da Constelação Radiante tem raio de impacto 122 em vez de 95.'],
+  m:['Escudo do Firmamento','Enquanto prepara o Cometa Veloz, você recebe 25% menos dano.'],
+  x:['Coração Aceso','Cada soco da Rajada Estelar mantém o combo por 2,4 s em vez de 1,4 s.']
+ },
+ 9:{
+  f:['Transmutação Letal','Quando um bloco de aço arremessado se estilhaça, a explosão tem raio 105 em vez de 70.'],
+  m:['Aço Reativo','Cada Muralha Instantânea que você ergue tem mais 120 de vida.'],
+  x:['Fluxo Alquímico','Um bloco de pedra próximo de você vira aço em 1,5 s em vez de 3 s.']
+ }
 };
+function mascara(r){
+ let mask=0;
+ for(const c of ORDEM){
+  const caminho=r[c];
+  if(caminho.length===NP+1&&[...caminho].every((l,i)=>letraOk(i,l)))mask|=BIT[c];
+ }
+ return mask;
+}
+function temFinal(a,c){
+ return !!(a&&!a.copySource&&a.pvHero===a.skin&&(a.pvFinal&BIT[c]));
+}
+function equiparFinais(a,mask){
+ a.pvFinal=mask&7;
+ a.pvHero=a.skin;
+}
 
 /* os números passaram por simulação de equilíbrio (tests/simulacao-passivas.cjs): FATOR ajusta cada caminho; os textos são gerados dos números */
 const FATOR={f:.6,m:.45,x:1.6};
@@ -70,18 +118,13 @@ const TXT={
  hp:v=>`+${pc(v)}% de vida`,atk:v=>`+${pc(v)}% de ataque`,def:v=>`+${pc(v)}% de defesa`,spd:v=>`+${pc(v)}% de velocidade`,
  crit:v=>`+${pc(v)}% de chance de crítico`,critDmg:v=>`crítico +${pc(v)}% mais forte`,cdr:v=>`+${pc(v)}% de recarga mais rápida`,
  ls:v=>`${pc(v)}% do dano vira vida`,exec:v=>`+${pc(v)}% de dano em rival abaixo de 35% de vida`,regen:v=>`${n1(v)} de vida por segundo`,
- mp:v=>`energia volta +${n1(v)} por segundo`,revide:v=>`devolve ${pc(v)}% do dano que recebe`,
- frenesi:v=>`abaixo de 40% de vida causa +${pc(v)}% de dano`,exec2:v=>`+${pc(v)}% de dano em rival abaixo de 30% de vida`,
- renasce:v=>`uma vez por luta, ao receber um golpe fatal fica com ${pc(v)}% de vida`
+ mp:v=>`energia volta +${n1(v)} por segundo`,revide:v=>`devolve ${pc(v)}% do dano que recebe`
 };
-function escala(c,ef){const o={};for(const k of Object.keys(ef)){const v=ef[k]*(k==='renasce'?1:FATOR[c]);o[k]=(k==='regen'||k==='mp')?n1(v):Math.round(v*1000)/1000}return o}
+function escala(c,ef){const o={};for(const k of Object.keys(ef)){const v=ef[k]*FATOR[c];o[k]=(k==='regen'||k==='mp')?n1(v):Math.round(v*1000)/1000}return o}
 function texto(ef){const t=Object.keys(ef).filter(k=>TXT[k]).map(k=>TXT[k](ef[k])).join(' · ');return t.charAt(0).toUpperCase()+t.slice(1)+'.'}
-const BASE={f:BASE_F,m:BASE_M,x:BASE_X};
 function noFinal(hero,c){
- const F=FINAIS[hero]&&FINAIS[hero][c];if(!F)return null;
- const k=KEY[F[1]];
- const ef=escala(c,{...BASE[c],...k.ef});
- return{n:F[0],d:texto(ef),ef,final:true,custo:CUSTO_FINAL};
+ const F=FINAIS[hero]?.[c];if(!F)return null;
+ return{n:F[0],d:F[1],ef:{},final:true,custo:CUSTO_FINAL};
 }
 function no(hero,c,passo,letra){
  if(passo===NP)return letra==='k'?noFinal(hero,c):null;
@@ -91,23 +134,22 @@ function no(hero,c,passo,letra){
 }
 
 /* ---------------- estado ---------------- */
-const MAXN=()=>MAX_LV;
 const lvDe=h=>{try{const r=account.heroLv&&account.heroLv[h];return Math.max(1,Math.min(MAX_LV,Math.floor(+(r&&r.lv))||1))}catch{return 1}};
 const pontos=h=>lvDe(h);
 function reg(h){const A=account.passiva||(account.passiva={});const r=A[h]||(A[h]={f:'',m:'',x:''});for(const c of ORDEM)if(typeof r[c]!=='string')r[c]='';return r}
 function custoDe(r){let t=0;for(const c of ORDEM)for(let i=0;i<r[c].length;i++)t+=i===NP?CUSTO_FINAL:CUSTO_PASSO;return t}
 const gasto=h=>custoDe(reg(h));
 const livres=h=>pontos(h)-gasto(h);
-function limpa(h){ // remove escolhas inválidas (letra errada, ordem quebrada, pontos acima do nível)
- const r=reg(h);
+function normalizar(r,limite){ // remove escolhas inválidas e pontos acima do nível
  for(const c of ORDEM){let s='';for(let i=0;i<r[c].length&&i<=NP;i++){const l=r[c][i];if(letraOk(i,l))s+=l;else break}r[c]=s}
  let g=custoDe(r);
- while(g>pontos(h)){ // tira primeiro dos nós finais, depois do caminho mais longo
+ while(g>limite){ // tira primeiro dos nós finais, depois do caminho mais longo
   let melhor=null;for(const c of ORDEM)if(r[c].length&&(!melhor||(r[c].length===NP+1&&r[melhor].length!==NP+1)||(r[c].length>r[melhor].length&&r[melhor].length!==NP+1)))melhor=c;
   if(!melhor)break;r[melhor]=r[melhor].slice(0,-1);g=custoDe(r);
  }
  return r;
 }
+const limpa=h=>normalizar(reg(h),pontos(h));
 function escolher(h,c,letra){
  h=+h;const r=limpa(h);if(!CAMINHOS[c])return false;
  const passo=r[c].length;if(passo>NP)return false;
@@ -121,7 +163,7 @@ function restaurar(h){h=+h;const r=reg(h);r.f=r.m=r.x='';try{saveAccount()}catch
 /* ---------------- soma dos efeitos ---------------- */
 function total(h){return totalDe(limpa(+h),+h)}
 function totalDe(r,h){
- const T={hp:0,atk:0,def:0,spd:0,crit:0,critDmg:0,cdr:0,ls:0,exec:0,exec2:0,regen:0,mp:0,frenesi:0,renasce:0,revide:0};
+ const T={hp:0,atk:0,def:0,spd:0,crit:0,critDmg:0,cdr:0,ls:0,exec:0,regen:0,mp:0,revide:0};
  for(const c of ORDEM)for(let i=0;i<r[c].length;i++){const n=no(+h,c,i,r[c][i]);if(n)for(const k of Object.keys(n.ef))T[k]=(T[k]||0)+n.ef[k]}
  return T;
 }
@@ -131,11 +173,14 @@ function aplicaEm(a,lv,reg,esc){
  if(!a)return;
  lv=Math.max(1,Math.min(MAX_LV,Math.floor(+lv)||1));
  const r={f:'',m:'',x:''};for(const c of ORDEM)r[c]=(reg&&typeof reg[c]==='string')?reg[c].slice(0,NP+1):'';
+ normalizar(r,lv);
+ equiparFinais(a,mascara(r));
+ a.pv=null;
  const T=totalDe(r,a.skin),tem=Object.keys(T).some(k=>T[k]);
  if(lv<=1&&!tem)return;
  const k=(lv-1)*esc,st={hp:Math.round(1000*(1+.05*k)),atk:1+.04*k,def:1+.04*k,spd:1+.01*k,crit:.05+.007*k};
  if(tem){st.hp=Math.round(st.hp*(1+T.hp));st.atk*=1+T.atk;st.def*=1+T.def;st.spd*=1+T.spd;st.crit+=T.crit;if(T.critDmg)st.critDmg=1.5+T.critDmg;a.pv=T}
- a.v3stats=st;a.v3lv=lv;a.max=st.hp;a.hp=st.hp;a.pvRenasceUsado=false;
+ a.v3stats=st;a.v3lv=lv;a.max=st.hp;a.hp=st.hp;
 }
 
 /* ---------------- modos em que vale ---------------- */
@@ -155,7 +200,9 @@ start=function(){
  try{
   if(p){p.pv=null;p.pvRenasceUsado=false}
   if(p&&isHero(p)&&vale()){
-   const T=total(p.skin);
+   const reg=limpa(p.skin);
+   equiparFinais(p,mascara(reg));
+   const T=totalDe(reg,p.skin);
    const tem=Object.keys(T).some(k=>T[k]);
    if(!p.v3stats&&lvDe(p.skin)<=1&&!tem)return r;   // nível 1 sem passivas: luta como antes (sem crítico aleatório)
    const novo=!p.v3stats,st=p.v3stats||{hp:1000,atk:1,def:1,spd:1,crit:.05};
@@ -169,40 +216,30 @@ start=function(){
  }catch(e){console.error('[Eldoria] passivas',e)}
  return r;
 };
-let emHit=false;
+// Nestes modos a escolha do campeão também pode ocorrer depois de start().
+const prevSwapHero=V3Modes.swapHero;
+V3Modes.swapHero=function(a,id){
+ const r=prevSwapHero.apply(this,arguments);
+ if(a===p&&vale()&&['kof','tour','crown'].includes(V3Modes.special)){
+  aplicaEm(a,lvDe(id),limpa(id),NIVEL_PVP);
+ }
+ return r;
+};
+// Nós comuns de dano, revide e roubo de vida.
+let emRevide=false;
 const prevHit=hit;
 hit=function(t,n,o,k,an,id){
- let arm=false;
- try{
-  if(!emHit&&n>0){
-   const A=o&&o.pv,B=t&&t.pv;
-   if(A&&t&&t!==o&&t.team!==o.team){
-    let m=1;
-    if(A.exec&&t.hp<t.max*.35)m+=A.exec;
-    if(A.exec2&&t.hp<t.max*.30)m+=A.exec2;
-    if(A.frenesi&&o.hp<o.max*.4)m+=A.frenesi;
-    n*=m;
-   }
-   // Renasce: ganha uma vida extra "de mentira" enquanto o golpe é calculado; se ela acabar, o golpe era fatal
-   if(B&&B.renasce&&!t.pvRenasceUsado&&state==='fight'&&t.hp>0&&o&&o!==t&&o.team!==t.team){arm=true;t.hp+=1e6}
+ const rival=o&&t&&o!==t&&o.team!==t.team;
+ if(!emRevide&&rival&&n>0&&o.pv?.exec&&t.hp<t.max*.35)n*=1+o.pv.exec;
+ const hp0=t?.hp,r=prevHit.call(this,t,n,o,k,an,id);
+ const dealt=hp0-t?.hp;
+ if(!emRevide&&rival&&dealt>0){
+  if(t.pv?.revide&&o.hp>0){
+   emRevide=true;
+   try{prevHit.call(this,o,dealt*t.pv.revide,t,0,0)}finally{emRevide=false}
   }
- }catch{}
- const hp0=t&&t.hp-(arm?1e6:0);
- let r;
- try{r=prevHit.call(this,t,n,o,k,an,id)}
- finally{if(arm)t.hp-=1e6}
- try{
-  if(arm&&t.hp<=0){
-   t.pvRenasceUsado=true;t.hp=Math.max(1,t.max*t.pv.renasce);t.inv=Math.max(t.inv||0,.8);t.root=0;t.hitReact=0;
-   try{float(t.x,t.y-60,'RENASCE!','#ffd45a');ring(t.x,t.y,90,'#ffd45a',.4)}catch{}
-   if(t===p)try{toast('Passiva final: você renasceu!')}catch{}
-  }
-  if(!emHit&&t&&t.pv&&o&&o!==t&&o.team!==t.team&&t.pv.revide){
-   const dealt=Math.max(0,hp0-t.hp);
-   if(dealt>0&&o.hp>0){emHit=true;try{prevHit.call(this,o,dealt*t.pv.revide,t,0,0)}finally{emHit=false}}
-  }
-  if(o&&o.pv&&o.pv.ls&&t&&t!==o&&t.team!==o.team&&!emHit){const dealt=Math.max(0,hp0-t.hp);if(dealt>0)heal(o,dealt*o.pv.ls)}
- }catch{}
+  if(o.pv?.ls)heal(o,dealt*o.pv.ls);
+ }
  return r;
 };
 // recarga, regeneração de vida e de energia
@@ -318,5 +355,5 @@ if(LIBERADA){
  };
 }
 
-window.PassivaV87={NP,OPC,NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,KEY,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
+window.PassivaV87={NP,OPC,NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,temFinal,equiparFinais,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
 })();

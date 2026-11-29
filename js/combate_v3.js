@@ -114,7 +114,7 @@ function blinkDash(a,angle){
  a.v3dashCD=DASH_CD;a.inv=Math.max(a.inv,DASH_INV);
  {   // o teleporte levanta a Barreira Cósmica por 1,6 s (precisa de 50 de energia e barreira inteira) — mesma regra para jogador e computador
   const st=reworkState(a);
-  if(st.barrierBroken<=0&&st.barrierEnergy>=50){st.barrier=true;st.v3BarrierT=1.6;st.barrierHit=clock;rwFx(a,4,a.x,a.y,'cast',.4,{follow:true});if(a===p&&!window.__barTip){window.__barTip=true;toast('O teleporte levanta a Barreira Cósmica por 1,6 s')}}
+  if(st.barrierBroken<=0&&st.barrierEnergy>=50){st.barrier=true;st.v3BarrierT=window.PassivaV87?.temFinal(a,'m') ? 2.4 : 1.6;st.barrierHit=clock;rwFx(a,4,a.x,a.y,'cast',.4,{follow:true});if(a===p&&!window.__barTip){window.__barTip=true;toast('O teleporte levanta a Barreira Cósmica por '+String(st.v3BarrierT).replace('.',',')+' s')}}
  }
  return true;
 }
@@ -145,6 +145,10 @@ function kakashiSwap(a){
  if(dist(a,clone)>340||!originalFreePoint(a,clone.x,clone.y))return false;
  const from={x:a.x,y:a.y};
  a.x=clone.x;a.y=clone.y;clone.x=from.x;clone.y=from.y;a.inv=Math.max(a.inv,.25);
+ if(!clone.pvPassoUsado&&window.PassivaV87?.temFinal(a,'x')){
+  clone.pvPassoUsado=true;
+  a.v3dashCD=Math.max(0,(a.v3dashCD||0)-1.5);
+ }
  if(typeof ninja22Smoke==='function'){ninja22Smoke(a,from.x,from.y);ninja22Smoke(a)}
  return true;
 }

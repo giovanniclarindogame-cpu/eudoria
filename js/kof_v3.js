@@ -146,8 +146,8 @@ const sM=mkStrip('mine'),sF=mkStrip('foe');
 function drawStrips(){
  const on=M.special==='kof'&&K;
  sM.hidden=sF.hidden=!on;if(!on)return;
- const mk=(ids,hps,cur)=>ids.map((id,i)=>`<span class="${i===cur?'cur':''} ${hps[i]<=0?'dead':''}" title="${CHAMPIONS[id].name}"><img src="${faceOf(id)}" alt=""><i style="width:${Math.max(0,Math.min(100,hps[i]/10))}%"></i></span>`).join('');
- sM.innerHTML=mk(K.mine,K.hpM,K.iM);sF.innerHTML=mk(K.foes,K.hpF,K.iF);
+ const mk=(ids,hps,cur,max)=>ids.map((id,i)=>`<span class="${i===cur?'cur':''} ${hps[i]<=0?'dead':''}" title="${CHAMPIONS[id].name}"><img src="${faceOf(id)}" alt=""><i style="width:${Math.max(0,Math.min(100,100*hps[i]/(i===cur?max:1000)))}%"></i></span>`).join('');
+ sM.innerHTML=mk(K.mine,K.hpM,K.iM,p.max);sF.innerHTML=mk(K.foes,K.hpF,K.iF,b.max);
 }
 const prevUI=updateUI;
 updateUI=function(){prevUI();if(M.special==='kof'&&K){K.hpM[K.iM]=Math.max(0,p.hp);K.hpF[K.iF]=Math.max(0,b.hp);drawStrips()}else if(!sM.hidden)drawStrips()};
