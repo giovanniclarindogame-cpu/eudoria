@@ -21,8 +21,10 @@ const TIPOS=[
  {id:'coroa',ico:'👑',nome:'Disputa da Coroa',desc:'Cada um por si; bots completam',convite:'te chamou para a <b>Disputa da Coroa</b> (cada um por si, bots completam)'}
 ];
 if(window.CACADA_LIBERADA)TIPOS.push({id:'cacada',ico:'🐉',nome:'Caçada do Dia',desc:'Os dois juntos contra o chefe',convite:'te chamou para a <b>Caçada do Dia</b> (vocês dois juntos contra o chefe)'});
-const tipoDe=id=>TIPOS.find(t=>t.id===id)||TIPOS[0];
-const chipsTipo=idAmigo=>`<div class="a68-opcoes" role="group" aria-label="Escolha o modo">${TIPOS.map(t=>`<button class="a68-op" data-a68-conv="${esc(idAmigo)}" data-tipo="${t.id}"><b>${t.ico} ${t.nome}</b><small>${t.desc}</small></button>`).join('')}</div>`;
+const TIPO_CRUZADA={id:'cruzada',ico:'🏰',nome:'Cruzada · Marcha Cristalina',desc:'Os dois juntos pela fase',convite:'te chamou para a <b>Cruzada</b> (vocês dois juntos pela Marcha Cristalina)'};
+const tiposAtivos=()=>window.CruzadaPin&&CruzadaPin.liberada()?[...TIPOS,TIPO_CRUZADA]:TIPOS;   // a Cruzada só aparece para quem tem a senha
+const tipoDe=id=>tiposAtivos().find(t=>t.id===id)||TIPOS[0];
+const chipsTipo=idAmigo=>`<div class="a68-opcoes" role="group" aria-label="Escolha o modo">${tiposAtivos().map(t=>`<button class="a68-op" data-a68-conv="${esc(idAmigo)}" data-tipo="${t.id}"><b>${t.ico} ${t.nome}</b><small>${t.desc}</small></button>`).join('')}</div>`;
 
 /* ---------- som de aviso (sem arquivos: tons gerados na hora) ---------- */
 const SOM_CH='eldoria.amigos.som';

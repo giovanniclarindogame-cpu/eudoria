@@ -175,6 +175,7 @@ function paintFood(f){
 function nearestPlayer(a){let best=null,bd=1e9;for(const t of foes()){const d=Math.hypot(t.x-a.x,t.y-a.y);if(d<bd){bd=d;best=t}}return best?{t:best,d:bd}:null}
 function mobAI(dt,a){
  const m=a.mob;if(a.hp<=0||!m)return;
+ if(S&&S.guest)return;   // convidado da Cruzada online: o servidor pensa pelos monstros
  m.walk+=dt*6;m.flash=Math.max(0,m.flash-dt);
  const q=nearestPlayer(a);if(!q)return;
  const T=q.t,d=q.d,ang=Math.atan2(T.y-a.y,T.x-a.x),cfg=m.cfg;
@@ -280,7 +281,7 @@ function mobPose(a){
  return{name:'idle',i:Math.floor(clock*4+a.x*.01)%4};
 }
 function drawMob(a){
- const m=a.mob,pose=mobPose(a),th=theme(S.def);
+ const m=a.mob,pose=m.netPose||mobPose(a),th=theme(S.def);   // netPose: pose vinda do servidor (Cruzada online)
  ctx.save();ctx.translate(a.x,a.y);
  ctx.fillStyle='#06100c99';ctx.beginPath();ctx.ellipse(0,12,m.cfg.r+7,9*m.cfg.scale/2.2,0,0,TAU);ctx.fill();
  // especial: brilho do universo + escudo
@@ -711,6 +712,6 @@ window.ArcadeAPI={
  get S(){return S},THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
  get save(){return load()},setSave(s){save={...load(),...s};write(save)},
  openLobby,startStage,roster,unlocked,
- mobLooks,mobPose,spawnMob:(t,x,y)=>S&&spawnMob(t,x,y)
+ mobLooks,mobPose,spawnMob:(t,x,y,o)=>S&&spawnMob(t,x,y,o)
 };
 })();
