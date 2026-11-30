@@ -39,7 +39,7 @@ SRV.start=function(o){
   SL.forEach((a,i)=>{V3Modes.swapHero(a,hs[i],1000);a.label=String(ns[i]||'Jogador '+(i+1))});
  }
  else if(cru){   // Cruzada: vaga 0 = p, vaga 1 = aliado; os monstros e as peças da fase rodam aqui
-  const ally=actors.find(a=>a!==p&&a.team===0&&!a.mob);SL=[p,ally];SRV.n=2;SRV.cruz=true;
+  const ally=actors.find(a=>a!==p&&a.team===0&&!a.mob);SL=[p,ally];SRV.n=2;SRV.cruz=true;ArcadeAPI.S.servidor=true;
   SL.forEach((a,i)=>{V3Modes.swapHero(a,hs[i],1000);a.label=String(ns[i]||'Jogador '+(i+1))});
   watchBanner();
  }
@@ -59,7 +59,7 @@ SRV.start=function(o){
 // vaga que vira bot (jogador saiu) ou volta a ser jogador (voltou)
 SRV.setBot=function(slot,on){
  if(!(slot>=0&&slot<SRV.n))return;
- SRV.bot[slot]=!!on;const a=SL[slot];if(a){a.srvBot=!!on;a.cwBot=!!on&&!!SRV.coroa;if(on){a.bot=null;a.guard=false}}
+ SRV.bot[slot]=!!on;const a=SL[slot];if(a){a.srvBot=!!on;if(!on)a.pecaAlvo=null;a.cwBot=!!on&&!!SRV.coroa;if(on){a.bot=null;a.guard=false}}
  if(!on){const i=SRV.inp[slot];i.x=i.y=i.l=i.g=0}
 };
 // o que um jogador que volta precisa saber (placar dos rounds, time do Trio...)
@@ -136,23 +136,23 @@ const pack=a=>({vx:Math.round(a.v47?.vx||0),vy:Math.round(a.v47?.vy||0),x:r1(a.x
 /* ---------- Cruzada: estado da fase para os navegadores (monstros, tiros, bombas, comida, câmera e peças) ---------- */
 let czId=1,czBan=[];
 function watchBanner(){   // cartazes da fase ("ONDA 1/4", "PRISMAS DO TRONO"…) viram eventos para os jogadores
- try{const mo=new window.MutationObserver(()=>{const el=document.getElementById('arcBanner');if(el&&/\bshow\b/.test(el.className)&&el.innerHTML)czBan.push([el.innerHTML,el.className])});
+ try{const mo=new window.MutationObserver(registros=>{const el=document.getElementById('arcBanner');if(el&&registros.some(r=>r.target===el||[...r.addedNodes].includes(el))&&/\bshow\b/.test(el.className)&&el.innerHTML)czBan.push(el.innerHTML)});
   const alvo=document.getElementById('battle')||document.body;mo.observe(alvo,{subtree:true,childList:true,attributes:true,attributeFilter:['class']})}catch(e){}
 }
 function packCruz(){
  const S=window.ArcadeAPI&&ArcadeAPI.S;if(!S)return null;
  const mobs=S.mobs.map(a=>{if(!a._cid)a._cid=czId++;const m=a.mob,pz=ArcadeAPI.mobPose(a);return[a._cid,r1(a.x),r1(a.y),Math.round(a.hp),a.max,m.type,m.small?1:0,Math.cos(m.face)<0?1:0,pz.name,pz.i,m.kind||'',m.chefe?1:0,Math.round(m.shield||0),(a.flash>0||m.flash>0)?1:0,r3(m.t||0)]});
- const out={ph:S.phase,w:S.wave,cam:Math.round(S.camX),lk:S.lockCx==null?null:Math.round(S.lockCx),nt:S.nextTrig,bo:S.bossOn?1:0,k:S.kills,
+ const out={ph:S.phase,w:S.wave,restam:S.mobs.length+S.queue.length,fx:S.pecas?.fx||[],cam:Math.round(S.camX),lk:S.lockCx==null?null:Math.round(S.lockCx),nt:S.nextTrig,bo:S.bossOn?1:0,k:S.kills,
   mo:mobs,pr:S.proj.map(o=>[r1(o.x),r1(o.y),Math.round(o.vx),Math.round(o.vy),o.r,r3(o.t),o.homing?1:0]),
   bm:S.bombs.map(bm=>[r1(bm.x),r1(bm.y),r3(bm.t),bm.dur,bm.r,bm.owner&&bm.owner.mob&&bm.owner.mob.chefe?1:0]),
   fd:S.food.map(f=>[f.kind,r1(f.x),r1(f.y)]),pc:window.CruzadaPecas?CruzadaPecas.pack():null};
- if(czBan.length){out.ba=czBan.splice(0).map(x=>x[0]).slice(-2)}
+ if(czBan.length){out.ba=czBan.splice(0).slice(-2)}
  return out;
 }
 // cada jogador recebe "h" = o rival e "g" = ele mesmo (é o mesmo formato que o convidado da sala recebe do anfitrião)
 function snap(){
  const c=r3(count),tm=r1(time);
- if(SRV.cruz){const m={t:'snap',st:state,c,tm,a:SL.map(pack),cz:packCruz()};net(-1,m);return}
+ if(SRV.cruz){const m={t:'snap',st:state,c,tm,a:SL.map(a=>({...pack(a),hr:r3(a.hitReact||0),ha:r3(a.hitReactA||0),gd:a.blockFlash>0?1:0})),cz:packCruz()};net(-1,m);return}
  if(SRV.n>2||SRV.caca){const m={t:'snap',st:state,c,tm,a:SL.map(pack)};if(SRV.coroa)m.cw=V3Crown.pack();if(SRV.caca){m.bo=pack(b);m.hu=HuntAPI.pack()}net(-1,m);return}   // 2×2: a lista dos quatro (na ordem dos slots) vai igual para todos
  const P=pack(p),B=pack(b);
  net(0,{t:'snap',st:state,c,tm,h:B,g:P});

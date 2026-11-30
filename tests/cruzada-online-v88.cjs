@@ -29,12 +29,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await A.evaluate(()=>{OnlineV45.procurar('cruzada')});await B.evaluate(()=>{OnlineV45.procurar('cruzada')});
   // sala de escolha → pronto
   await A.waitForTimeout(2500);
+  ok(await A.evaluate(()=>document.querySelector('.v45-tag')?.textContent==='DUPLA'&&document.querySelector('.c81-chips')?.textContent.includes('15:00')),
+     'a seleção mostra dupla e o tempo da Cruzada');
   for(const p of [A,B]){await p.evaluate(()=>{try{OnlineV45.send({t:'ready',v:1})}catch{}})}
   let on=false;for(let i=0;i<60&&!on;i++){await A.waitForTimeout(500);on=await A.evaluate(()=>typeof modeRun!=='undefined'&&!!(modeRun&&modeRun.stage&&modeRun.stage.guest))}
   ok(on,'a Cruzada começa nos dois navegadores como convidados (o servidor roda a fase)');
   await A.waitForTimeout(3500);
   const st0=await A.evaluate(()=>({estado:state,cam:Math.round(modeRun.stage.camX),jog:actors.filter(a=>a.team===0).length}));
   ok(st0.jog===2,'a fase tem os dois jogadores');
+  ok(await A.evaluate(()=>document.querySelector('.fighterhud.enemy').classList.contains('arc-sem-alvo')),
+     'o placar esconde o inimigo quando a fase está vazia');
+  ok(await A.evaluate(()=>{const y=p.y;move(p,0,-300);const limitado=p.y===ArcadeAPI.BAND_TOP;p.y=y;return limitado}),
+     'o movimento previsto no navegador respeita o limite superior do piso');
   // pula para a primeira onda pelo comando de teste do servidor
   await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{cam:900,nt:0,x:780}})});await A.waitForTimeout(3500);
   const w=await A.evaluate(()=>({fase:modeRun.stage.phase,mobs:modeRun.stage.mobs.length,pose:modeRun.stage.mobs[0]&&modeRun.stage.mobs[0].mob.netPose&&modeRun.stage.mobs[0].mob.netPose.name,cam:Math.round(modeRun.stage.camX)}));
@@ -42,6 +48,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const w2=await B.evaluate(()=>({mobs:modeRun.stage.mobs.length}));
   ok(w2.mobs>0,'o outro jogador também vê os monstros');
   ok(w.cam>=800,'a câmera segue o servidor (cam '+w.cam+')');
+  ok(await A.evaluate(()=>modeRun.stage.mobs.every(a=>a.max>=350)),
+     'os soldados em dupla têm vida suficiente para resistir à abertura');
+  await A.evaluate(()=>{
+   const a=modeRun.stage.mobs[0];
+   OnlineV45.send({t:'teste',tp:[OnlineV45.state.sala?.slot??0,a.x-35,a.y]});
+   window.__cruzImpact=0;
+   const anterior=window.combatImpact;
+   window.combatImpact=function(){window.__cruzImpact++;return anterior.apply(this,arguments)};
+  });
+  // Posiciona o jogador diante da onda para receber um golpe real do servidor.
+  try{await A.waitForFunction(()=>window.__cruzImpact>0,{},{timeout:5000})}catch{}
+  ok(await A.evaluate(()=>window.__cruzImpact>0),'o dano recebido online provoca impacto no navegador');
   // vitória
   await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{matar:true,prismas:true,phase:'walk',nt:4,cam:3200,x:3320}})});await A.waitForTimeout(3500);
   const cap=await A.evaluate(()=>modeRun.stage.mobs.some(a=>a.mob.chefe));
@@ -49,6 +67,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{matar:true}})});
   let fim=false;for(let i=0;i<40&&!fim;i++){await A.waitForTimeout(500);fim=await A.evaluate(()=>state==='end'||!!(modeRun&&modeRun.settled))}
   ok(fim,'ao vencer, o navegador mostra o fim da fase');
+  ok(await A.evaluate(()=>modeRun.stage.corpses.length===0),'os corpos somem da fase online após a queda');
   ok(errs.length===0,'sem erro de JavaScript: '+errs.slice(0,3).join(' | '));
  }finally{await b.close();sv.kill()}
 })();

@@ -54,6 +54,7 @@ const TYPES={
  b:{hp:480,dmg:80,speed:62,r:24,scale:2.9,windup:.95,cd:2.6,reach:78},
  e:{hp:300,dmg:44,speed:94,r:19,scale:2.4,windup:.55,cd:2.0,reach:56,keep:210}
 };
+const LEGIAO={g:{hp:1.6,dmg:1.25},r:{hp:1.65,dmg:1.15},b:{hp:1.3,dmg:1.12},e:{hp:1.35,dmg:1.15}};
 const WAVES=[
  ['g','g','g'],
  ['g','g','r','e'],
@@ -108,7 +109,9 @@ function newStage(def,team){
 /* ------------------------------ criação de monstros ------------------------------ */
 function spawnMob(type,x,y,opt={}){
  const small=!!opt.small,el=eliteOf(S.def),isE=type==='e';
- const cfg=small?{...TYPES.g,hp:45,scale:1.5,r:12,speed:112,dmg:18,reach:42}:TYPES[type];
+ let cfg=small?{...TYPES.g,hp:45,scale:1.5,r:12,speed:112,dmg:18,reach:42}:TYPES[type];
+ const ajuste=S.def.id==='zorvath'&&LEGIAO[type];
+ if(ajuste)cfg={...cfg,hp:cfg.hp*ajuste.hp,dmg:cfg.dmg*ajuste.dmg};
  const th=theme(S.def),L=mobLooks(S.def)[small?0:typeIndex[type]];
  const a=actor(x,y,[],S.def.color||'#c04bff');
  a.team=1;a.boss=true;a.trainingDummy=true;a.label=isE?el.name:small?'Formiguinha':th.names[typeIndex[type]];a.r=cfg.r;
@@ -175,7 +178,7 @@ function paintFood(f){
 function nearestPlayer(a){let best=null,bd=1e9;for(const t of foes()){const d=Math.hypot(t.x-a.x,t.y-a.y);if(d<bd){bd=d;best=t}}return best?{t:best,d:bd}:null}
 function mobAI(dt,a){
  const m=a.mob;if(a.hp<=0||!m)return;
- if(S&&S.guest)return;   // convidado da Cruzada online: o servidor pensa pelos monstros
+ if(S&&S.guest||m.czChuva>0)return;   // convidado da Cruzada online: o servidor pensa pelos monstros
  m.walk+=dt*6;m.flash=Math.max(0,m.flash-dt);
  const q=nearestPlayer(a);if(!q)return;
  const T=q.t,d=q.d,ang=Math.atan2(T.y-a.y,T.x-a.x),cfg=m.cfg;
@@ -276,6 +279,7 @@ function mobPose(a){
  const m=a.mob;
  if(a.hp<=0)return{name:'dead',i:0};
  if(a.hitReact>0)return{name:'hit',i:a.hitReact>.08?0:1};
+ if(m.czChuva>0)return{name:'punch',i:Math.min(5,Math.floor((1-m.czChuva)*6))};
  if(m.windup>0){const k=clamp(m.t/m.windup,0,.999);return m.ranged?{name:'s0',i:Math.floor(k*4)}:{name:'punch',i:Math.floor(k*6),side:0}}
  if(a.moving)return{name:'walk',i:Math.floor(m.walk)%6};
  return{name:'idle',i:Math.floor(clock*4+a.x*.01)%4};
@@ -315,8 +319,8 @@ function paintBomb(bm){
 function paintCorpse(c){
  const k=clamp(c.t/.9,0,1);
  ctx.save();ctx.translate(c.x,c.y);ctx.fillStyle='#06100c99';ctx.globalAlpha=1-k;ctx.beginPath();ctx.ellipse(0,12,c.r+6,8,0,0,TAU);ctx.fill();
- ctx.translate(0,10);ctx.globalAlpha=(1-k)*(Math.floor(c.t*18)%2?.55:1);
- if(c.art)MobArt.paint(ctx,c.art,'dead',0,{scale:c.scale,flip:c.flip,filter:'brightness('+(1+(1-k)*1.4)+')'});
+ ctx.translate(0,10);ctx.globalAlpha=clamp((1-k)*1.7,0,1);
+ if(c.art)MobArt.paint(ctx,c.art,'dead',c.t<.12?1:c.t<.24?2:0,{scale:c.scale,flip:c.flip,filter:'brightness('+(1+(1-k)*1.4)+')'});
  else BossSprite.paint(ctx,c.look,'dead',0,{scale:c.scale,flip:c.flip,filter:'brightness('+(1+(1-k)*1.4)+')'});
  ctx.restore();
 }
@@ -341,11 +345,11 @@ const DECO={
 const ART49={},ART_TOP=18,ART_BOT=BAND_BOT+16,ART_OV=64;
 function stageArt(id){
  const e=ART49[id];if(e)return e.tile||null;
- const rec=ART49[id]={tile:null};const im=new Image();
- im.onload=()=>{try{rec.tile=seamless(im)}catch(err){console.warn('[Eldoria] cenário da Cruzada',id,err);return}
+ const im=new Image();const rec=ART49[id]={tile:null,im};
+ im.onload=()=>{try{rec.tile=id==='zorvath'?im:seamless(im)}catch(err){console.warn('[Eldoria] cenário da Cruzada',id,err);return}
   try{if(arenaModeId==='stage'&&groundCache&&groundCache.__stage===id&&!groundCache.__art){const def=roster().find(d=>d.id===id);if(def){groundCache=buildStageBG(def);groundCache.__stage=id}}}catch{}};
  im.onerror=()=>{rec.failed=true};
- im.src='assets/cruzada_v49/'+id+'.webp?v=1';
+ im.src=id==='zorvath'?'assets/cruzada_zorvath_v88/galeria.webp?v=1':'assets/cruzada_v49/'+id+'.webp?v=1';
  return null;
 }
 function seamless(im){
@@ -358,7 +362,17 @@ function seamless(im){
 // chão (parte de baixo da imagem) no tamanho certo da faixa de luta; a paisagem (parte de cima) um pouco menor, como se estivesse
 // mais longe, para caber inteira abaixo do placar no celular
 const ART_HORIZON=.46,ART_FAR=1;
-function drawStageArt(g,tile){
+function drawStageArt(g,tile,zorvath){
+ if(zorvath){
+  const w=tile.naturalWidth,h=tile.naturalHeight,split=Math.round(h*.5),floorTop=BAND_TOP-12;
+  const floorHeight=ART_BOT-floorTop,tileW=w*floorHeight/(h-split);
+  for(let x=0;x<WORLD_W;x+=tileW){
+   const x0=Math.round(x),dw=Math.round(x+tileW)-x0;
+   g.drawImage(tile,0,0,w,split,x0,0,dw,floorTop);
+   g.drawImage(tile,0,split,w,h-split,x0,floorTop,dw,floorHeight);
+  }
+  return;
+ }
  const W0=tile.width,H0=tile.height,hz=Math.round(H0*ART_HORIZON),gy=WORLD_H*GROUND;
  // chão: da linha do horizonte da imagem até a beirada
  const fh=ART_BOT-gy,fs=fh/(H0-hz),ftw=W0*fs;
@@ -400,16 +414,30 @@ function buildStageBG(def){
 
 function buildArtBG(def,art,th,r){
  const cv=document.createElement('canvas');cv.width=WORLD_W;cv.height=WORLD_H;const g=cv.getContext('2d');g.imageSmoothingQuality='high';
- drawStageArt(g,art);
+ drawStageArt(g,art,def.id==='zorvath');
  const yb=BAND_BOT+16;
+ if(def.id==='zorvath'){g.fillStyle='#a386be';g.fillRect(0,yb-2,WORLD_W,2)}
  const face=g.createLinearGradient(0,yb,0,yb+22);face.addColorStop(0,'rgba(0,0,0,.55)');face.addColorStop(1,'#0a0f14');g.fillStyle=face;g.fillRect(0,yb,WORLD_W,22);
  const fg=g.createLinearGradient(0,yb+22,0,WORLD_H);fg.addColorStop(0,'#0a0f14');fg.addColorStop(1,'#04070a');g.fillStyle=fg;g.fillRect(0,yb+22,WORLD_W,WORLD_H-yb-22);
- for(let i=0;i<45;i++){const x=r()*WORLD_W,w=40+r()*110,hh=14+r()*34;g.fillStyle=th.mid;g.globalAlpha=.32;g.beginPath();g.moveTo(x,yb+60);g.lineTo(x+w*.5,yb+60-hh);g.lineTo(x+w,yb+60);g.fill();g.globalAlpha=1}
+ if(def.id!=='zorvath')for(let i=0;i<45;i++){const x=r()*WORLD_W,w=40+r()*110,hh=14+r()*34;g.fillStyle=th.mid;g.globalAlpha=.32;g.beginPath();g.moveTo(x,yb+60);g.lineTo(x+w*.5,yb+60-hh);g.lineTo(x+w,yb+60);g.fill();g.globalAlpha=1}
  const v=g.createLinearGradient(0,0,0,WORLD_H);v.addColorStop(0,'#00000040');v.addColorStop(.3,'#00000000');g.fillStyle=v;g.fillRect(0,0,WORLD_W,WORLD_H);
  cv.__art=true;return cv;
 }
 
 /* ------------------------------ passo da fase ------------------------------ */
+function clampStageY(a){a.y=clamp(a.y,BAND_TOP,BAND_BOT)}
+const moveAntes=move;
+move=function(a,dx,dy){
+ const blocked=moveAntes.apply(this,arguments);
+ if(inStage()&&a.team===0&&S.def.id==='zorvath'){
+  const y=a.y;
+  clampStageY(a);
+  const porta=S.pecas?.pecas.find(q=>(q.tipo==='prismas'||q.tipo==='capitao')&&!q.aberta);
+  if(porta&&a.x>porta.portaX-26){a.x=porta.portaX-26;return true}
+  if(y!==a.y)return true;
+ }
+ return blocked;
+};
 function clampActors(){
  const e=viewEdges();
  for(const a of actors){
@@ -419,7 +447,7 @@ function clampActors(){
    if(!a.mob.entered&&a.x>e.l+24&&a.x<e.r-24)a.mob.entered=true;
    if(a.mob.entered)a.x=clamp(a.x,e.l+22,e.r-22);
   }
-  a.y=clamp(a.y,BAND_TOP,BAND_BOT);
+  clampStageY(a);
  }
 }
 function stageStep(dt){
@@ -455,7 +483,9 @@ function stageStep(dt){
  // câmera "só para a frente"
  const lead=Math.max(...alive.map(a=>a.x));
  if(S.phase==='walk'){
-  S.camX=Math.max(S.camX,Math.min(WORLD_W-S.viewW/2,lead+S.viewW*.12));
+  const humanos=S.servidor&&S.def.id==='zorvath'?alive.filter(a=>!a.srvBot):[];
+  const retaguarda=humanos.length===2?Math.min(...humanos.map(a=>a.x))+S.viewW/2-38:Infinity;
+  S.camX=Math.max(S.camX,Math.min(WORLD_W-S.viewW/2,lead+S.viewW*.12,retaguarda));
   const nextX=S.nextTrig<WAVES.length?TRIG[S.nextTrig]:BOSS_TRIG;
   goArrow(lead<nextX-120&&!S.bossOn);
   if(S.nextTrig<WAVES.length&&lead>=nextX)startWave(S.nextTrig);
@@ -539,7 +569,11 @@ hit=function(t,n,o,k,an,id){
   if(m.shield<=0)ring(t.x,t.y,60,'#9ad8ff',.5);
   if(n<=0)return true;
  }
- return prevHitFn(t,n,o,k,an,id);
+ const impacta=inStage()&&S.def.id==='zorvath'&&o?.mob&&t?.team===0;
+ const antes=t?.hp;
+ const r=prevHitFn(t,n,o,impacta?k*1.35:k,an,id);
+ if(impacta&&t.hp<antes&&!t.blockFlash)t.hitReact=Math.max(t.hitReact,.28);
+ return r;
 };
 const prevAI=guardianAI;
 guardianAI=function(dt,a){if(a.mob)mobAI(dt,a);else prevAI(dt,a)};
@@ -554,6 +588,17 @@ integratedDepth=function(){
  for(const o of S.proj)list.push({kind:'arc-proj',y:o.y+20,priority:3,paint(){paintProj(o)}});
  for(const c of S.corpses)list.push({kind:'arc-corpse',y:c.y-1,priority:0,paint(){paintCorpse(c)}});
  return list.sort((x,y)=>x.y-y.y||(x.priority||0)-(y.priority||0));
+};
+const prevScenery=drawArenaScenery;
+drawArenaScenery=function(){
+ if(!inStage()||S.def.id!=='zorvath')return prevScenery.apply(this,arguments);
+ ctx.fillStyle='#140b26';ctx.fillRect(0,0,cw,ch);
+ if(groundCache&&oy>0){
+  ctx.drawImage(groundCache,0,0,groundCache.width,1,ox,0,groundCache.width*scale,oy+1);
+  const sombra=ctx.createLinearGradient(0,0,0,oy);
+  sombra.addColorStop(0,'#140b26');sombra.addColorStop(1,'#140b2600');
+  ctx.fillStyle=sombra;ctx.fillRect(0,0,cw,oy);
+ }
 };
 const prevCam=updateArenaCamera;
 updateArenaCamera=function(){
@@ -574,25 +619,40 @@ updateArenaCamera=function(){
 };
 const prevHUD=modeHUD;
 modeHUD=function(){
- prevHUD();
- if(!inStage())return;
+ if(!inStage())return prevHUD();
  const el=$('#modeObjective');
  let txt;
- if(S.phase==='boss'||S.phase==='boss-intro')txt='Cruzada Arcade · CHEFE · '+S.def.name.split(',')[0];
- else if(S.phase==='fight')txt=`Cruzada Arcade · Onda ${S.wave+1}/${WAVES.length} · restam ${S.mobs.length+S.queue.length}`;
+ const puzzle=S.pecas?.pecas.find(q=>q.tipo==='prismas');
+ if(S.phase==='puzzle'&&puzzle){
+  const msg={mostra:'Observe a ordem dos prismas',entrada:'Pise e fique sobre cada prisma na ordem',erro:'Prisma errado · observe a sequência novamente'};
+  txt=`Prismas do Trono · ${msg[puzzle.estado]||'Portão aberto'} · ${puzzle.idx}/4`;
+ }else if(S.phase==='capitao')txt=S.pecas?.pecas.some(q=>q.tipo==='capitao'&&q.aberta)?'Portão do trono aberto':'Derrote o Capitão Cristalino';
+ else if(S.phase==='boss'||S.phase==='boss-intro')txt='Cruzada Arcade · CHEFE · '+S.def.name.split(',')[0];
+ else if(S.phase==='fight')txt=`Cruzada Arcade · Onda ${S.wave+1}/${WAVES.length} · restam ${S.restam??(S.mobs.length+S.queue.length)}`;
  else if(S.wave<0)txt='Cruzada Arcade · avance para a direita';
  else txt=`Cruzada Arcade · Onda ${Math.min(WAVES.length,S.wave+1)}/${WAVES.length} superada`;
- el.hidden=false;el.textContent=txt;
+ el.hidden=false;if(el.textContent!==txt)el.textContent=txt;
  const mid=$('.mid-hud small');if(mid)mid.textContent='ARCADE';
+ if(S.guest)goArrow(S.phase==='walk'&&!S.bossOn);
 };
+const RETRATOS_LEGIAO={g:'soldado',r:'atirador',b:'guarda',e:'capitao'};
 const prevUI=updateUI;
 updateUI=function(){
  prevUI();
  if(!inStage()||!p)return;
- const t=enemy(p),el=document.querySelector('#enemyResource');
+ const t=opponents(p).includes(b)?b:null;
+ const painel=$('.fighterhud.enemy');
+ painel?.classList.toggle('arc-sem-alvo',!t);
+ if(painel&&painel.dataset.arcAlvo!==(t?.mob?.chefe?'capitao':t?.mob?.type||''))painel.dataset.arcAlvo=t?.mob?.chefe?'capitao':t?.mob?.type||'';
+ if(t?.mob&&S.def.id==='zorvath'&&painel){
+  const nome=t.mob.chefe?'capitao':RETRATOS_LEGIAO[t.mob.type];
+  const img=painel.querySelector('.arena-portrait');
+  const src='assets/cruzada_zorvath_v88/retrato_'+nome+'.webp';
+  if(img&&img.getAttribute('src')!==src)img.src=src;
+ }
+ const el=$('#enemyResource');
  if(el&&t?.mob)el.textContent=theme(S.def).tag.toUpperCase();
- // a vida dos inimigos aparece em %, para não revelar a regra oculta da dupla (vida em dobro)
- if(t&&(t.mob||t===S.bossA)){const hp=document.querySelector('#bhp');if(hp)hp.textContent=Math.ceil(100*Math.max(0,t.hp)/t.max)+'%'}
+ if(t){const hp=$('#bhp');if(hp)hp.textContent=Math.ceil(100*t.hp/t.max)+'%'}
 };
 const prevEnd=endArenaMode;
 endArenaMode=function(win,draw){
@@ -605,13 +665,13 @@ endArenaMode=function(win,draw){
  let extra='';
  if(win){
   const old=save.cleared[def.id];save.cleared[def.id]=old?Math.min(old,sec):sec;
-  const idx=roster().findIndex(d=>d.id===def.id),nxt=roster()[idx+1];
+  const idx=roster().findIndex(d=>d.id===def.id),nxt=roster()[idx+1],rival=def.id==='zorvath'?'Capitão Cristalino':def.name;
   extra=old?(sec<old?' Novo recorde!':''):(nxt?` Fase liberada: ${nxt.name.split(',')[0]}.`:' Cruzada completa!');
   $('#resultTitle').textContent='Fase concluída!';
-  $('#resultText').textContent=`Cruzada Arcade · ${def.name} caiu em ${mmss(sec)}.${extra} `+$('#resultText').textContent.replace(/^[^·]*·\s*/,'');
+  $('#resultText').textContent=`Cruzada Arcade · ${rival} caiu em ${mmss(sec)}.${extra} `+$('#resultText').textContent.replace(/^[^·]*·\s*/,'');
  }else{
   $('#resultTitle').textContent='A horda venceu.';
-  $('#resultText').textContent=`Você chegou até ${S.phase==='boss'||S.phase==='boss-intro'?'o chefe':'a onda '+Math.max(1,S.wave+1)}. Use a comida do caminho e ataque com calma. `+$('#resultText').textContent.replace(/^[^·]*·\s*/,'');
+  $('#resultText').textContent=`Você chegou até ${(S.phase==='boss'||S.phase==='boss-intro'||S.phase==='capitao')?'o chefe':'a onda '+Math.max(1,S.wave+1)}. Use a comida do caminho e ataque com calma. `+$('#resultText').textContent.replace(/^[^·]*·\s*/,'');
  }
  write(save);
  const eb=document.querySelector('#outcome .eyebrow');if(eb)eb.textContent='CRUZADA ENCERRADA';
@@ -627,7 +687,8 @@ start=function(){
   $('#teamHud').hidden=!S.duo;
   $('#battle').dataset.arena='stage';
   $('#botkit').innerHTML='';
-  banner('FASE '+(roster().findIndex(d=>d.id===S.def.id)+1),S.def.name.split(',')[0]+' · '+theme(S.def).tag,'intro');
+  if(S.def.id==='zorvath')banner('A MARCHA CRISTALINA','Legião Cristalina','intro');
+  else banner('FASE '+(roster().findIndex(d=>d.id===S.def.id)+1),S.def.name.split(',')[0]+' · '+theme(S.def).tag,'intro');
  }
  return r;
 };
@@ -654,7 +715,8 @@ function stageButton(d,i){
 }
 function infoMarkup(def,idx){
  const th=theme(def),el=eliteOf(def),clr=save.cleared[def.id];
- return `<div class="arc-boss"><span class="eyebrow">FASE ${idx+1} · ${th.tag.toUpperCase()}</span><h2>${def.name}</h2><p>${def.title} · Chefe em nível médio (só a 1ª fase da luta)</p></div>
+ const marcha=def.id==='zorvath';
+ return `<div class="arc-boss"><span class="eyebrow">FASE ${idx+1} · ${th.tag.toUpperCase()}</span><h2>${marcha?'A Marcha Cristalina':def.name}</h2><p>${marcha?'Atravesse o covil e derrote o Capitão Cristalino.':def.title+' · Chefe em nível médio (só a 1ª fase da luta)'}</p></div>
   <div class="arc-mobs">${th.names.map((n,k)=>`<figure><canvas width="76" height="76" data-arc-mob="${k}" aria-hidden="true"></canvas><figcaption>${n}</figcaption></figure>`).join('')}<figure class="arc-elite"><canvas width="76" height="76" data-arc-mob="3" aria-hidden="true"></canvas><figcaption>${el.name}<i>ESPECIAL</i></figcaption></figure></div>
   <p class="arc-special"><b>${el.name}:</b> ${el.desc}</p>
   <div class="hunt-chips arc-chips"><span>${WAVES.length} ondas</span><span>🍖 comida no caminho</span><span>Chefe no final</span><span>${clr?'Melhor '+mmss(clr):'Sem recorde'}</span></div>`;
@@ -711,7 +773,7 @@ document.addEventListener('click',e=>{
 window.ArcadeAPI={
  get S(){return S},THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
  get save(){return load()},setSave(s){save={...load(),...s};write(save)},
- openLobby,startStage,roster,unlocked,
+ openLobby,startStage,roster,unlocked,imagemFase(id){stageArt(id);return ART49[id].im},
  mobLooks,mobPose,spawnMob:(t,x,y,o)=>S&&spawnMob(t,x,y,o)
 };
 })();

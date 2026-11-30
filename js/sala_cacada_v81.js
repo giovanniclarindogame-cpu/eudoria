@@ -16,20 +16,20 @@ function html(o){
  const mateC=matePick!=null?CHAMPIONS[matePick]:null;
  let def={name:'Zorvath',title:'Imperador Cristalino',stars:5,hp:4600};
  try{const d=HuntAPI.bossOfDay();def={name:d.name,title:d.title,stars:d.stars,hp:d.hpDuo||d.hp}}catch{}
- if(cruz)def={name:'A Marcha Cristalina',title:'Cruzada · Zorvath',stars:3,hp:0};   // Cruzada: a marcha até o covil do chefe
+ if(cruz)def={name:'A Marcha Cristalina',title:'Legião Cristalina',stars:3};   // Cruzada: a marcha até o covil do chefe
  setTimeout(inicia,0);setTimeout(heroisLoop,0);
  return `<div class="v46-sel c81" style="--me:${mc.color}">
   <div class="c81-stage">
    <header class="c81-banner"><b>${esc(def.name)}</b><em>${esc(def.title)} <i>${estrelas(def.stars)}</i></em></header>
    <div class="c81-team"><span class="c81-tag">${solo?'VOCÊ':'SUA DUPLA'}</span><div class="c81-row">${carta(mc,me,ready,true,esc,artSrc)}${solo?'':carta(mateC,mate,mateReady,false,esc,artSrc)}</div></div>
-   <div class="c81-vs"><i>VS</i></div>
-   <div class="c81-boss"><span class="c81-tag red">O CHEFE</span><canvas class="c81-cv" width="320" height="300" aria-label="${esc(def.name)}"></canvas>
-    <div class="c81-chips"><span>3 formas</span><span>Vida ${def.hp}</span><span>5:00</span>${o.sem?'':`<span class="t">⏱ <b id="v45Qt">${secs} s</b></span>`}</div></div>
+   <div class="c81-vs"><i>${cruz?'➜':'VS'}</i></div>
+   <div class="c81-boss"><span class="c81-tag red">O CHEFE</span><canvas class="c81-cv" ${cruz?'data-cruz':''} width="320" height="300" aria-label="${cruz?'Capitão Cristalino':esc(def.name)}"></canvas>
+    <div class="c81-chips">${cruz?'<span>Capitão Cristalino</span><span>4 ondas</span><span>15:00</span>':`<span>3 formas</span><span>Vida ${def.hp}</span><span>5:00</span>`}${o.sem?'':`<span class="t">⏱ <b id="v45Qt">${secs} s</b></span>`}</div></div>
   </div>
   ${bottom}
  </div>`;
 }
-let raf=0;
+let raf=0,capitao;
 function inicia(){
  if(raf)return;
  const t0=performance.now();
@@ -41,7 +41,10 @@ function inicia(){
   const ag=g.createRadialGradient(160,150,6,160,150,150);ag.addColorStop(0,'rgba(255,98,168,.35)');ag.addColorStop(.5,'rgba(184,107,255,.25)');ag.addColorStop(1,'rgba(184,107,255,0)');g.fillStyle=ag;g.fillRect(0,0,320,300);
   for(let i=0;i<18;i++){const k=(t*(.4+(i%5)*.07)+i/18)%1,x=160+Math.sin(i*5.3+t*1.7)*(40+k*30),y=280-k*220,s=Math.max(2,Math.round(6*(1-k)));g.globalAlpha=(1-k)*.8;g.fillStyle=i%3?'#b86bff':'#ff62a8';g.fillRect(Math.round(x),Math.round(y),s,s)}
   g.restore();
-  try{ZorvathSprite.paint(g,'idle',Math.floor(t*4)%4,{x:160,y:288,scale:5.3,form:1,flip:true,filter:'drop-shadow(0 0 10px #b86bff88)'})}catch{}
+  if(cv.hasAttribute('data-cruz')){
+   capitao??=Object.assign(new Image(),{src:'assets/cruzada_zorvath_v88/mob_capitao.webp?v=1'});
+   if(capitao.naturalWidth)g.drawImage(capitao,Math.floor(t*2)%2*256,0,256,256,17,14,286,286);
+  }else try{ZorvathSprite.paint(g,'idle',Math.floor(t*4)%4,{x:160,y:288,scale:5.3,form:1,flip:true,filter:'drop-shadow(0 0 10px #b86bff88)'})}catch{}
   raf=requestAnimationFrame(lace);
  };
  raf=requestAnimationFrame(lace);

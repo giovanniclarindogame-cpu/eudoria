@@ -34,6 +34,16 @@ const DICAS_CACADA=[
  'Em dupla, um chama a atenção enquanto o outro ataca.'
 ];
 const ehCacada=custom=>{try{return !!(custom&&custom.cacada)||!!(typeof modeRun!=='undefined'&&modeRun&&modeRun.hunt)||!!(window.OnlineV46&&OnlineV46.match&&OnlineV46.match.caca)}catch{return false}};
+const ehCruzada=()=>modeRun?.stage?.def?.id==='zorvath';
+const DICAS_CRUZADA=[
+ 'Observe a ordem das luzes antes de pisar nos prismas.',
+ 'As linhas no piso avisam onde os pilares vão disparar.',
+ 'O Capitão ergue a mão antes de marcar o chão com a chuva de cristais.'
+];
+function extrasModo(custom){
+ if(ehCruzada())return [ArcadeAPI.imagemFase('zorvath'),...CruzadaPecas.imagens()];
+ return ehCacada(custom)?extrasCacada():[];
+}
 const ARTE_BOSS='assets/chefes_v78/zorvath/',EXTRAS=new Map();
 function extrasCacada(){   // folhas do chefe, efeitos, arena e ícones: baixadas aqui, sob a tela de carregamento
  const urls=[];for(const f of [1,2,3])for(const l of 'ABC')urls.push(ARTE_BOSS+'forma'+f+'_'+l+'.webp');
@@ -72,6 +82,9 @@ function lado(id,rotulo,dir){
 function mostrar(ids,custom){
  const el=tela();
  let esq=null,dir=null;try{esq=Number.isInteger(p?.skin)?p.skin:null;dir=(b&&Number.isInteger(b.skin)&&Array.isArray(b.kit)&&b.kit.length===6)?b.skin:null}catch{}
+ const cruz=ehCruzada();
+ el.classList.toggle('c51-cruzada',cruz);
+ if(cruz)dir=actors.find(a=>a!==p&&a.team===0)?.skin??null;
  if(custom){esq=Number.isInteger(ids[0])?ids[0]:null;dir=null}
  if(ehCacada(custom)){
   el.classList.add('c51-cacada');
@@ -82,8 +95,8 @@ function mostrar(ids,custom){
  const rivalNome=(()=>{try{return b?.label||'Rival'}catch{return 'Rival'}})();
  el.innerHTML=`<div class="c51-bg"></div><div class="c51-wrap">
   <header><small>${esc(custom?custom.topo:rotuloModo())}</small><b>${esc(custom?custom.titulo:'PREPARANDO A ARENA')}</b></header>
-  <div class="c51-vs">${lado(esq,esq!=null?nomeHeroi(esq):'Você','left')}<div class="c51-vsx"><b>VS</b></div>${lado(dir,dir!=null?nomeHeroi(dir):(custom?'Rival':rivalNome),'right')}</div>
-  <div class="c51-bar"><i></i></div><p class="c51-msg">Carregando…</p><p class="c51-dica">${esc(DICAS[Math.floor(Math.random()*DICAS.length)])}</p></div>`;
+  <div class="c51-vs">${lado(esq,esq!=null?nomeHeroi(esq):'Você','left')}<div class="c51-vsx"><b>${cruz?(dir==null?'➜':'+'):'VS'}</b></div>${cruz&&dir==null?'':lado(dir,dir!=null?nomeHeroi(dir):(custom?'Rival':rivalNome),'right')}</div>
+  <div class="c51-bar"><i></i></div><p class="c51-msg">Carregando…</p><p class="c51-dica">${esc(cruz?DICAS_CRUZADA[Math.floor(Math.random()*DICAS_CRUZADA.length)]:DICAS[Math.floor(Math.random()*DICAS.length)])}</p></div>`;
  el.hidden=false;el.classList.remove('sai');document.body.classList.add('c51-on');
  C.on=true;
 }
@@ -161,7 +174,7 @@ async function preparar(ids,imgs,mostrarTela,livre){
 }
 async function iniciarPreparo(mostrarTela,esperar){
  if(state!=='loading'){mostrarTela=false;esperar=false}   // alguém já mudou o estado (luta que começa direto, tutorial): só prepara por baixo, sem tela por cima
- const ids=heroisDaLuta(),imgs=imagensDe(ids).concat(ehCacada()?extrasCacada():[]);
+ const ids=heroisDaLuta(),imgs=imagensDe(ids).concat(extrasModo());
  const tudoPronto=imgs.every(pronta)&&ids.every(id=>C.morno.has(id));
  C.ultima={ids,imagens:imgs.length,rapido:tudoPronto};
  if(tudoPronto){C.aoPreparar&&C.aoPreparar();if(!esperar){retomar();return}}
@@ -175,7 +188,7 @@ async function iniciarPreparo(mostrarTela,esperar){
  }
  // online: espera o outro lado
  if(esperar&&!C.liberado){
-  C.esperando=true;if(mostrarTela){if(!C.on)mostrar(ids);progresso(1,'Esperando o rival…')}
+  C.esperando=true;if(mostrarTela){if(!C.on)mostrar(ids);progresso(1,ehCruzada()?'Esperando a dupla…':'Esperando o rival…')}
   await new Promise(res=>{C.resolver=res;setTimeout(res,MAX_MS)});
   C.esperando=false;
  }
@@ -191,13 +204,13 @@ C.cancelar=function(){C.resolver&&C.liberar();C.liberado=false;C.esperando=false
 C.precisa=function(ids,custom){
  ids=(ids||[]).filter(id=>Number.isInteger(id)&&CHAMPIONS[id]);
  if(!ids.length||OFF)return false;
- return !(imagensDe(ids).concat(ehCacada(custom)?extrasCacada():[]).every(pronta)&&ids.every(id=>C.morno.has(id)));
+ return !(imagensDe(ids).concat(extrasModo(custom)).every(pronta)&&ids.every(id=>C.morno.has(id)));
 };
 // garantir(ids, {topo,titulo}): mostra a tela de carregamento e baixa/prepara as artes desses campeões. Resolve quando termina (ou em MAX_MS).
 C.garantir=async function(ids,custom){
  ids=(ids||[]).filter(id=>Number.isInteger(id)&&CHAMPIONS[id]);
  if(!C.precisa(ids,custom)||C.on)return false;
- const imgs=imagensDe(ids).concat(ehCacada(custom)?extrasCacada():[]),t0=performance.now();
+ const imgs=imagensDe(ids).concat(extrasModo(custom)),t0=performance.now();
  mostrar(ids,Object.assign({topo:'ENTRANDO',titulo:'PREPARANDO O JOGO'},custom||{}));
  try{await preparar(ids,imgs,true,true)}catch(e){console.warn('[Eldoria] preparo antecipado',e)}
  const falta=MIN_MS-(performance.now()-t0);if(falta>0)await new Promise(r=>setTimeout(r,falta));

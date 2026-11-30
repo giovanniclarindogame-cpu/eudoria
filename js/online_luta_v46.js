@@ -208,6 +208,16 @@ function apply(a,d,local){
   if(a.v46dead&&d.hp>0){a.v46dead=false;try{V3Modes.resetFighter(a,{keepHp:true})}catch{}}
   if(d.hp<=0)a.v46dead=true;
  }
+ if(M.cruz&&a.czHp!=null&&d.hp<a.czHp&&state==='fight'){
+  const dano=a.czHp-d.hp;
+  a.flash=d.gd?.10:.22;
+  a.hitReact=d.gd?.10:Math.max(.22,d.hr||0);
+  a.hitReactA=d.ha||0;
+  float(a.x,a.y-48,dano,d.gd?'#b7e3d5':'#ffc2e6');
+  spark(a.x,a.y,d.gd?'#b7e3d5':'#d99cff',d.gd?5:12);
+  if(local){combatImpact(d.gd?.6:dano>=55?1.65:1.25);combatSound(d.gd?'block':dano>=55?'heavy':'hit',1)}
+ }
+ if(M.cruz)a.czHp=d.hp;
  if(local)a.hp=d.hp;
  else{const now=performance.now(),win=(S.rtt||100)+140,pr=E?(E.pred=E.pred.filter(e=>now-e.t<win)):[];const pend=pr.reduce((n,e)=>n+e.d,0);a.hp=d.hp<=0?0:Math.max(1,d.hp-pend)}
  a.max=d.mx||a.max;a.st=d.st;
@@ -216,7 +226,8 @@ function apply(a,d,local){
  if(local){
   const e=Math.hypot(d.x-a.x,d.y-a.y);let still=true;try{still=movement().len<.06}catch{}
   // parado: encaixa rápido na posição do servidor; andando: só corrige diferença grande, e deslizando (sem teleporte visível)
-  if(e>150){a.x=d.x;a.y=d.y}else if(still&&e>3){a.x+=(d.x-a.x)*.3;a.y+=(d.y-a.y)*.3}else if(!still&&e>55){const k=e>100?.25:.12;a.x+=(d.x-a.x)*k;a.y+=(d.y-a.y)*k}
+  if(M.cruz&&a.hitReact>0&&e>=5){a.x+=(d.x-a.x)*.55;a.y+=(d.y-a.y)*.55}
+  else if(e>150){a.x=d.x;a.y=d.y}else if(still&&e>3){a.x+=(d.x-a.x)*.3;a.y+=(d.y-a.y)*.3}else if(!still&&e>55){const k=e>100?.25:.12;a.x+=(d.x-a.x)*k;a.y+=(d.y-a.y)*k}
  }else{
   const lead=Math.min(.18,(S.rtt||80)/2000+.02),vx=d.mv?d.vx||0:0,vy=d.mv?d.vy||0:0;
   const T={x:d.x+vx*lead,y:d.y+vy*lead,vx,vy,age:0};if(E)E.target=T;a.a=d.a;a.guard=!!d.g;a.moving=!!d.mv;

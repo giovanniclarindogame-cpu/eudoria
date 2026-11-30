@@ -246,7 +246,7 @@ function criarPartida(jog, modo, fixos) {
   log(`partida ${id} (${modo}): ${slots.map(s => s.perfil.name).join(' × ')} (ativas: ${partidas.size})`);
   if (jog.every(j => j.sala)) {
     const ps = slots.map(s => { const { hero, ...resto } = s.perfil; return resto; });   // o campeão do rival só aparece quando a luta começa
-    for (const j of jog) enviar(j.ws, JSON.stringify({ t: 'sala', modo, slot: j.slot, ps, ms: TEMPO_SELECAO }));
+    for (const j of jog) enviar(j.ws, JSON.stringify({ t: 'sala', modo, slot: j.slot, ps, bots: slots.map(s => !s.j), ms: TEMPO_SELECAO }));
     p.timerSel = setTimeout(() => comecar(p), TEMPO_SELECAO + 1500);
     if (p.pronto_sel.every(Boolean)) comecar(p);
   } else comecar(p);   // jogo de versão antiga: não conhece a sala de escolha, começa direto com o campeão que mandou
