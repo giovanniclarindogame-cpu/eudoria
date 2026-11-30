@@ -251,22 +251,23 @@ function pintaPilar(q,p){
 // folhas 6 colunas × linhas de 256 px: mob_soldado (3 linhas), fx_cristal (projétil + impacto), fx_chuva (marca + queda + impacto)
 const CEL=256;
 function celula(im,r,c,x,y,w,h,aditivo){ctx.save();if(aditivo)ctx.globalCompositeOperation='lighter';ctx.drawImage(im,c*CEL,r*CEL,CEL,CEL,x,y,w,h);ctx.restore()}
-function pintaMob(c,im,pose,i,o){
+// cada criatura: folha, escala relativa e a coluna da linha de ataque que aparece em cada quadro de "carga do disparo" (s0)
+const MOBS={'zorvath:g':{f:'mob_soldado',k:1,s0:[0,1,2,3]},'zorvath:r':{f:'mob_atirador',k:1,s0:[0,2,3,4]},'zorvath:b':{f:'mob_guarda',k:.8,s0:[0,1,2,3]},'zorvath:e':{f:'mob_capitao',k:1,s0:[0,2,3,4]}};
+function pintaMob(c,im,pose,i,o,cfg){
  let r=0,col=0;
  if(pose==='idle'){r=0;col=i%2}else if(pose==='walk'){r=0;col=2+Math.floor(i*4/6)%4}
- else if(pose==='punch'||pose==='s0'){r=1;col=Math.min(5,i)}
+ else if(pose==='punch'){r=1;col=Math.min(5,i)}else if(pose==='s0'){r=1;col=cfg.s0[Math.min(3,i)]}
  else if(pose==='hit'){r=2;col=i?1:0}else if(pose==='dead'){r=2;col=4}
- const sc=o.scale||2,d=64*sc*.95;
+ const sc=o.scale||2,d=64*sc*.95*cfg.k;
  c.save();c.translate(o.x||0,o.y||0);if(o.flip)c.scale(-1,1);if(o.filter)c.filter=o.filter;if(o.alpha!=null)c.globalAlpha=o.alpha;
  c.drawImage(im,col*CEL,r*CEL,CEL,CEL,-d/2,-d*.92,d,d);   // os pés ficam em ~92% da altura da célula
  c.restore();
 }
-const PINT={'zorvath:g':'mob_soldado'};
 if(window.MobArt&&MobArt.paint){
  const pP=MobArt.paint;
  MobArt.paint=function(c,key,pose,frame,o){
-  const nome=PINT[key],im=nome&&img(nome);
-  if(im){pintaMob(c,im,pose,frame,o||{});return}
+  const cfg=MOBS[key],im=cfg&&img(cfg.f);
+  if(im){pintaMob(c,im,pose,frame,o||{},cfg);return}
   return pP.apply(this,arguments);
  };
 }
@@ -370,6 +371,6 @@ integratedDepth=function(){
  }catch(e){return list}
 };
 
-['mob_soldado','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])].forEach(arte);
+['mob_soldado','mob_atirador','mob_guarda','mob_capitao','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])].forEach(arte);
 window.CruzadaPecas={CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
 })();
