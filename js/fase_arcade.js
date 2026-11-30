@@ -711,6 +711,6 @@ window.ArcadeAPI={
  get S(){return S},THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
  get save(){return load()},setSave(s){save={...load(),...s};write(save)},
  openLobby,startStage,roster,unlocked,
- mobLooks,spawnMob:(t,x,y)=>S&&spawnMob(t,x,y)
+ mobLooks,mobPose,spawnMob:(t,x,y)=>S&&spawnMob(t,x,y)
 };
 })();

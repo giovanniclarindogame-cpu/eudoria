@@ -210,7 +210,7 @@ stepArenaMode=function(dt){
  try{
   if(!inStage())return r;
   const S=modeRun.stage,P=S.pecas;
-  if(P&&state==='fight'){for(const a of S.mobs){if(a.mob&&!a.mob.cz){a.mob.cz=1;if(!a.mob.chefe)a.mob.dmgMul=(a.mob.dmgMul||1)*CFG.ondas}}
+  if(P&&state==='fight'&&!S.guest){for(const a of S.mobs){if(a.mob&&!a.mob.cz){a.mob.cz=1;if(!a.mob.chefe)a.mob.dmgMul=(a.mob.dmgMul||1)*CFG.ondas}}
    P.t+=dt;for(const q of P.pecas)fase(q,P,S,dt)}
  }catch(e){console.error('[Eldoria] peças da Cruzada',e)}
  return r;
@@ -372,5 +372,25 @@ integratedDepth=function(){
 };
 
 ['mob_soldado','mob_atirador','mob_guarda','mob_capitao','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])].forEach(arte);
-window.CruzadaPecas={CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
+/* ---------- rede: o servidor manda o estado das peças; o navegador só desenha ---------- */
+function pack(){
+ const P=inStage()&&modeRun.stage.pecas;if(!P)return null;
+ return{t:Math.round(P.t*100)/100,q:P.pecas.map(q=>{
+  if(q.tipo==='lasers')return{e:q.pil.map(p=>p.estado==='fogo'?2:p.estado==='aviso'?1:0)};
+  if(q.tipo==='prismas')return{es:q.estado,i:q.idx,l:q.pos.map(p=>Math.round(p.lit*100)/100),a:q.aberta?1:0};
+  if(q.tipo==='rachaduras')return{l:q.lajes.map(l=>[Math.round(l.x),Math.round(l.y),Math.round(l.t*100)/100,l.boom?Math.round(l.boom*100)/100:0])};
+  if(q.tipo==='capitao')return{es:q.estado,a:q.aberta?1:0};
+  return{}})};
+}
+function aplica(d){
+ const P=inStage()&&modeRun.stage.pecas;if(!P||!d)return;
+ P.t=d.t;
+ d.q.forEach((x,i)=>{const q=P.pecas[i];if(!q||!x)return;
+  if(q.tipo==='lasers'){q.pil.forEach((p,k)=>{p.estado=['ocioso','aviso','fogo'][x.e[k]|0]})}
+  else if(q.tipo==='prismas'){q.estado=x.es;q.idx=x.i;q.pos.forEach((p,k)=>{p.lit=x.l[k]||0});q.aberta=!!x.a}
+  else if(q.tipo==='rachaduras'){q.lajes=x.l.map(l=>({x:l[0],y:l[1],t:l[2],boom:l[3]}))}
+  else if(q.tipo==='capitao'){q.estado=x.es;q.aberta=!!x.a}
+ });
+}
+window.CruzadaPecas={pack,aplica,CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
 })();
