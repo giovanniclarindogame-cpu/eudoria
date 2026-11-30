@@ -96,7 +96,7 @@ function ninja23Strike(g,frame,size,angle){
   ink.fillStyle=edge;ink.fillRect(0,0,256,256);
   ninja23BodyCells.set(key,cell);
  }
- const reg=(dojoWornContext?DOJO_WOUND_REG:DOJO_DIRECTIONAL_REG)[d.name],extent=size*reg.scale,anchor=reg.frames[frame].anchor;
+ const reg=(dojoWornContext?DOJO_WOUND_REG:DOJO_DIRECTIONAL_REG)[d.name],extent=size*reg.scale,anchor=(reg.frames[Number.isFinite(frame)?frame:0]||reg.frames[0]).anchor;
  g.save();g.scale(d.flip,1);g.imageSmoothingEnabled=false;
  g.drawImage(ninja23BodyCells.get(key),-anchor[0]/256*extent,size/6-anchor[1]/256*extent,extent,extent);
  g.restore();return true;

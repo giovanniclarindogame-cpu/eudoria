@@ -181,7 +181,8 @@ window.avisoErroLaco=function(){
     const online=!!(window.OnlineV46&&OnlineV46.match&&OnlineV46.match.on)||(window.OnlineV45&&OnlineV45.state&&OnlineV45.state.mode==='server'&&OnlineV45.state.fase==='jogo');
     const arena=typeof modeRun!=='undefined'&&modeRun&&modeRun.id;
     const d=document.createElement('div');d.id='falha73';d.setAttribute('role','alert');
-    d.innerHTML=`<span>A arena falhou. ${online||arena?'Você pode sair da luta.':'Reiniciar a luta resolve.'}</span>${online||arena?'':'<button data-f="re">Reiniciar luta</button>'}<button data-f="sair">Sair</button><button data-f="x" aria-label="Fechar">✕</button>`;
+    let det='';try{const u=window.__errosLaco&&window.__errosLaco.lista&&window.__errosLaco.lista.slice(-1)[0];if(u)det=String(u.msg||'').slice(0,110)+' · '+String(u.pilha||'').split(' at ').slice(-1)[0].slice(0,70)}catch{}   // detalhe do erro na própria faixa (para o relato com print)
+    d.innerHTML=`<span>A arena falhou. ${online||arena?'Você pode sair da luta.':'Reiniciar a luta resolve.'}${det?`<small style="display:block;font:600 10px system-ui;opacity:.75;margin-top:2px">${det.replace(/[<>&]/g,'')}</small>`:''}</span>${online||arena?'':'<button data-f="re">Reiniciar luta</button>'}<button data-f="sair">Sair</button><button data-f="x" aria-label="Fechar">✕</button>`;
     d.addEventListener('click',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;d.remove();
       if(f==='re')safe(()=>{battleActivity==='training'?resetPractice():start()});
       if(f==='sair')safe(()=>{(window.OnlineV46&&OnlineV46.match.on&&OnlineV46.stopMatch)?OnlineV46.stopMatch():leave()})});
