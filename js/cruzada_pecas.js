@@ -446,9 +446,21 @@ function pintaPorta(q,x,aberta){
  for(let y=BAND_TOP-30;y<BAND_BOT+30;y+=26)cristal(x,y+26,34,16,'#9a6bff',.5);
  brilho(x,BAND_MID,120,'#b98aff',.35);ctx.restore();
 }
+function pintaVaoDoPortal(x,base,altura){
+ // Segue a abertura interna do sprite de 271 × 384. A moldura cobre a junção.
+ ctx.save();ctx.translate(x,base-altura);ctx.scale(altura/384,altura/384);
+ ctx.fillStyle='#000000';
+ ctx.beginPath();
+ ctx.moveTo(-71,359);ctx.lineTo(-68,181);
+ ctx.quadraticCurveTo(-43,140,0,116);
+ ctx.quadraticCurveTo(43,140,68,181);
+ ctx.lineTo(71,359);ctx.closePath();
+ ctx.fill();ctx.restore();
+}
 function pintaPortal(q){
- const base=BAND_TOP-12;
- if(!sprite(q.aberta?'porta_aberta':'porta_fechada',q.x,base,148))
+ const base=BAND_TOP-12,altura=148;
+ if(q.aberta&&img('porta_aberta'))pintaVaoDoPortal(q.x,base,altura);
+ if(!sprite(q.aberta?'porta_aberta':'porta_fechada',q.x,base,altura))
   pintaPorta(q,q.x,q.aberta);
  ctx.save();
  ctx.textAlign='center';ctx.font='bold 14px system-ui';
