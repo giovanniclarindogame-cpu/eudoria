@@ -38,10 +38,10 @@ const ehCruzada=()=>modeRun?.stage?.def?.id==='zorvath';
 const DICAS_CRUZADA=[
  'Observe a ordem das luzes antes de pisar nos prismas.',
  'As linhas no piso avisam onde os pilares vão disparar.',
- 'O Capitão ergue a mão antes de marcar o chão com a chuva de cristais.'
+ 'Procure os dois selos imperiais para abrir a antecâmara do trono.'
 ];
 function extrasModo(custom){
- if(ehCruzada())return [ArcadeAPI.imagemFase('zorvath'),...CruzadaPecas.imagens()];
+ if(ehCruzada())return [...Object.keys(CruzadaPecas.SALAS).map(id=>ArcadeAPI.imagemFase(id==='galeria'?'zorvath':'zorvath:'+id)),...CruzadaPecas.imagens()];
  return ehCacada(custom)?extrasCacada():[];
 }
 const ARTE_BOSS='assets/chefes_v78/zorvath/',EXTRAS=new Map();

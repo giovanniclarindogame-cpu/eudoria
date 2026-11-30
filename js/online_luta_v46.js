@@ -192,16 +192,17 @@ function applySnap(m){
  if(m.st==='fight'&&state==='count'){state='fight';try{$q('#countdown').style.display='none'}catch{}}
  if(state==='count'&&Number.isFinite(m.c))count=m.c;
  if(Number.isFinite(m.tm))time=m.tm;
- applyAll(m);
+ const mudouSala=M.cruz&&m.cz&&window.CruzadaPecas?.netSala(m.cz);
+ applyAll(m,mudouSala);
  if(M.caca){if(m.bo)apply(b,m.bo,false);if(m.hu&&window.HuntAPI)HuntAPI.applyServer(m.hu)}
  if(M.cruz&&m.cz&&window.CruzadaPecas)CruzadaPecas.netAplica(m.cz);
  if(m.cw&&window.V3Crown)V3Crown.applyServer(m.cw);
 }
-function applyAll(m){
- if(M.multi){if(Array.isArray(m.a))m.a.forEach((d,i)=>{if(i===M.slot)apply(p,d,true);else{const E=M.bySlot[i];if(E)apply(E.a,d,false)}});return}
+function applyAll(m,teleporte=false){
+ if(M.multi){if(Array.isArray(m.a))m.a.forEach((d,i)=>{if(i===M.slot)apply(p,d,true,teleporte);else{const E=M.bySlot[i];if(E)apply(E.a,d,false,teleporte)}});return}
  apply(M.host,m.h,false);apply(M.guest,m.g,true);
 }
-function apply(a,d,local){
+function apply(a,d,local,teleporte){
  if(!a||!d)return;
  const E=local?null:M.rem.find(e=>e.a===a);
  if(M.ffa){   // quem caiu volta ao seu canto: tira o estado de "caído" do boneco
@@ -223,13 +224,14 @@ function apply(a,d,local){
  a.max=d.mx||a.max;a.st=d.st;
  if(local){a.mp=Math.min(a.mp,d.mp+1);d.cd?.forEach((v,i)=>{const id=a.kit[i];if(id!=null)a.cd[id]=Math.max(a.cd[id]||0,v)})}
  else{a.mp=d.mp;d.cd?.forEach((v,i)=>{const id=a.kit[i];if(id!=null)a.cd[id]=v})}
+ if(teleporte){a.x=d.x;a.y=d.y;if(E){E.target=null;E.mv=0}}
  if(local){
   const e=Math.hypot(d.x-a.x,d.y-a.y);let still=true;try{still=movement().len<.06}catch{}
   // parado: encaixa rápido na posição do servidor; andando: só corrige diferença grande, e deslizando (sem teleporte visível)
   if(M.cruz&&a.hitReact>0&&e>=5){a.x+=(d.x-a.x)*.55;a.y+=(d.y-a.y)*.55}
   else if(e>150){a.x=d.x;a.y=d.y}else if(still&&e>3){a.x+=(d.x-a.x)*.3;a.y+=(d.y-a.y)*.3}else if(!still&&e>55){const k=e>100?.25:.12;a.x+=(d.x-a.x)*k;a.y+=(d.y-a.y)*k}
  }else{
-  const lead=Math.min(.18,(S.rtt||80)/2000+.02),vx=d.mv?d.vx||0:0,vy=d.mv?d.vy||0:0;
+  const lead=teleporte?0:Math.min(.18,(S.rtt||80)/2000+.02),vx=!teleporte&&d.mv?d.vx||0:0,vy=!teleporte&&d.mv?d.vy||0:0;
   const T={x:d.x+vx*lead,y:d.y+vy*lead,vx,vy,age:0};if(E)E.target=T;a.a=d.a;a.guard=!!d.g;a.moving=!!d.mv;
   if(Math.hypot(T.x-a.x,T.y-a.y)>160){a.x=T.x;a.y=T.y}
  }

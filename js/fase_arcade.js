@@ -125,14 +125,14 @@ function spawnMob(type,x,y,opt={}){
  return a;
 }
 function viewEdges(){return{l:S.camX-S.viewW/2,r:S.camX+S.viewW/2}}
-function startWave(i){
+function startWave(i,lista=WAVES[i],titulo){
  S.wave=i;S.phase='fight';S.lockCx=S.camX;S.t=0;S.minionHP=0;S.minionHP0=0;
- const e=viewEdges(),list=WAVES[i];let n=0;
- list.forEach((type,k)=>{
+ const e=viewEdges();let n=0;
+ lista.forEach((type,k)=>{
   const fromLeft=i>=1&&k%3===2&&e.l>120,x=fromLeft?e.l-50-rnd(0,40):Math.min(WORLD_W-40,e.r+50+rnd(0,70));
   S.queue.push({t:.15+n*.55,type,x,y:rnd(BAND_TOP+8,BAND_BOT-8)});n++;
  });
- banner('ONDA '+(i+1)+' / '+WAVES.length,'','wave');
+ banner(titulo||'ONDA '+(i+1)+' / '+WAVES.length,'','wave');
 }
 function banner(big,small,kind){
  let el=document.getElementById('arcBanner');
@@ -346,10 +346,12 @@ const ART49={},ART_TOP=18,ART_BOT=BAND_BOT+16,ART_OV=64;
 function stageArt(id){
  const e=ART49[id];if(e)return e.tile||null;
  const im=new Image();const rec=ART49[id]={tile:null,im};
- im.onload=()=>{try{rec.tile=id==='zorvath'?im:seamless(im)}catch(err){console.warn('[Eldoria] cenário da Cruzada',id,err);return}
-  try{if(arenaModeId==='stage'&&groundCache&&groundCache.__stage===id&&!groundCache.__art){const def=roster().find(d=>d.id===id);if(def){groundCache=buildStageBG(def);groundCache.__stage=id}}}catch{}};
+ im.onload=()=>{try{rec.tile=id.startsWith('zorvath')?im:seamless(im)}catch(err){console.warn('[Eldoria] cenário da Cruzada',id,err);return}
+  if(inStage()&&arteDaSala(S.def)===id)buildArenaBackground();};
  im.onerror=()=>{rec.failed=true};
- im.src=id==='zorvath'?'assets/cruzada_zorvath_v88/galeria.webp?v=1':'assets/cruzada_v49/'+id+'.webp?v=1';
+ const sala=id.split(':')[1];
+ im.src=id==='zorvath'?'assets/cruzada_zorvath_v88/galeria.webp?v=1':
+   sala&&sala!=='trono'?'assets/cruzada_zorvath_v88/'+sala+'.webp?v=1':'assets/cruzada_v49/'+(sala?'zorvath':id)+'.webp?v=1';
  return null;
 }
 function seamless(im){
@@ -362,9 +364,9 @@ function seamless(im){
 // chão (parte de baixo da imagem) no tamanho certo da faixa de luta; a paisagem (parte de cima) um pouco menor, como se estivesse
 // mais longe, para caber inteira abaixo do placar no celular
 const ART_HORIZON=.46,ART_FAR=1;
-function drawStageArt(g,tile,zorvath){
+function drawStageArt(g,tile,zorvath,trono){
  if(zorvath){
-  const w=tile.naturalWidth,h=tile.naturalHeight,split=Math.round(h*.5),floorTop=BAND_TOP-12;
+  const w=tile.naturalWidth,h=tile.naturalHeight,split=Math.round(h*(trono?.53:.5)),floorTop=BAND_TOP-12;
   const floorHeight=ART_BOT-floorTop,tileW=w*floorHeight/(h-split);
   for(let x=0;x<WORLD_W;x+=tileW){
    const x0=Math.round(x),dw=Math.round(x+tileW)-x0;
@@ -382,10 +384,12 @@ function drawStageArt(g,tile,zorvath){
  g.drawImage(tile,0,0,W0,2,0,0,WORLD_W,Math.ceil(top)+2);   // acima dela, o céu continua
  for(let x=0;x<WORLD_W;x+=btw)g.drawImage(tile,0,0,W0,hz,Math.floor(x),top,Math.ceil(btw)+1,bh+1);
 }
+const arteDaSala=def=>S?.sala&&def.id==='zorvath'&&S.sala!=='galeria'?'zorvath:'+S.sala:def.id;
 function buildStageBG(def){
  const th=theme(def).bg,r=rng(9173+def.id.length*131);
- const art=stageArt(def.id);
- if(art)return buildArtBG(def,art,th,r);
+ const id=arteDaSala(def);
+ const art=stageArt(id)||(id.startsWith('zorvath:')&&stageArt('zorvath'));
+ if(art){const cv=buildArtBG(def,art,th,r,!!(art===ART49[id]?.tile&&S?.sala==='trono'));cv.__art=art===ART49[id]?.tile;return cv}
  const cv=document.createElement('canvas');cv.width=WORLD_W;cv.height=WORLD_H;const g=cv.getContext('2d');
  const sky=g.createLinearGradient(0,0,0,WORLD_H*GROUND);sky.addColorStop(0,th.sky[0]);sky.addColorStop(1,th.sky[1]);g.fillStyle=sky;g.fillRect(0,0,WORLD_W,WORLD_H);
  // astro / orbe do cenário
@@ -412,9 +416,9 @@ function buildStageBG(def){
  return cv;
 }
 
-function buildArtBG(def,art,th,r){
+function buildArtBG(def,art,th,r,trono=false){
  const cv=document.createElement('canvas');cv.width=WORLD_W;cv.height=WORLD_H;const g=cv.getContext('2d');g.imageSmoothingQuality='high';
- drawStageArt(g,art,def.id==='zorvath');
+ drawStageArt(g,art,def.id==='zorvath',trono);
  const yb=BAND_BOT+16;
  if(def.id==='zorvath'){g.fillStyle='#a386be';g.fillRect(0,yb-2,WORLD_W,2)}
  const face=g.createLinearGradient(0,yb,0,yb+22);face.addColorStop(0,'rgba(0,0,0,.55)');face.addColorStop(1,'#0a0f14');g.fillStyle=face;g.fillRect(0,yb,WORLD_W,22);
@@ -428,6 +432,7 @@ function buildArtBG(def,art,th,r){
 function clampStageY(a){a.y=clamp(a.y,BAND_TOP,BAND_BOT)}
 const moveAntes=move;
 move=function(a,dx,dy){
+ if(inStage()&&S.transicao&&a.team===0)return true;
  const blocked=moveAntes.apply(this,arguments);
  if(inStage()&&a.team===0&&S.def.id==='zorvath'){
   const y=a.y;
@@ -469,6 +474,7 @@ function stageStep(dt){
  actors=actors.filter(a=>!(a.mob&&a.dead));S.mobs=S.mobs.filter(a=>!a.dead);
  for(const c of S.corpses)c.t+=dt;S.corpses=S.corpses.filter(c=>c.t<.9);
  updateProj(dt);updateFood(dt);
+ if(S.explorar){S.explorar(dt,alive);clampActors();return}
  if(S.phase==='fight'){
   if(!S.mobs.length&&!S.queue.length){
    const food=FOOD_AFTER[S.wave];
@@ -540,8 +546,9 @@ const prevBG=buildArenaBackground;
 buildArenaBackground=function(){
  if(arenaModeId!=='stage'||battleActivity==='training')return prevBG();
  const def=roster().find(d=>d.id===load().sel)||roster()[0];
- if(groundCache&&groundCache.__stage===def.id&&groundCache.width===WORLD_W&&(groundCache.__art||!stageArt(def.id)))return;
- groundCache=buildStageBG(def);groundCache.__stage=def.id;
+ const arte=arteDaSala(def);
+ if(groundCache&&groundCache.__stage===arte&&groundCache.width===WORLD_W&&(groundCache.__art||!stageArt(arte)))return;
+ groundCache=buildStageBG(def);groundCache.__stage=arte;
  pillarCache=document.createElement('canvas');pillarCache.width=pillarCache.height=1;
  backgroundBuilds++;
 };
@@ -622,18 +629,14 @@ modeHUD=function(){
  if(!inStage())return prevHUD();
  const el=$('#modeObjective');
  let txt;
- const puzzle=S.pecas?.pecas.find(q=>q.tipo==='prismas');
- if(S.phase==='puzzle'&&puzzle){
-  const msg={mostra:'Observe a ordem dos prismas',entrada:'Pise e fique sobre cada prisma na ordem',erro:'Prisma errado · observe a sequência novamente'};
-  txt=`Prismas do Trono · ${msg[puzzle.estado]||'Portão aberto'} · ${puzzle.idx}/4`;
- }else if(S.phase==='capitao')txt=S.pecas?.pecas.some(q=>q.tipo==='capitao'&&q.aberta)?'Portão do trono aberto':'Derrote o Capitão Cristalino';
- else if(S.phase==='boss'||S.phase==='boss-intro')txt='Cruzada Arcade · CHEFE · '+S.def.name.split(',')[0];
+ const status=S.statusSala?.();
+ if(status)txt=status; else if(S.phase==='boss'||S.phase==='boss-intro')txt='Cruzada Arcade · CHEFE · '+S.def.name.split(',')[0];
  else if(S.phase==='fight')txt=`Cruzada Arcade · Onda ${S.wave+1}/${WAVES.length} · restam ${S.restam??(S.mobs.length+S.queue.length)}`;
  else if(S.wave<0)txt='Cruzada Arcade · avance para a direita';
  else txt=`Cruzada Arcade · Onda ${Math.min(WAVES.length,S.wave+1)}/${WAVES.length} superada`;
  el.hidden=false;if(el.textContent!==txt)el.textContent=txt;
  const mid=$('.mid-hud small');if(mid)mid.textContent='ARCADE';
- if(S.guest)goArrow(S.phase==='walk'&&!S.bossOn);
+ if(S.guest||S.sala)goArrow(!S.sala&&S.phase==='walk'&&!S.bossOn);
 };
 const RETRATOS_LEGIAO={g:'soldado',r:'atirador',b:'guarda',e:'capitao'};
 const prevUI=updateUI;
@@ -719,7 +722,7 @@ function infoMarkup(def,idx){
  return `<div class="arc-boss"><span class="eyebrow">FASE ${idx+1} · ${th.tag.toUpperCase()}</span><h2>${marcha?'A Marcha Cristalina':def.name}</h2><p>${marcha?'Atravesse o covil e derrote o Capitão Cristalino.':def.title+' · Chefe em nível médio (só a 1ª fase da luta)'}</p></div>
   <div class="arc-mobs">${th.names.map((n,k)=>`<figure><canvas width="76" height="76" data-arc-mob="${k}" aria-hidden="true"></canvas><figcaption>${n}</figcaption></figure>`).join('')}<figure class="arc-elite"><canvas width="76" height="76" data-arc-mob="3" aria-hidden="true"></canvas><figcaption>${el.name}<i>ESPECIAL</i></figcaption></figure></div>
   <p class="arc-special"><b>${el.name}:</b> ${el.desc}</p>
-  <div class="hunt-chips arc-chips"><span>${WAVES.length} ondas</span><span>🍖 comida no caminho</span><span>Chefe no final</span><span>${clr?'Melhor '+mmss(clr):'Sem recorde'}</span></div>`;
+  <div class="hunt-chips arc-chips"><span>${marcha?'5 salas':WAVES.length+' ondas'}</span><span>🍖 comida no caminho</span><span>Chefe no final</span><span>${clr?'Melhor '+mmss(clr):'Sem recorde'}</span></div>`;
 }
 function lobbyMarkup(){
  const r=roster(),idx=Math.max(0,r.findIndex(d=>d.id===save.sel)),def=r[idx];
@@ -773,7 +776,7 @@ document.addEventListener('click',e=>{
 window.ArcadeAPI={
  get S(){return S},THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
  get save(){return load()},setSave(s){save={...load(),...s};write(save)},
- openLobby,startStage,roster,unlocked,imagemFase(id){stageArt(id);return ART49[id].im},
+ openLobby,startStage,startWave,roster,unlocked,imagemFase(id){stageArt(id);return ART49[id].im},
  mobLooks,mobPose,spawnMob:(t,x,y,o)=>S&&spawnMob(t,x,y,o)
 };
 })();

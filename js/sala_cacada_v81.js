@@ -24,7 +24,7 @@ function html(o){
    <div class="c81-team"><span class="c81-tag">${solo?'VOCÊ':'SUA DUPLA'}</span><div class="c81-row">${carta(mc,me,ready,true,esc,artSrc)}${solo?'':carta(mateC,mate,mateReady,false,esc,artSrc)}</div></div>
    <div class="c81-vs"><i>${cruz?'➜':'VS'}</i></div>
    <div class="c81-boss"><span class="c81-tag red">O CHEFE</span><canvas class="c81-cv" ${cruz?'data-cruz':''} width="320" height="300" aria-label="${cruz?'Capitão Cristalino':esc(def.name)}"></canvas>
-    <div class="c81-chips">${cruz?'<span>Capitão Cristalino</span><span>4 ondas</span><span>15:00</span>':`<span>3 formas</span><span>Vida ${def.hp}</span><span>5:00</span>`}${o.sem?'':`<span class="t">⏱ <b id="v45Qt">${secs} s</b></span>`}</div></div>
+    <div class="c81-chips">${cruz?'<span>Capitão Cristalino</span><span>5 salas</span><span>15:00</span>':`<span>3 formas</span><span>Vida ${def.hp}</span><span>5:00</span>`}${o.sem?'':`<span class="t">⏱ <b id="v45Qt">${secs} s</b></span>`}</div></div>
   </div>
   ${bottom}
  </div>`;

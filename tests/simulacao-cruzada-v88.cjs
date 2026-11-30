@@ -27,8 +27,16 @@ const TEAM=process.argv[2]||'solo',LV=+process.argv[3]||1,MODO=process.argv[4]||
     const dt=1/60,ph=S.phase;
     if(TEAM==='duo')for(const al of actors)if(al!==p&&al.team===0)ai(dt,al);
     if(ph==='walk'){
-     const nx=S.nextTrig<ArcadeAPI.WAVES.length?ArcadeAPI.TRIG[S.nextTrig]+30:(pecas()&&pecas()[3]&&pecas()[3].estado==='espera'?pecas()[3].x+40:ArcadeAPI.BOSS_TRIG+30);
-     const fd=p.hp<p.max*.9&&S.food.find(f=>f.x>p.x-60&&f.x<nx&&f.x>S.camX-S.viewW/2+40);let tx=fd&&fd.x<nx?fd.x:nx,ty=fd&&fd.x<nx?fd.y:p.y;
+     const sala=CruzadaPecas.SALAS[S.sala];
+     const portas=CruzadaPecas.portais(S).filter(q=>q.aberta&&!q.feito);
+     const porta=portas.find(q=>q.destino==='trono')||portas[0];
+     const combate=sala.ondas[S.nextTrig];
+     const cap=pecas()?.find(q=>q.tipo==='capitao');
+     const puzzle=pecas()?.find(q=>q.tipo==='prismas');
+     const nx=porta?.x??(combate?combate[0]+25:cap?cap.x+20:puzzle?puzzle.x-400:sala.altar);
+     const ny=porta?CruzadaPecas.ENTRADA_Y:combate||cap||puzzle?p.y:CruzadaPecas.ALTAR_Y;
+     const fd=p.hp<p.max*.9&&S.food.find(f=>f.x>p.x-60&&f.x<nx&&f.x>S.camX-S.viewW/2+40);
+     let tx=fd&&fd.x<nx?fd.x:nx,ty=fd&&fd.x<nx?fd.y:ny;
      let bloqueia=false,fx=0,fy=0;
      if(MODO==='atento'&&pecas()){
       for(const q of pecas()){
@@ -52,11 +60,11 @@ const TEAM=process.argv[2]||'solo',LV=+process.argv[3]||1,MODO=process.argv[4]||
     }else if(ph==='fim'){/* aguardando o portão */}
     else ai(dt,p);
     step(dt);steps++;minHp=Math.min(minHp,p.hp);
-    const cap=pecas()&&pecas()[3];if(cap&&cap.estado==='luta'&&capT===null){capT=steps/60;capHp0=p.hp}
+    const cap=pecas()?.find(q=>q.tipo==='capitao');if(cap&&cap.estado==='luta'&&capT===null){capT=steps/60;capHp0=p.hp}
    }
    hit=prevHit;
    const venceu=/Fase conclu/.test((document.querySelector('#resultTitle')||{}).textContent||'');
-   out.push({skin,venceu,t:Math.round(steps/60),minHp:Math.max(0,Math.round(100*minHp/hp0)),dmg:{ondas:Math.round(100*dmg.ondas/hp0),armadilha:Math.round(100*dmg.armadilha/hp0),capitao:Math.round(100*dmg.capitao/hp0)},capIn:capT===null?null:Math.round(capT),capHp:capHp0===null?null:Math.round(100*capHp0/hp0),fim:S.phase,titulo:((document.querySelector('#resultTitle')||{}).textContent||'').slice(0,20),px:Math.round(p.x),puz:(pecas()&&pecas()[1]||{}).estado});
+   out.push({skin,venceu,t:Math.round(steps/60),minHp:Math.max(0,Math.round(100*minHp/hp0)),dmg:{ondas:Math.round(100*dmg.ondas/hp0),armadilha:Math.round(100*dmg.armadilha/hp0),capitao:Math.round(100*dmg.capitao/hp0)},capIn:capT===null?null:Math.round(capT),capHp:capHp0===null?null:Math.round(100*capHp0/hp0),fim:S.phase,titulo:((document.querySelector('#resultTitle')||{}).textContent||'').slice(0,20),px:Math.round(p.x),puz:S.sala+' '+S.selos});
    try{leave()}catch(e){}
   }
   return out},{TEAM,LV,MODO,N,HS});

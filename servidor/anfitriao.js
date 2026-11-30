@@ -91,7 +91,7 @@ const cleanArg=v=>{
  return v==null?undefined:(typeof v==='boolean'?v:0);
 };
 SRV.act=function(slot,m){
- if(!SRV.on||state!=='fight'||!m||!OK[m.f]){SRV.rejected++;return}
+ if(!SRV.on||state!=='fight'||(SRV.cruz&&ArcadeAPI.S?.transicao)||!m||!OK[m.f]){SRV.rejected++;return}
  const a=actor(slot);if(!a||a.hp<=0)return;
  const args=(Array.isArray(m.args)?m.args:[]).slice(0,3).map(cleanArg);
  if(Number.isFinite(m.a))a.a=num(m.a,-7,7);
@@ -142,7 +142,7 @@ function watchBanner(){   // cartazes da fase ("ONDA 1/4", "PRISMAS DO TRONO"…
 function packCruz(){
  const S=window.ArcadeAPI&&ArcadeAPI.S;if(!S)return null;
  const mobs=S.mobs.map(a=>{if(!a._cid)a._cid=czId++;const m=a.mob,pz=ArcadeAPI.mobPose(a);return[a._cid,r1(a.x),r1(a.y),Math.round(a.hp),a.max,m.type,m.small?1:0,Math.cos(m.face)<0?1:0,pz.name,pz.i,m.kind||'',m.chefe?1:0,Math.round(m.shield||0),(a.flash>0||m.flash>0)?1:0,r3(m.t||0)]});
- const out={ph:S.phase,w:S.wave,restam:S.mobs.length+S.queue.length,fx:S.pecas?.fx||[],cam:Math.round(S.camX),lk:S.lockCx==null?null:Math.round(S.lockCx),nt:S.nextTrig,bo:S.bossOn?1:0,k:S.kills,
+ const out={ph:S.phase,w:S.wave,sala:S.sala,visita:S.visita,selos:S.selos,fade:S.transicao?r3(S.transicao.t):null,restam:S.mobs.length+S.queue.length,fx:S.pecas?.fx||[],cam:Math.round(S.camX),lk:S.lockCx==null?null:Math.round(S.lockCx),nt:S.nextTrig,bo:S.bossOn?1:0,k:S.kills,
   mo:mobs,pr:S.proj.map(o=>[r1(o.x),r1(o.y),Math.round(o.vx),Math.round(o.vy),o.r,r3(o.t),o.homing?1:0]),
   bm:S.bombs.map(bm=>[r1(bm.x),r1(bm.y),r3(bm.t),bm.dur,bm.r,bm.owner&&bm.owner.mob&&bm.owner.mob.chefe?1:0]),
   fd:S.food.map(f=>[f.kind,r1(f.x),r1(f.y)]),pc:window.CruzadaPecas?CruzadaPecas.pack():null};

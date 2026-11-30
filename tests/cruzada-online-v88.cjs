@@ -1,10 +1,11 @@
 // Cruzada online (cliente + servidor): dois navegadores entram na fila com a senha, a fase roda no servidor e os navegadores espelham.
 const { chromium } = require('playwright');const { spawn } = require('child_process');const path=require('path');const fs=require('fs');const os=require('os');
 const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else console.log('ok  -',m)};
+const { atravessar }=require('./cruzada-rota.cjs');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const DADOS=fs.mkdtempSync(path.join(os.tmpdir(),'co-'));const PORT=8801;
- const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_COOP:'1500'},stdio:'ignore'});
+ const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_COOP:'15000'},stdio:'ignore'});
  for(let i=0;i<40;i++){try{await fetch('http://localhost:'+PORT+'/saude');break}catch{await sleep(250)}}
  const b=await chromium.launch();const errs=[];
  const abre=async nome=>{
@@ -28,8 +29,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(await A.evaluate(()=>CruzadaPin.liberada()),'com a senha guardada, a Cruzada fica liberada');
   await A.evaluate(()=>{OnlineV45.procurar('cruzada')});await B.evaluate(()=>{OnlineV45.procurar('cruzada')});
   // sala de escolha → pronto
-  await A.waitForTimeout(2500);
-  ok(await A.evaluate(()=>document.querySelector('.v45-tag')?.textContent==='DUPLA'&&document.querySelector('.c81-chips')?.textContent.includes('15:00')),
+  for(const page of [A,B])await page.locator('.c81-chips').waitFor({timeout:12000});
+  ok(await A.evaluate(()=>document.querySelector('.v45-tag')?.textContent==='DUPLA'&&/5 salas.*15:00/.test(document.querySelector('.c81-chips')?.textContent||'')),
      'a seleção mostra dupla e o tempo da Cruzada');
   for(const p of [A,B]){await p.evaluate(()=>{try{OnlineV45.send({t:'ready',v:1})}catch{}})}
   let on=false;for(let i=0;i<60&&!on;i++){await A.waitForTimeout(500);on=await A.evaluate(()=>typeof modeRun!=='undefined'&&!!(modeRun&&modeRun.stage&&modeRun.stage.guest))}
@@ -60,8 +61,19 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   // Posiciona o jogador diante da onda para receber um golpe real do servidor.
   try{await A.waitForFunction(()=>window.__cruzImpact>0,{},{timeout:5000})}catch{}
   ok(await A.evaluate(()=>window.__cruzImpact>0),'o dano recebido online provoca impacto no navegador');
-  // vitória
-  await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{matar:true,prismas:true,phase:'walk',nt:4,cam:3200,x:3320}})});await A.waitForTimeout(3500);
+  await atravessar({
+   ordem:['arsenal','arquivo'],
+   enviar:m=>A.evaluate(m=>OnlineV45.send({t:'teste',...m}),m),
+   aguardar:async esperado=>{
+    for(const page of [A,B])await page.waitForFunction(({sala,selos,fade,ph})=>{
+     const S=ArcadeAPI.S;return S.sala===sala&&(selos===undefined||S.selos===selos)&&
+      (fade!==null||!S.transicao)&&(!ph||S.phase===ph);
+    },esperado,{timeout:7000});
+   }
+  });
+  ok(await A.evaluate(()=>ArcadeAPI.S.visita===6&&ArcadeAPI.S.selos===3)&&
+     await B.evaluate(()=>ArcadeAPI.S.visita===6&&ArcadeAPI.S.selos===3),
+     'os clientes sincronizam seis travessias, a ordem escolhida e os dois selos');
   const cap=await A.evaluate(()=>modeRun.stage.mobs.some(a=>a.mob.chefe));
   ok(cap,'o Capitão Cristalino aparece no navegador');
   await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{matar:true}})});
