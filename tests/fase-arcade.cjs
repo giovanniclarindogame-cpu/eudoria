@@ -106,10 +106,10 @@ const run=(p,fn,arg)=>p.evaluate(fn,arg);
    p.x=ArcadeAPI.TRIG[0]+10;for(let i=0;i<200;i++)step(1/60);
    return{actors:actors.filter(a=>a.team===0).length,mul:S.mul,hp:S.mobs.map(a=>a.max).join(','),bhp:document.getElementById('bhp').textContent,team:!document.getElementById('teamHud').hidden}});
   ok(d.actors===2&&d.team,'dupla: jogador + aliado bot, com painel de equipe');
-  ok(d.mul===2&&d.hp.split(',').every(x=>+x===300),'dupla: monstros com o DOBRO de vida (regra oculta)');
+  ok(d.mul===1.6&&d.hp.split(',').every(x=>+x===240),'dupla (fase do Zorvath): monstros com 1,6× de vida (regra oculta, ajustada pela simulação)');
   ok(/%$/.test(d.bhp),'o HUD mostra a vida do inimigo em % (não revela o dobro)');
-  const bd=await p.evaluate(()=>{const S=ArcadeAPI.S;S.nextTrig=4;S.phase='walk';for(const m of [...S.mobs])m.hp=0;p.x=ArcadeAPI.BOSS_TRIG+10;p.inv=99;for(let i=0;i<300;i++)step(1/60);return{max:S.bossA.max,def:S.def.hp}});
-  ok(bd.max===Math.round(bd.def*.36)*2,`dupla: chefe também com o dobro (${bd.max})`);
+  const bd=await p.evaluate(()=>{const S=ArcadeAPI.S;for(const q of S.pecas.pecas)if(q.tipo==='prismas'){q.estado='ok';q.aberta=true}S.nextTrig=4;S.phase='walk';for(const m of [...S.mobs])m.hp=0;S.camX=3200;p.x=3320;p.inv=99;for(let i=0;i<300;i++){p.x=3320;S.camX=3200;step(1/60)}const c=S.mobs.find(a=>a.mob&&a.mob.chefe);return{max:c&&c.max}});
+  ok(bd.max===Math.round(300*1.6)*2.5,`dupla: o Capitão Cristalino (fim da fase do Zorvath) tem 2,5× a vida de um elite com 1,6× (${bd.max})`);
   ok(errs.length===0,'dupla: sem erros de JavaScript '+errs.join('|'));
   await ctx.close();
  }
