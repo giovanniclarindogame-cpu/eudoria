@@ -2,3 +2,13 @@
 #arcBanner .czf{display:inline-block;min-width:min(520px,86vw);padding:calc(20px*var(--ui,1)) calc(110px*var(--ui,1));background-position:center;background-repeat:no-repeat;background-size:100% 100%}
 #arcBanner .czf b{font-size:calc(26px*var(--ui,1));letter-spacing:4px}
 #arcBanner .czf small{margin-top:3px}
+
+#czFade {
+ position:absolute;
+ inset:0;
+ z-index:60;
+ pointer-events:none;
+ opacity:0;
+ background:#090611;
+}
+#battle:not([data-arena=stage]) #czFade { display:none; }

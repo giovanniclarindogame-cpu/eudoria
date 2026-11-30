@@ -16,10 +16,11 @@ const MAX_MS=25000,MIN_MS=700;
 // Decoded/uploaded images survive between matches; prepare only new sheets.
 const decodificadas=new WeakSet(),enviadas=new WeakSet();
 const C=window.Carregamento={aquecer:{},on:false,esperando:false,morno:new Set(),opcoes:null,aoPreparar:null,liberado:false,ultima:null};
+let sequencia=0;
 const DICAS=[
  'Arraste uma habilidade para escolher a direção do golpe.',
- 'O botão grande é o dash: ele tem um instante de invulnerabilidade.',
- 'A ultimate só libera quando sua vida está em 20% ou menos.',
+ 'Use o botão de dash para ganhar um instante de invulnerabilidade.',
+ 'Confira a recarga e os requisitos da ultimate do seu campeão.',
  'O duelo é melhor de 3 rounds: quem vencer 2 leva a luta.',
  'Cada campeão tem um jeito próprio de lutar: teste todos no Dojo.',
  'Vencer a primeira luta do dia dá o dobro de XP de conta.'
@@ -34,6 +35,16 @@ const DICAS_CACADA=[
  'Em dupla, um chama a atenção enquanto o outro ataca.'
 ];
 const ehCacada=custom=>{try{return !!(custom&&custom.cacada)||!!(typeof modeRun!=='undefined'&&modeRun&&modeRun.hunt)||!!(window.OnlineV46&&OnlineV46.match&&OnlineV46.match.caca)}catch{return false}};
+const ehCruzada=()=>modeRun?.stage?.def?.id==='zorvath';
+const DICAS_CRUZADA=[
+ 'Observe a ordem das luzes antes de pisar nos prismas.',
+ 'As linhas no piso avisam onde os pilares vão disparar.',
+ 'Procure os dois selos imperiais para abrir a antecâmara do trono.'
+];
+function extrasModo(custom){
+ if(ehCruzada())return [...Object.keys(CruzadaPecas.SALAS).map(id=>ArcadeAPI.imagemFase(id==='galeria'?'zorvath':'zorvath:'+id)),...CruzadaPecas.imagens()];
+ return ehCacada(custom)?extrasCacada():[];
+}
 const ARTE_BOSS='assets/chefes_v78/zorvath/',EXTRAS=new Map();
 function extrasCacada(){   // folhas do chefe, efeitos, arena e ícones: baixadas aqui, sob a tela de carregamento
  const urls=[];for(const f of [1,2,3])for(const l of 'ABC')urls.push(ARTE_BOSS+'forma'+f+'_'+l+'.webp');
@@ -72,6 +83,9 @@ function lado(id,rotulo,dir){
 function mostrar(ids,custom){
  const el=tela();
  let esq=null,dir=null;try{esq=Number.isInteger(p?.skin)?p.skin:null;dir=(b&&Number.isInteger(b.skin)&&Array.isArray(b.kit)&&b.kit.length===6)?b.skin:null}catch{}
+ const cruz=ehCruzada();
+ el.classList.toggle('c51-cruzada',cruz);
+ if(cruz)dir=actors.find(a=>a!==p&&a.team===0)?.skin??null;
  if(custom){esq=Number.isInteger(ids[0])?ids[0]:null;dir=null}
  if(ehCacada(custom)){
   el.classList.add('c51-cacada');
@@ -82,8 +96,8 @@ function mostrar(ids,custom){
  const rivalNome=(()=>{try{return b?.label||'Rival'}catch{return 'Rival'}})();
  el.innerHTML=`<div class="c51-bg"></div><div class="c51-wrap">
   <header><small>${esc(custom?custom.topo:rotuloModo())}</small><b>${esc(custom?custom.titulo:'PREPARANDO A ARENA')}</b></header>
-  <div class="c51-vs">${lado(esq,esq!=null?nomeHeroi(esq):'Você','left')}<div class="c51-vsx"><b>VS</b></div>${lado(dir,dir!=null?nomeHeroi(dir):(custom?'Rival':rivalNome),'right')}</div>
-  <div class="c51-bar"><i></i></div><p class="c51-msg">Carregando…</p><p class="c51-dica">${esc(DICAS[Math.floor(Math.random()*DICAS.length)])}</p></div>`;
+  <div class="c51-vs">${lado(esq,esq!=null?nomeHeroi(esq):'Você','left')}<div class="c51-vsx"><b>${cruz?(dir==null?'➜':'+'):'VS'}</b></div>${cruz&&dir==null?'':lado(dir,dir!=null?nomeHeroi(dir):(custom?'Rival':rivalNome),'right')}</div>
+  <div class="c51-bar"><i></i></div><p class="c51-msg">Carregando…</p><p class="c51-dica">${esc(cruz?DICAS_CRUZADA[Math.floor(Math.random()*DICAS_CRUZADA.length)]:DICAS[Math.floor(Math.random()*DICAS.length)])}</p></div>`;
  el.hidden=false;el.classList.remove('sai');document.body.classList.add('c51-on');
  C.on=true;
 }
@@ -104,15 +118,15 @@ function segurar(){
 }
 function retomar(){
  if(state!=='loading')return false;
- state='count';count=3.4;last=performance.now();
+ state='count';count=C.estado?.count??3.4;last=performance.now();
  const c=$q('#countdown');if(c){c.style.display='flex';c.dataset.go='false'}
  return true;
 }
 
 /* ---------- preparo ---------- */
-async function preparar(ids,imgs,mostrarTela,livre){
+async function preparar(ids,imgs,mostrarTela,atual){
  const t0=performance.now(),total=imgs.length+ids.length;let feito=0;
- const passo=msg=>{feito++;if(mostrarTela)progresso(feito/total,msg)};
+ const passo=msg=>{feito++;if(mostrarTela&&atual())progresso(feito/total,msg)};
  // 1) baixar
  imgs.forEach(im=>{try{lazyStart(im)}catch{}});
  const cancelar=[];
@@ -125,13 +139,14 @@ async function preparar(ids,imgs,mostrarTela,livre){
  let limite;
  try{await Promise.race([baixar,new Promise(r=>{limite=setTimeout(r,MAX_MS)})])}
  finally{clearTimeout(limite);for(const fim of cancelar)fim()}
- if(!livre&&state!=='loading'&&mostrarTela)return false;
+ if(!atual())return false;
  // 2) decodificar (em lotes, para a tela continuar viva)
  if(mostrarTela)progresso(null,'Preparando as imagens…');
  const novas=imgs.filter(im=>pronta(im)&&!decodificadas.has(im));
  for(let i=0;i<novas.length;i+=4){
   await Promise.all(novas.slice(i,i+4).map(async im=>{try{if(im.decode)await im.decode();decodificadas.add(im)}catch{}}));
   await quadro();
+  if(!atual())return false;
   if(performance.now()-t0>MAX_MS+8000)break;
  }
  // 2b) passa cada folha inteira por um desenho reduzido: obriga o navegador a decodificá-la e mandá-la à placa de vídeo agora
@@ -144,63 +159,72 @@ async function preparar(ids,imgs,mostrarTela,livre){
  // 3) aquecer: desenha cada campeão uma vez fora da tela (monta os recortes de sprites e envia as imagens à placa de vídeo)
  const cv=document.createElement('canvas');cv.width=cv.height=200;const g=cv.getContext('2d');
  for(const id of ids){
+  if(!atual())return false;
   if(mostrarTela)progresso(null,`Aquecendo ${nomeHeroi(id)}…`);
   if(!C.morno.has(id)){
-   let guarda;try{guarda=lobbyActor.skin}catch{}
+   const boneco={...lobbyActor,skin:id};
    for(let k=0;k<3;k++){
-    try{lobbyActor.skin=id;g.clearRect(0,0,200,200);g.save();g.translate(100,172);g.imageSmoothingEnabled=false;drawAnimatedFighter(g,lobbyActor,150,k*.37)}catch{}
+    if(!atual())return false;
+    try{g.clearRect(0,0,200,200);g.save();g.translate(100,172);g.imageSmoothingEnabled=false;drawAnimatedFighter(g,boneco,150,k*.37)}catch{}
     try{g.restore()}catch{}
     await quadro();
    }
-   try{lobbyActor.skin=guarda}catch{}
    C.morno.add(id);
   }
   passo();
  }
  return true;
 }
-async function iniciarPreparo(mostrarTela,esperar){
+async function iniciarPreparo(mostrarTela,esperar,vez){
+ if(vez!==sequencia)return;
  if(state!=='loading'){mostrarTela=false;esperar=false}   // alguém já mudou o estado (luta que começa direto, tutorial): só prepara por baixo, sem tela por cima
- const ids=heroisDaLuta(),imgs=imagensDe(ids).concat(ehCacada()?extrasCacada():[]);
+ const ids=heroisDaLuta(),imgs=imagensDe(ids).concat(extrasModo());
  const tudoPronto=imgs.every(pronta)&&ids.every(id=>C.morno.has(id));
  C.ultima={ids,imagens:imgs.length,rapido:tudoPronto};
- if(tudoPronto){C.aoPreparar&&C.aoPreparar();if(!esperar){retomar();return}}
+ if(tudoPronto){if(esperar)C.aoPreparar?.();if(!esperar){C.opcoes=null;retomar();return}}
  else{
   if(mostrarTela)mostrar(ids);
   const t0=performance.now();
-  try{await preparar(ids,imgs,mostrarTela)}catch(e){console.warn('[Eldoria] preparo da luta',e)}
+  try{await preparar(ids,imgs,mostrarTela,()=>vez===sequencia)}catch(e){console.warn('[Eldoria] preparo da luta',e)}
   if(mostrarTela){const falta=MIN_MS-(performance.now()-t0);if(falta>0)await new Promise(r=>setTimeout(r,falta))}
+  if(vez!==sequencia)return;
   if(state!=='loading'){esconder();return}
-  C.aoPreparar&&C.aoPreparar();
+  if(esperar)C.aoPreparar?.();
  }
  // online: espera o outro lado
  if(esperar&&!C.liberado){
-  C.esperando=true;if(mostrarTela){if(!C.on)mostrar(ids);progresso(1,'Esperando o rival…')}
-  await new Promise(res=>{C.resolver=res;setTimeout(res,MAX_MS)});
+  C.esperando=true;if(mostrarTela){if(!C.on)mostrar(ids);progresso(1,ehCruzada()?'Esperando a dupla…':'Esperando o rival…')}
+  await new Promise(res=>{
+   const timer=setTimeout(()=>C.resolver?.(),MAX_MS);
+   C.resolver=()=>{clearTimeout(timer);C.resolver=null;res()};
+  });
+  if(vez!==sequencia)return;
   C.esperando=false;
  }
  C.liberado=false;C.opcoes=null;
  retomar();esconder();
 }
 // chamado pelo online quando o outro lado está pronto (ou quando chega o primeiro estado do servidor)
-C.liberar=function(){C.liberado=true;if(C.resolver){const r=C.resolver;C.resolver=null;r()}};
-C.cancelar=function(){C.resolver&&C.liberar();C.liberado=false;C.esperando=false;esconder()};
+C.liberar=function(){C.liberado=true;C.resolver?.()};
+C.cancelar=function(){sequencia++;C.resolver?.();C.opcoes=null;C.liberado=false;C.esperando=false;esconder()};
 
 /* ---------- baixar antes, no clique (v67) ---------- */
 // precisa(ids): true se ainda falta baixar/aquecer alguma arte desses campeões
 C.precisa=function(ids,custom){
  ids=(ids||[]).filter(id=>Number.isInteger(id)&&CHAMPIONS[id]);
  if(!ids.length||OFF)return false;
- return !(imagensDe(ids).concat(ehCacada(custom)?extrasCacada():[]).every(pronta)&&ids.every(id=>C.morno.has(id)));
+ return !(imagensDe(ids).concat(extrasModo(custom)).every(pronta)&&ids.every(id=>C.morno.has(id)));
 };
 // garantir(ids, {topo,titulo}): mostra a tela de carregamento e baixa/prepara as artes desses campeões. Resolve quando termina (ou em MAX_MS).
 C.garantir=async function(ids,custom){
  ids=(ids||[]).filter(id=>Number.isInteger(id)&&CHAMPIONS[id]);
  if(!C.precisa(ids,custom)||C.on)return false;
- const imgs=imagensDe(ids).concat(ehCacada(custom)?extrasCacada():[]),t0=performance.now();
+ const vez=++sequencia;
+ const imgs=imagensDe(ids).concat(extrasModo(custom)),t0=performance.now();
  mostrar(ids,Object.assign({topo:'ENTRANDO',titulo:'PREPARANDO O JOGO'},custom||{}));
- try{await preparar(ids,imgs,true,true)}catch(e){console.warn('[Eldoria] preparo antecipado',e)}
+ try{await preparar(ids,imgs,true,()=>vez===sequencia)}catch(e){console.warn('[Eldoria] preparo antecipado',e)}
  const falta=MIN_MS-(performance.now()-t0);if(falta>0)await new Promise(r=>setTimeout(r,falta));
+ if(vez!==sequencia)return false;
  esconder();return true;
 };
 // segundoPlano(ids): começa a baixar por trás (sem tela), por exemplo enquanto procura rivais
@@ -220,14 +244,21 @@ C.aquecer[2]=async function(){   // Ronin: prepara o quadro 0 de cada folha de e
 
 /* ---------- gancho: toda luta passa por start() ---------- */
 if(!OFF){
+ const prevShowScreen=showScreen;
+ showScreen=function(){
+  C.cancelar();
+  return prevShowScreen.apply(this,arguments);
+ };
  const prevStart=start;
  start=function(){
   const r=prevStart.apply(this,arguments);
   try{
-   if(C.on)return r;                       // já está carregando
-   const op=C.opcoes||{};C.liberado=false;
-   if(state==='count'){segurar();setTimeout(()=>iniciarPreparo(true,!!op.esperar),0)}   // adia: quem chamou ainda troca os campeões (swapHero) depois do start
-   else if(state==='paused')setTimeout(()=>iniciarPreparo(false,false),0);               // tutorial na frente: só prepara por baixo
+   const op=C.opcoes||{};
+   if(C.on||C.resolver)C.cancelar();
+   C.liberado=false;
+   const vez=++sequencia;
+   if(state==='count'){segurar();setTimeout(()=>iniciarPreparo(true,!!op.esperar,vez),0)}   // adia: quem chamou ainda troca os campeões (swapHero) depois do start
+   else if(state==='paused')setTimeout(()=>iniciarPreparo(false,false,vez),0);               // tutorial na frente: só prepara por baixo
   }catch(e){console.error('[Eldoria] tela de carregamento',e)}
   return r;
  };

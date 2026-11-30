@@ -65,9 +65,17 @@ step=function(dt){
 const prevHit=hit;
 hit=function(t,n,o,k,an,id){
  if(on(t)&&t.v3kiHold&&n>0)n*=HOLD_TAKE;
+ const nucleo=on(t)&&n>0&&!originalDot&&o&&o.team!==t.team&&t.v3burst&&clock-t.v3burst.t<=2&&!t.v3burst.nucleoUsado&&window.PassivaV87?.temFinal(t,'m');
+ if(nucleo)n*=.75;
  let perf=false;
  if(on(o)&&id===KIT[2]&&o.rwCast?.v3perfect&&n>0){n*=PERFECT_MUL;perf=true}
- const r=prevHit.call(this,t,n,o,k,an,id);
+ const combo=on(o)&&id===KIT[1]&&o.rwCast?.slot===1?o.rwCast:null;
+ const hp=t?.hp,r=prevHit.call(this,t,n,o,k,an,id);
+ if(nucleo&&r&&hp>t.hp)t.v3burst.nucleoUsado=true;
+ if(r&&hp>t.hp&&combo&&!combo.v3kiBonus&&!power(o)&&window.PassivaV87?.temFinal(o,'x')){
+  combo.v3kiBonus=true;
+  originalGainKi(o,12/.2); // ganho externo de Ki tem fator 0,2
+ }
  if(perf&&r&&!o.rwCast.v3perfFloat){o.rwCast.v3perfFloat=true;try{float(t.x,t.y-78,'PERFEITO!','#ffe27a')}catch{}}
  return r;
 };

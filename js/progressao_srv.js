@@ -12,7 +12,7 @@ const ativo=()=>!/[?&]allheroes=1/.test(location.search)&&!/[?&]progoff=1/.test(
 const temConta=()=>{try{return !!(window.ContaSrv&&ContaSrv.tem())}catch{return false}};
 let hojeSrv=null;
 let ultimo=null;
-function aplicar(p){
+function aplicar(p,enviado){
  if(!p||typeof p!=='object')return;
  hojeSrv={hoje:p.hoje||null,pres:p.pres||null};
  try{
@@ -20,7 +20,11 @@ function aplicar(p){
   if(Number.isFinite(p.crystals))account.crystals=p.crystals;
   if(p.heroLv&&typeof p.heroLv==='object')account.heroLv=JSON.parse(JSON.stringify(p.heroLv));
   if(p.conta&&typeof p.conta==='object')account.conta={...account.conta,...p.conta};
-  if(p.passiva&&typeof p.passiva==='object')account.passiva=JSON.parse(JSON.stringify(p.passiva));
+  // Prêmios e resgates podem chegar com uma cópia anterior ao último salvamento.
+  if(enviado!==undefined&&p.passiva&&typeof p.passiva==='object'){
+   const remotas=JSON.parse(JSON.stringify(p.passiva));
+   account.passiva=window.ContaSrv?.aplicarPassivas(remotas,account.passiva,enviado)??remotas;
+  }
   try{saveAccount()}catch{}
   try{refreshWallet&&refreshWallet()}catch{}
   try{window.RetencaoSync&&RetencaoSync(hojeSrv)}catch{}

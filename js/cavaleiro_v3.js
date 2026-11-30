@@ -27,7 +27,7 @@ skills[KIT[5]].cd=10;                                        // a ultimate fecha
  skills[KIT[0]].desc=`Três socos de ${fmt(20*f)} de dano. Cada acerto sobe o combo (a sequência seguinte sai mais rápida) e enche o Cosmo. Rival no ar leva +30%.`;
  skills[KIT[1]].desc=`Gasta 10 de Cosmo. Cometa de ${fmt(100*f)} de dano, alcance 390, recarga de 2s. Rival no ar leva +30%; consome a marca Exposto (+20%).`;
  skills[KIT[2]].desc=`Gasta 8 de Cosmo. Chute de ${fmt(65*f)} de dano que lança o rival ao ar por 0,7s. Recarga de 3s. Consome a marca Exposto (+20%).`;
- skills[KIT[3]].desc=`Sem custo. Atravessa o rival por até 230, causa ${fmt(55*f)} de dano e o deixa Exposto por 2s (+25% de dano recebido).`;
+ skills[KIT[3]].desc=`Sem custo. Atravessa o rival por até 230, causa ${fmt(55*f)} de dano e o deixa Exposto por 2s. Cometa, Chute ou Constelação consomem a marca e causam +20% de dano.`;
  skills[KIT[5]].desc=`Consome todo o Cosmo (mínimo 50), recarga de 10s. 7 ou 9 meteoros de ${fmt(16*f)} perseguem o alvo e um meteoro final de ${fmt(70*f)} fecha a constelação. Mais forte a cada estágio do Cosmo.`;
  for(const k of [0,1,2,3,5])skills[KIT[k]].v3scaled=true;
 }
@@ -52,6 +52,7 @@ rwCommit=function(a,q){
 /* ---------- dano: estágios, golpe no ar, marca Exposto ---------- */
 const prevHit=hit;
 hit=function(t,n,o,k,an,id){
+ if(n>0&&on(t)&&t.rwCast?.slot===1&&!t.rwCast.released&&window.PassivaV87?.temFinal(t,'m'))n*=.75;
  let air=false,expo=false;
  if(on(o)&&t&&t!==o&&o.team!==t.team&&n>0){
   const s=reworkState(o),ts=reworkState(t);
@@ -79,15 +80,16 @@ const prevRelease=rwRelease;
 rwRelease=function(a,q){
  if(!(on(a)&&q.slot===5))return prevRelease.apply(this,arguments);
  const stage=stageOf(q.snapshot||0),n=[5,7,9][stage],tgt=enemy(a),fix=q.target||{x:a.x+Math.cos(q.angle)*200,y:a.y+Math.sin(q.angle)*200};
+ const radius=window.PassivaV87?.temFinal(a,'f')?122:95;
  const where=()=>(tgt&&tgt!==a&&tgt.hp>0)?tgt:fix;
  try{rwFx(a,5,a.x,a.y,'cast',q.duration-q.release,{follow:true,angle:q.angle})}catch{}
- const U={a,pts:[],t0:clock,final:null,boom:0,end:clock+.2+n*.1+1.4};ULTS.push(U);
+ const U={a,radius,pts:[],t0:clock,final:null,boom:0,end:clock+.2+n*.1+1.4};ULTS.push(U);
  for(let i=0;i<n;i++)rwLater(a,.2+i*.1,()=>{
   const c=where(),ang=i*2.399963,r=14+(i%3)*15,x=c.x+Math.cos(ang)*r,y=c.y+Math.sin(ang)*r*.7;
   U.pts.push({x,y,t:clock});rwArea(a,x,y,50,16,5,3);
  });
- rwLater(a,.2+n*.1+.05,()=>{const c=where();U.final={x:c.x,y:c.y,t:clock};try{rwFx(a,5,c.x,c.y,'warning',.5,{radius:95})}catch{}});
- rwLater(a,.2+n*.1+.55,()=>{if(!U.final)return;rwArea(a,U.final.x,U.final.y,95,70,5,30);U.boom=clock;try{combatImpact?.(1.7)}catch{}});
+ rwLater(a,.2+n*.1+.05,()=>{const c=where();U.final={x:c.x,y:c.y,t:clock};try{rwFx(a,5,c.x,c.y,'warning',.5,{radius})}catch{}});
+ rwLater(a,.2+n*.1+.55,()=>{if(!U.final)return;rwArea(a,U.final.x,U.final.y,radius,70,5,30);U.boom=clock;try{combatImpact?.(1.7)}catch{}});
 };
 
 /* ---------- desenho: estágios, combo, preparo do cometa, marca Exposto, constelação ---------- */
@@ -106,7 +108,7 @@ integratedDepth=function(){
   for(let k=1;k<P.length;k++){const al=Math.max(0,1-(clock-P[k].t)/1.2);ctx.globalAlpha=.55*al;ctx.beginPath();ctx.moveTo(P[k-1].x,P[k-1].y);ctx.lineTo(P[k].x,P[k].y);ctx.stroke()}
   for(const pnt of P){const al=Math.max(0,1-(clock-pnt.t)/1.2);star(pnt.x,pnt.y,6,'#eaf6ff',.9*al)}
   if(U.final){const k=Math.min(1,(clock-U.final.t)/.5),al=U.boom?Math.max(0,1-(clock-U.boom)/.5):1;
-   ctx.globalAlpha=.5*al;ctx.strokeStyle=GOLD;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(U.final.x,U.final.y,95*(1.25-.25*k),95*(1.25-.25*k)*.42,0,0,Math.PI*2);ctx.stroke();
+   ctx.globalAlpha=.5*al;ctx.strokeStyle=GOLD;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(U.final.x,U.final.y,U.radius*(1.25-.25*k),U.radius*(1.25-.25*k)*.42,0,0,Math.PI*2);ctx.stroke();
    for(const pnt of P){ctx.globalAlpha=.35*al*k;ctx.beginPath();ctx.moveTo(pnt.x,pnt.y);ctx.lineTo(U.final.x,U.final.y);ctx.stroke()}
    star(U.final.x,U.final.y,8+k*8,GOLD,.9*al)}
   ctx.restore();

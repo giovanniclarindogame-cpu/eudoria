@@ -4,6 +4,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
 async function boot(b,vp){
  const ctx=await b.newContext({viewport:vp,reducedMotion:'reduce'});const p=await ctx.newPage();const errs=[];
  p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push('c:'+m.text().slice(0,150))});
+ await p.route('**/favicon.ico',route=>route.fulfill({status:204}));
  await p.goto('http://localhost:8000/index.html?allheroes=1');await p.waitForTimeout(800);
  await p.getByText('ENTRAR',{exact:true}).click();await p.fill('input','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1400);
  return{ctx,p,errs};
@@ -87,14 +88,16 @@ const run=(p,fn,arg)=>p.evaluate(fn,arg);
   await ctx.close();
  }
 
- /* ---------- derrota + Zorvath (motor próprio) + dupla ---------- */
+ /* ---------- derrota na Marcha Cristalina e dupla ---------- */
  {
   const {ctx,p,errs}=await boot(b,{width:844,height:390});
   await p.evaluate(()=>{ArcadeAPI.setSave({team:'solo',sel:'zorvath',cleared:{}});ArcadeAPI.startStage()});await p.waitForTimeout(600);
-  const z=await p.evaluate(()=>{window.requestAnimationFrame=()=>0;state='fight';count=0;const S=ArcadeAPI.S;S.nextTrig=4;S.phase='walk';p.x=ArcadeAPI.BOSS_TRIG+10;p.inv=99;for(let i=0;i<300;i++)step(1/60);
-   const R=modeRun.hunt;const hp0=S.bossA.max;S.bossA.hp=hp0*.2;p.inv=99;for(let i=0;i<120;i++)step(1/60);
-   return{hunt:!!R,noForms:R&&R.noForms,form:R&&R.form,max:hp0}});
-  ok(z.hunt&&z.noForms&&z.form===1,'Zorvath: só a forma 1 (não se transforma mesmo com pouca vida)');
+  const z=await p.evaluate(()=>{
+   window.requestAnimationFrame=()=>0;state='fight';count=0;
+   const S=ArcadeAPI.S;S.nextTrig=2;S.phase='walk';p.x=1900;step(1/60);
+   return {sala:S.sala,fase:S.phase,semChefe:!S.bossA};
+  });
+  ok(z.sala==='galeria'&&z.fase==='puzzle'&&z.semChefe,'a galeria termina nos prismas e o chefe fica em outra sala');
   const lose=await p.evaluate(()=>{p.inv=0;p.hp=0;for(let i=0;i<30&&state==='fight';i++)step(1/60);return{title:document.getElementById('resultTitle').textContent,cleared:ArcadeAPI.save.cleared}});
   ok(lose.title==='A horda venceu.'&&!lose.cleared.zorvath,'derrota: "A horda venceu." e a fase não é marcada como concluída');
   await ctx.close();
@@ -106,10 +109,12 @@ const run=(p,fn,arg)=>p.evaluate(fn,arg);
    p.x=ArcadeAPI.TRIG[0]+10;for(let i=0;i<200;i++)step(1/60);
    return{actors:actors.filter(a=>a.team===0).length,mul:S.mul,hp:S.mobs.map(a=>a.max).join(','),bhp:document.getElementById('bhp').textContent,team:!document.getElementById('teamHud').hidden}});
   ok(d.actors===2&&d.team,'dupla: jogador + aliado bot, com painel de equipe');
-  ok(d.mul===1.6&&d.hp.split(',').every(x=>+x===240),'dupla (fase do Zorvath): monstros com 1,6× de vida (regra oculta, ajustada pela simulação)');
+  ok(d.mul===1.6&&d.hp.split(',').every(x=>+x===384),'dupla (fase do Zorvath): monstros com 1,6× de vida (regra oculta, ajustada pela simulação)');
   ok(/%$/.test(d.bhp),'o HUD mostra a vida do inimigo em % (não revela o dobro)');
-  const bd=await p.evaluate(()=>{const S=ArcadeAPI.S;for(const q of S.pecas.pecas)if(q.tipo==='prismas'){q.estado='ok';q.aberta=true}S.nextTrig=4;S.phase='walk';for(const m of [...S.mobs])m.hp=0;S.camX=3200;p.x=3320;p.inv=99;for(let i=0;i<300;i++){p.x=3320;S.camX=3200;step(1/60)}const c=S.mobs.find(a=>a.mob&&a.mob.chefe);return{max:c&&c.max}});
-  ok(bd.max===Math.round(300*1.6)*2.5,`dupla: o Capitão Cristalino (fim da fase do Zorvath) tem 2,5× a vida de um elite com 1,6× (${bd.max})`);
+  const bd=await p.evaluate(()=>{const S=ArcadeAPI.S;S.transicao={destino:'trono',t:.43};
+   for(let i=0;i<60;i++)step(1/60);p.x=780;p.inv=99;step(1/60);
+   return S.mobs.find(a=>a.mob?.chefe)?.max});
+  ok(bd===1620,`dupla: o Capitão Cristalino tem 2,5× a vida de um elite (${bd})`);
   ok(errs.length===0,'dupla: sem erros de JavaScript '+errs.join('|'));
   await ctx.close();
  }
@@ -162,7 +167,7 @@ const run=(p,fn,arg)=>p.evaluate(fn,arg);
   ok(out.malrath.bombs>=1&&out.malrath.bombHit,'Imediato Bombardeiro (Malrath): bomba com aviso que explode e machuca');
   ok(out.hadrion.homing,'Espectro Chorão (Hadrion): dispara almas que perseguem');
   ok(out.genesis.afterA&&out.genesis.afterB,'Armadura Alquímica (Gênesis): o escudo absorve os primeiros golpes e depois quebra');
-  ok(Object.values(out).every(r=>r.hp===300),'especial tem 300 de vida na solo (o dobro de um soldado)');
+  ok(Object.entries(out).every(([id,r])=>r.hp===(id==='zorvath'?405:300)),'o especial tem a vida prevista para cada fase solo');
   ok(errs.length===0,'especiais sem erros de JavaScript '+errs.join('|'));
   await ctx.close();
  }

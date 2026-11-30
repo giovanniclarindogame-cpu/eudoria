@@ -42,7 +42,7 @@ document.addEventListener('click',e=>{
 /* ---------- utilitários de luta ---------- */
 function resetFighter(a,{keepHp=true}={}){
  a.cd=a.cd.map(()=>0);a.mp=120;a.st=100;a.buff={};a.dots=[];a.guard=false;a.root=0;a.cast=0;a.slow=0;a.inv=1.8;a.rwCast=null;a.knockedDown=false;a.hitReact=0;a.koAge=undefined;a.dash=0;a.dodgeTime=0;a.actionRecovery=0;a.skillLock=0;a.punchTime=0;a.guardBreak=0;a.flash=0;a.moving=false;a.identity=undefined;a.modeDead=false;
- for(const k of Object.keys(a))if(/^v3/.test(k)||k==='bot')delete a[k];
+ for(const k of Object.keys(a))if((/^v3/.test(k)&&k!=='v3stats'&&k!=='v3lv')||k==='bot')delete a[k];
  if(!keepHp)a.hp=a.max;
  try{window.V3Balance?.aplicar(a)}catch{}   // equilíbrio de largada (js/equilibrio_v3.js)
 }
@@ -58,10 +58,10 @@ function faceOff(){
 }
 function swapHero(a,id,hp){
  const c=CHAMPIONS[id];
- resetFighter(a,{keepHp:true});
+ delete a.v3stats;delete a.v3lv;delete a.pv;delete a.pvRenasceUsado;delete a.pvFinal;delete a.pvHero;
  a.skin=id;a.champion=id;a.kit=[...c.kit];a.max=1000;a.hp=hp??1000;
+ resetFighter(a,{keepHp:true});
  try{reworkPreload(id)}catch{}
- try{window.V3Balance?.aplicar(a)}catch{}
 }
 function clearField(){
  try{clearArenaEffects()}catch{}

@@ -46,3 +46,17 @@
 .c51-cacada .c51-msg{color:#f4e5ff;text-align:left}
 .c51-cacada .c51-dica{color:#e8c787;text-align:left;max-width:100%}
 @media (max-height:500px){.c51-cac{padding:14px max(22px,4vw) 12px}.c51-cac header b{font-size:36px}.c51-low{gap:4px}}
+
+.c51-cruzada .c51-bg {
+ background-image: url('../assets/cruzada_zorvath_v88/galeria.webp?v=1');
+ filter: blur(5px);
+}
+.c51-cruzada .c51-bg::after {
+ background: linear-gradient(#281943ba,#10091dec);
+}
+.c51-cruzada .c51-side.right figcaption {
+ background: linear-gradient(#ffe066,#f5b800);
+ color: #5a2d00;
+ border-color: #fff3c2;
+ box-shadow: 0 3px 0 #8a5a00;
+}

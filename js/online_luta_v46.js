@@ -173,9 +173,13 @@ let lastIn='';
 function sendInput(force){
  let m={x:0,y:0,len:0};try{m=movement()}catch{}
  const o={t:'in',x:r3(m.x),y:r3(m.y),l:r3(m.len),a:Math.round((p?.a||0)*100)/100,g:(p?.guard||defendHeld)?1:0};
- const k=o.x+','+o.y+','+o.a+','+o.g;
+ const k=o.x+','+o.y+','+o.l+','+o.a+','+o.g;
  if(k===lastIn&&!force)return;
- lastIn=k;M.inT=.1;(O.sendFast||O.send)(o);
+ // O servidor mantém o último comando recebido pelo WebSocket (ordenado e confiável).
+ // O canal de sala pode perder pacotes e precisa dos reenvios curtos.
+ if((O.sendFast||O.send)(o)!==false){
+  lastIn=k;M.inT=S.ws?.readyState===1 ? 0.5 : 0.1;
+ }
 }
 function trackVel(a,dt){
  if(!a||!(dt>0))return;const v=a.v47||(a.v47={x:a.x,y:a.y,vx:0,vy:0});
@@ -185,40 +189,54 @@ function trackVel(a,dt){
 const pack=a=>({vx:Math.round(a.v47?.vx||0),vy:Math.round(a.v47?.vy||0),x:r1(a.x),y:r1(a.y),a:r3(a.a||0),hp:Math.round(a.hp),mx:a.max,mp:Math.round(a.mp),st:Math.round(a.st),g:a.guard?1:0,mv:a.moving?1:0,cd:a.kit.map(id=>Math.round((a.cd[id]||0)*100)/100)});
 function sendSnap(){if(!M.host||!M.guest)return;(O.sendFast||O.send)({t:'snap',st:state,c:r3(count),tm:r1(time),h:pack(M.host),g:pack(M.guest)})}
 function applySnap(m){
- if(window.Carregamento&&Carregamento.esperando)Carregamento.liberar();   // 1º estado do anfitrião/servidor: a luta de lá começou
+ if(window.Carregamento&&state==='loading'&&(m.st==='count'||m.st==='fight'))Carregamento.liberar();   // 1º estado do anfitrião/servidor: a luta de lá começou
  // enquanto o nocaute da rodada passa na tela, o placar é decidido pela vida que veio no "end": o estado da rodada seguinte
  // (vida cheia nos dois) pode chegar antes do fim da sequência e faria o jogo achar que foi empate
  if(M.freeze){if(state==='count'||state==='end'||performance.now()-M.freezeAt>9000)M.freeze=false;else return}
  if(m.st==='fight'&&state==='count'){state='fight';try{$q('#countdown').style.display='none'}catch{}}
  if(state==='count'&&Number.isFinite(m.c))count=m.c;
  if(Number.isFinite(m.tm))time=m.tm;
- applyAll(m);
+ const mudouSala=M.cruz&&m.cz&&window.CruzadaPecas?.netSala(m.cz);
+ applyAll(m,mudouSala);
  if(M.caca){if(m.bo)apply(b,m.bo,false);if(m.hu&&window.HuntAPI)HuntAPI.applyServer(m.hu)}
  if(M.cruz&&m.cz&&window.CruzadaPecas)CruzadaPecas.netAplica(m.cz);
  if(m.cw&&window.V3Crown)V3Crown.applyServer(m.cw);
 }
-function applyAll(m){
- if(M.multi){if(Array.isArray(m.a))m.a.forEach((d,i)=>{if(i===M.slot)apply(p,d,true);else{const E=M.bySlot[i];if(E)apply(E.a,d,false)}});return}
+function applyAll(m,teleporte=false){
+ if(M.multi){if(Array.isArray(m.a))m.a.forEach((d,i)=>{if(i===M.slot)apply(p,d,true,teleporte);else{const E=M.bySlot[i];if(E)apply(E.a,d,false,teleporte)}});return}
  apply(M.host,m.h,false);apply(M.guest,m.g,true);
 }
-function apply(a,d,local){
+function apply(a,d,local,teleporte){
  if(!a||!d)return;
  const E=local?null:M.rem.find(e=>e.a===a);
  if(M.ffa){   // quem caiu volta ao seu canto: tira o estado de "caído" do boneco
   if(a.v46dead&&d.hp>0){a.v46dead=false;try{V3Modes.resetFighter(a,{keepHp:true})}catch{}}
   if(d.hp<=0)a.v46dead=true;
  }
+ if(M.cruz&&a.czHp!=null&&d.hp<a.czHp&&state==='fight'){
+  const dano=a.czHp-d.hp;
+  a.flash=d.gd?.10:.22;
+  a.hitReact=d.gd?.10:Math.max(.22,d.hr||0);
+  a.hitReactA=d.ha||0;
+  float(a.x,a.y-48,dano,d.gd?'#b7e3d5':'#ffc2e6');
+  spark(a.x,a.y,d.gd?'#b7e3d5':'#d99cff',d.gd?5:12);
+  if(local){combatImpact(d.gd?.6:dano>=55?1.65:1.25);combatSound(d.gd?'block':dano>=55?'heavy':'hit',1)}
+ }
+ if(M.cruz)a.czHp=d.hp;
  if(local)a.hp=d.hp;
  else{const now=performance.now(),win=(S.rtt||100)+140,pr=E?(E.pred=E.pred.filter(e=>now-e.t<win)):[];const pend=pr.reduce((n,e)=>n+e.d,0);a.hp=d.hp<=0?0:Math.max(1,d.hp-pend)}
  a.max=d.mx||a.max;a.st=d.st;
+ window.PassivaV87?.equiparFinais(a,d.pf||0);
  if(local){a.mp=Math.min(a.mp,d.mp+1);d.cd?.forEach((v,i)=>{const id=a.kit[i];if(id!=null)a.cd[id]=Math.max(a.cd[id]||0,v)})}
  else{a.mp=d.mp;d.cd?.forEach((v,i)=>{const id=a.kit[i];if(id!=null)a.cd[id]=v})}
+ if(teleporte){a.x=d.x;a.y=d.y;if(E){E.target=null;E.mv=0}}
  if(local){
   const e=Math.hypot(d.x-a.x,d.y-a.y);let still=true;try{still=movement().len<.06}catch{}
   // parado: encaixa rápido na posição do servidor; andando: só corrige diferença grande, e deslizando (sem teleporte visível)
-  if(e>150){a.x=d.x;a.y=d.y}else if(still&&e>3){a.x+=(d.x-a.x)*.3;a.y+=(d.y-a.y)*.3}else if(!still&&e>55){const k=e>100?.25:.12;a.x+=(d.x-a.x)*k;a.y+=(d.y-a.y)*k}
+  if(M.cruz&&a.hitReact>0&&e>=5){a.x+=(d.x-a.x)*.55;a.y+=(d.y-a.y)*.55}
+  else if(e>150){a.x=d.x;a.y=d.y}else if(still&&e>3){a.x+=(d.x-a.x)*.3;a.y+=(d.y-a.y)*.3}else if(!still&&e>55){const k=e>100?.25:.12;a.x+=(d.x-a.x)*k;a.y+=(d.y-a.y)*k}
  }else{
-  const lead=Math.min(.18,(S.rtt||80)/2000+.02),vx=d.mv?d.vx||0:0,vy=d.mv?d.vy||0:0;
+  const lead=teleporte?0:Math.min(.18,(S.rtt||80)/2000+.02),vx=!teleporte&&d.mv?d.vx||0:0,vy=!teleporte&&d.mv?d.vy||0:0;
   const T={x:d.x+vx*lead,y:d.y+vy*lead,vx,vy,age:0};if(E)E.target=T;a.a=d.a;a.guard=!!d.g;a.moving=!!d.mv;
   if(Math.hypot(T.x-a.x,T.y-a.y)>160){a.x=T.x;a.y=T.y}
  }

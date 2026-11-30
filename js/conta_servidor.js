@@ -9,7 +9,7 @@
  */
 (function(){
 const KEYS=['eldoria-champions-v1','eldoria.retencao.v1','eldoria.cacada.v1','eldoria.arcade.v1','eldoria-lobby-v18','ecos-loadout'];
-const REG='eldoria.conta';
+const REG='eldoria.conta', CAMPEOES=KEYS[0];
 const base=()=>{const u=(new URLSearchParams(location.search).get('servidor')||window.ELDORIA_SERVIDOR||'').trim();return u.replace(/^ws/,'http').replace(/\/+$/,'')};
 const lerReg=()=>{try{return JSON.parse(localStorage.getItem(REG)||'null')}catch{return null}};
 const gravarReg=r=>{try{localStorage.setItem(REG,JSON.stringify(r))}catch{}};
@@ -18,6 +18,27 @@ const codigo=()=>lerReg()?.codigo||null;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pacote(){const ch={};for(const k of KEYS){try{const v=localStorage.getItem(k);if(v!=null)ch[k]=v}catch{}}return ch}
 const texto=ch=>JSON.stringify(KEYS.map(k=>ch[k]??null));
+function lerCampeoes(valor){try{return JSON.parse(valor)||{}}catch{return {}}}
+function lerEnviado(t){try{return JSON.parse(t)||[]}catch{return []}}
+function build(r){return ['f','m','x'].map(c=>r?.[c]||'').join('|')}
+function mesclarPassivas(remotas,locais,basePassivas){
+ const resultado={...remotas};
+ for(let h=0;h<10;h++){
+  const local=locais?.[h];
+  if(build(local)!==build(basePassivas?.[h]))resultado[h]=local||{f:'',m:'',x:''};
+ }
+ return resultado;
+}
+function aplicarPassivas(remotas,locais,enviado){
+ const reg=lerReg();
+ if(!reg?.codigo)return remotas;
+ const ch=lerEnviado(enviado??reg.enviado), base=lerCampeoes(ch[0]);
+ const resultado=mesclarPassivas(remotas,locais,base.passiva);
+ // O espelho só confirma a versão remota. As escolhas locais continuam pendentes.
+ ch[0]=JSON.stringify({...base,passiva:remotas});
+ gravarReg({...reg,enviado:JSON.stringify(ch)});
+ return resultado;
+}
 async function api(rota,corpo){
  const b=base();if(!b)throw new Error('sem servidor');
  const r=await fetch(b+rota,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)});
@@ -31,35 +52,49 @@ async function criar(){
  const ch=pacote(),r=await api('/conta/criar',{chaves:ch});
  if(!r.codigo)throw new Error(r.erro||'falhou');
  gravarReg({codigo:r.codigo,versao:r.versao,enviado:texto(ch),em:agora(),pv:r.prog?r.prog.v:undefined});
- try{if(r.prog&&window.ProgSrv)ProgSrv.aplicar(r.prog)}catch{}
+ try{if(r.prog&&window.ProgSrv)ProgSrv.aplicar(r.prog,texto(ch))}catch{}
  return r.codigo;
 }
-function aplicar(chaves,versao,cod){
- const pvAnt=lerReg()?.pv;
+function aplicar(chaves,versao,cod,pv,preservarPassivas=false){
+ const reg=lerReg();
+ const enviado=texto(chaves);
+ if(preservarPassivas&&reg?.codigo===cod&&chaves[CAMPEOES]){
+  const remoto=lerCampeoes(chaves[CAMPEOES]), local=lerCampeoes(pacote()[CAMPEOES]);
+  const base=lerCampeoes(lerEnviado(reg.enviado)[0]);
+  remoto.passiva=mesclarPassivas(remoto.passiva,local.passiva,base.passiva);
+  chaves={...chaves,[CAMPEOES]:JSON.stringify(remoto)};
+ }
  for(const k of KEYS){try{if(chaves[k]!=null)localStorage.setItem(k,chaves[k]);else localStorage.removeItem(k)}catch{}}
- gravarReg({codigo:cod,versao,enviado:texto(pacote()),em:agora(),pv:pvAnt});
+ gravarReg({codigo:cod,versao,enviado,em:agora(),pv});
  location.reload();
 }
 async function entrarComCodigo(c){
  const r=await api('/conta/entrar',{codigo:c});
  if(r.status===404)return false;
  if(!r.chaves)throw new Error(r.erro||'falhou');
- aplicar(r.chaves,r.versao,String(c).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-'));
+ aplicar(r.chaves,r.versao,String(c).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-'),r.prog?.v);
  return true;
 }
 async function sincronizar(forcar){
  const reg=lerReg();if(!reg?.codigo||!base())return 'sem';
  if(emVoo)return emVoo;
+ const ch=pacote(),t=texto(ch);
+ if(!forcar&&t===reg.enviado)return 'igual';
  emVoo=(async()=>{
   try{
-   const ch=pacote(),t=texto(ch);
-   if(!forcar&&t===reg.enviado)return 'igual';
    const r=await api('/conta/salvar',{codigo:reg.codigo,chaves:ch,base:reg.versao,pv:reg.pv});
+   const atual=lerReg();
+   if(atual?.codigo!==reg.codigo)return 'trocado';
    if(r.status===200){
-    gravarReg({...reg,versao:r.versao,enviado:t,em:agora(),pv:r.prog?r.prog.v:reg.pv});
-    try{if(r.prog&&window.ProgSrv){ProgSrv.aplicar(r.prog);const g=lerReg();if(g)gravarReg({...g,enviado:texto(pacote())})}}catch{}
+    const semEdicao=texto(pacote())===t;
+    const recente=!r.prog||!(atual.pv>r.prog.v);
+    gravarReg({...atual,versao:r.versao,enviado:t,em:agora(),pv:recente?(r.prog?.v??atual.pv):atual.pv});
+    if(recente&&r.prog&&window.ProgSrv){
+     ProgSrv.aplicar(r.prog,t);
+     if(semEdicao)gravarReg({...lerReg(),enviado:texto(pacote())});
+    }
     return 'salvo'}
-   if(r.status===409&&r.chaves){gravarReg({...reg,pv:r.prog?r.prog.v:reg.pv});aplicar(r.chaves,r.versao,reg.codigo);return 'trocado'}   // outro aparelho gravou depois: fica o mais novo
+   if(r.status===409&&r.chaves){aplicar(r.chaves,r.versao,reg.codigo,r.prog?.v,true);return 'trocado'}
    if(r.status===404)return 'sumiu';
    return 'erro';
   }catch{return 'offline'}
@@ -79,13 +114,11 @@ async function iniciar(){
  const reg=lerReg();if(!reg?.codigo||!base())return;
  try{
   const r=await api('/conta/entrar',{codigo:reg.codigo});
-  if(r.status===200&&r.chaves){
-   try{if(r.prog&&window.ProgSrv){ProgSrv.aplicar(r.prog);ContaSrvPv(r.prog.v)}}catch{}
-   if(r.versao>reg.versao){
-    // outro aparelho gravou depois: traz o progresso (só recarrega se for diferente do que está aqui)
-    if(texto(r.chaves)!==texto(pacote()))return aplicar(r.chaves,r.versao,reg.codigo);
-    gravarReg({...reg,versao:r.versao,enviado:texto(pacote()),em:agora()});
-   }else await sincronizar();
+  const atual=lerReg();
+  if(r.status===200&&r.chaves&&atual?.codigo===reg.codigo&&r.versao>=atual.versao){
+   if(r.versao>atual.versao)return aplicar(r.chaves,r.versao,reg.codigo,r.prog?.v,true);
+   if(r.prog&&window.ProgSrv&&!(atual.pv>r.prog.v)){ProgSrv.aplicar(r.prog,atual.enviado??null);ContaSrvPv(r.prog.v)}
+   await sincronizar();
   }
  }catch{}
 }
@@ -136,5 +169,5 @@ function desenhar(){
  el.hidden=false;
 }
 function versaoProg(v){const g=lerReg();if(g&&Number.isFinite(+v))gravarReg({...g,pv:+v})}
-window.ContaSrv={post:api,versaoProg,tem,codigo,criar,sincronizar,garantir,entrarComCodigo,abrir:desenhar,pacote,KEYS};
+window.ContaSrv={post:api,versaoProg,aplicarPassivas,tem,codigo,criar,sincronizar,garantir,entrarComCodigo,abrir:desenhar,pacote,KEYS};
 })();

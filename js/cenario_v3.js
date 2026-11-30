@@ -65,7 +65,7 @@ integratedDepth=function(){
   ctx.globalCompositeOperation='source-over';
   // pétalas: caem, balançam e giram; o vento varia devagar
   const wind=Math.sin(t*.22)*.5+.9;
-  for(const q of PETALS){
+  for(const q of modeRun?.stage?.def?.id==='zorvath'?[]:PETALS){
    const x=mod(q.x*W+(q.drift*wind)*t+Math.sin(t*q.f+q.ph)*q.sway,W+40)-20,y=mod(q.y*(H+60)+q.fall*t,H+60)-30;
    let px=x,py=y;
    for(const G of gusts){const age=t-G.t0;if(age<0||age>2.2)continue;const dx=x-G.x,dy=y-G.y,d=Math.hypot(dx,dy)||1,e=1-Math.pow(1-age/2.2,2.2),fall=Math.max(0,1-d/520);px+=dx/d*300*e*fall;py+=dy/d*190*e*fall-70*e*fall}

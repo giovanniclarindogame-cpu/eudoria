@@ -101,7 +101,7 @@ function cav37Constellation(U){
   cav37Effect(ctx,'stage',8+Math.floor(vfxTime*8)%8,P[i].x,P[i].y,16,16,0,.9*alpha);
  }
  if(U.final){
-  const k=Math.min(1,(clock-U.final.t)/.5),alpha=U.boom?Math.max(0,1-(clock-U.boom)/.5):1,r=95*(1.25-.25*k);
+  const k=Math.min(1,(clock-U.final.t)/.5),alpha=U.boom?Math.max(0,1-(clock-U.boom)/.5):1,r=U.radius*(1.25-.25*k);
   cav37Effect(ctx,'constellation',8+Math.floor(k*7),U.final.x,U.final.y,r*2,r*.84,0,.5*alpha);
   for(const point of P)cav37Link(point,U.final,.35*alpha*k);
   cav37Effect(ctx,'stage',16+Math.floor(k*7),U.final.x,U.final.y,(8+k*8)*2.5,(8+k*8)*2.5,0,.9*alpha);
@@ -120,7 +120,7 @@ function cav37PaintFlights(U){
    // Visual preview of the existing spiral; gameplay still chooses the point at impact time.
    const angle=i*2.399963,r=14+i%3*15;point={x:c.x+Math.cos(angle)*r,y:c.y+Math.sin(angle)*r*.7};
   }
-  if(point){const size=i>n?171:90;cav37Effect(ctx,i>n?'final':'meteor',Math.min(7,(1-remaining/.16)*8),point.x,point.y,size,size,0,1,160/256)}
+  if(point){const size=i>n?U.radius*1.8:90;cav37Effect(ctx,i>n?'final':'meteor',Math.min(7,(1-remaining/.16)*8),point.x,point.y,size,size,0,1,160/256)}
  }
 }
 function cav37Hud(a){

@@ -11,7 +11,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await p.evaluate(()=>{const b=document.querySelector('[data-tut-go]');if(b){let e=b;while(e.parentElement&&getComputedStyle(e).position!=='fixed')e=e.parentElement;e.style.display='none'}});
  await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'solo'});ArcadeAPI.startStage()});await p.waitForTimeout(800);
  const montado=await p.evaluate(()=>{window.requestAnimationFrame=()=>0;performance.now=()=>window.__sim=(window.__sim||0)+16;state='fight';count=0;return CruzadaPecas.P&&CruzadaPecas.P.pecas.map(q=>q.tipo)});
- ok(JSON.stringify(montado)===JSON.stringify(['lasers','prismas','rachaduras','capitao']),'a fase do Zorvath monta raios, prismas, piso rachado e o Capitão');
+ ok(JSON.stringify(montado)===JSON.stringify(['lasers','prismas']),'a Galeria monta raios e prismas');
  /* ---------- raios ---------- */
  const L=await p.evaluate(()=>{
   const S=modeRun.stage,P=S.pecas,q=P.pecas[0],pil=q.pil[2];S.nextTrig=9;   // sem ondas nesta medição
@@ -46,9 +46,27 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(R.mostrou,'depois de mostrar a ordem, o puzzle espera a entrada');
  ok(R.aposErro.semDwell==='entrada'&&R.aposErro.estado==='erro'&&R.aposErro.dano>0,'passar correndo por um prisma não conta; ficar em cima do errado: pulso de dano e a ordem é mostrada de novo');
  ok(R.reentrou&&R.final.estado==='ok'&&R.final.aberta&&R.final.fase==='walk'&&R.final.trava===null,'na ordem certa: portão abre e a fase segue');
+ const travessia=await p.evaluate(()=>{
+  const S=modeRun.stage,porta=CruzadaPecas.portais(S)[0];
+  p.x=porta.x;p.y=ArcadeAPI.BAND_BOT-15;step(1/60);
+  const longe=!S.transicao&&S.sala==='galeria';
+  p.y=CruzadaPecas.ENTRADA_Y;step(1/60);
+  const entrou=!!S.transicao;
+  p.hp=500;const hp=p.hp;
+  for(let i=0;i<27;i++)step(1/60);
+  modeHUD();
+  const escuro=Number(document.querySelector('#czFade').style.opacity)>.9;
+  const salaNoEscuro=S.sala;
+  for(let i=0;i<30;i++)step(1/60);
+  modeHUD();
+  return {longe,entrou,escuro,salaNoEscuro,clareou:!S.transicao&&document.querySelector('#czFade').style.opacity==='0',hp:p.hp===hp};
+ });
+ ok(travessia.longe&&travessia.entrou,'o portão aberto só ativa ao pisar junto à passagem');
+ ok(travessia.escuro&&travessia.salaNoEscuro==='encruzilhada'&&travessia.clareou&&travessia.hp,
+    'a troca de sala acontece no escuro e preserva a vida do grupo');
  /* ---------- piso rachado ---------- */
  const C=await p.evaluate(()=>{
-  const S=modeRun.stage,q=S.pecas.pecas[2];p.hp=p.max;S.phase='walk';S.nextTrig=3;S.lockCx=null;S.camX=q.x0+200;p.x=q.x0+200;p.y=294;p.inv=0;
+  const S=modeRun.stage;S.transicao={destino:'arsenal',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas[0];p.hp=p.max;S.phase='walk';S.nextTrig=2;S.lockCx=null;S.camX=q.x0+200;p.x=q.x0+200;p.y=294;p.inv=0;
   for(let i=0;i<60*3&&!q.lajes.length;i++){p.x=q.x0+200;p.y=294;S.camX=q.x0+200;step(1/60)}
   const surgiu=q.lajes.length>0;let dano=0;const l=q.lajes[0];const hp0=p.hp;
   for(let i=0;i<60*2;i++){p.x=l.x;p.y=l.y;p.inv=0;S.camX=l.x;step(1/60);if(p.hp<hp0){dano=hp0-p.hp;break}}
@@ -57,11 +75,11 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(C.pc>CF.laje-.02&&C.pc<CF.laje*3.6,'quem fica em cima da laje leva ~'+(CF.laje*100)+'% (ou múltiplos se várias caírem juntas) quando ela explode: '+(C.pc*100).toFixed(1)+'%');
  /* ---------- mini-chefe: Capitão Cristalino + portão final ---------- */
  const K=await p.evaluate(()=>{
-  const S=modeRun.stage,q=S.pecas.pecas[3];p.hp=p.max;S.phase='walk';S.nextTrig=4;S.lockCx=null;S.camX=3200;p.x=3320;p.y=294;p.inv=0;
+  const S=modeRun.stage;S.transicao={destino:'trono',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas[0];p.hp=p.max;S.phase='walk';S.lockCx=null;S.camX=800;p.x=780;p.y=294;p.inv=0;
   step(1/60);const a=q.chefe;
   const ini={estado:q.estado,fase:S.phase,temChefe:!!a,hp:a&&a.max,rotulo:a&&a.label,naFase:S.mobs.includes(a)};
   // chuva de cristais: depois de alguns segundos surgem marcas no chão
-  let bombas=0;for(let i=0;i<60*6;i++){p.x=3320;p.y=294;p.inv=5;p.hp=p.max;S.camX=3200;step(1/60);bombas=Math.max(bombas,S.bombs.length)}
+  let bombas=0;for(let i=0;i<60*6;i++){p.x=780;p.y=294;p.inv=5;p.hp=p.max;S.camX=800;step(1/60);bombas=Math.max(bombas,S.bombs.length)}
   // derrota o capitão
   a.hp=0;step(1/60);step(1/60);
   const fim={estado:q.estado,aberta:q.aberta};

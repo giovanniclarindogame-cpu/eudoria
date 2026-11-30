@@ -2,6 +2,7 @@
 const { spawn } = require('child_process');const path=require('path');const fs=require('fs');const os=require('os');
 const WebSocket=require(path.join(__dirname,'..','servidor','node_modules','ws'));
 const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else console.log('ok  -',m)};
+const { atravessar }=require('./cruzada-rota.cjs');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const PORT=8799,B='http://localhost:'+PORT;
 const post=async(r,b)=>{const x=await fetch(B+r,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let j={};try{j=await x.json()}catch{}return{...j,status:x.status}};
@@ -9,7 +10,7 @@ const K='eldoria-champions-v1';
 const acc=()=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:[1,2],build:[1,2],coins:0,crystals:0,heroLv:{},conta:{lv:1,xp:0,total:0}});
 (async()=>{
  const DADOS=fs.mkdtempSync(path.join(os.tmpdir(),'cz-'));
- const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_COOP:'1500'},stdio:'ignore'});
+ const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_COOP:'15000'},stdio:'ignore'});
  for(let i=0;i<40;i++){try{await fetch(B+'/saude');break}catch{await sleep(250)}}
  const cli=(nome,hero,conta,pin)=>new Promise(res=>{const ws=new WebSocket('ws://localhost:'+PORT);const c={ws,msgs:[],match:null,snap:null};
   ws.on('open',()=>{ws.send(JSON.stringify({t:'hello',v:3,p:{name:nome,hero,lv:3,tier:1,league:'Prata'},conta}));ws.send(JSON.stringify({t:'fila',modo:'cruzada',pin}))});
@@ -27,13 +28,23 @@ const acc=()=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned
   ok(X.match&&Y.match&&X.match.modo==='cruzada','duas pessoas formam a dupla da Cruzada');
   await sleep(5500);
   ok(X.snap&&X.snap.cz&&Array.isArray(X.snap.a)&&X.snap.a.length===2,'o servidor manda o estado da fase (dois jogadores + dados da Cruzada)');
-  ok(X.snap.cz&&X.snap.cz.pc&&X.snap.cz.pc.q.length===4,'o estado traz as peças da fase (raios, prismas, piso, Capitão)');
-  const cam0=X.snap.cz.cam;
+  ok(X.snap.cz&&X.snap.cz.pc&&X.snap.cz.sala==='galeria'&&X.snap.cz.pc.q.length===2,'o estado traz a Galeria e suas peças (raios e prismas)');
   /* ---------- pula para a 1ª onda e depois para o Capitão ---------- */
   X.ws.send(JSON.stringify({t:'teste',cz:{cam:900,nt:0,x:780}}));await sleep(2500);
   ok(X.snap.cz.ph==='fight'&&X.snap.cz.mo.length>0,'ao chegar na 1ª onda, os monstros aparecem no estado ('+X.snap.cz.mo.length+')');
   const m0=X.snap.cz.mo[0];ok(m0.length>=14&&typeof m0[8]==='string','cada monstro traz posição, vida, tipo e pose');
-  X.ws.send(JSON.stringify({t:'teste',cz:{matar:true,prismas:true,phase:'walk',nt:4,cam:3200,x:3320}}));await sleep(3500);
+  await atravessar({
+   ordem:['arquivo','arsenal'],
+   enviar:m=>X.ws.send(JSON.stringify({t:'teste',...m})),
+   aguardar:async esperado=>{
+    for(let i=0;i<75;i++){
+     if([X,Y].every(c=>Object.entries(esperado).every(([k,v])=>c.snap?.cz?.[k]===v)))return;
+     await sleep(100);
+    }
+    throw new Error('Sala não sincronizada: '+JSON.stringify(esperado)+' / '+JSON.stringify(X.snap?.cz));
+   }
+  });
+  ok(X.snap.cz.selos===3&&X.snap.cz.visita===6,'só os dois selos liberam a antecâmara no servidor');
   ok(X.snap.cz.mo.some(m=>m[11]===1),'o Capitão Cristalino surge no estado ('+JSON.stringify(X.snap.cz.mo.map(m=>m[5]+(m[11]?'*':''))));
   X.ws.send(JSON.stringify({t:'teste',cz:{matar:true}}));await sleep(500);   // derruba o Capitão
   for(let i=0;i<60&&!X.msgs.some(m=>m.t==='over');i++)await sleep(250);

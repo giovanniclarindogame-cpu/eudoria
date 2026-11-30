@@ -38,11 +38,12 @@ function onTrail(T,t){for(let i=1;i<T.pts.length;i++)if(lineDistance(t.x,t.y,T.p
 /* ---------- dano: ignição ---------- */
 const prevHit=hit;
 hit=function(t,n,o,k,an,id){
+ if(n>0&&on(t)&&window.PassivaV87?.temFinal(t,'m')&&TRAILS.some(T=>T.o===t&&clock>=T.t0+.4&&clock<=T.until&&T.gen===Reforged.generation&&onTrail(T,t)))n*=.8;
  let burn=null,embers=0;
  if(on(o)&&id===KIT[2]&&n>0&&t&&t!==o&&!isDot()){burn=burnOf(t,o);embers=burn?Math.min(MAX_EMBERS,burn.stacks):0;if(embers)n+=IGNITE*embers}
  const r=prevHit.call(this,t,n,o,k,an,id);
  if(r&&embers){
-  const b=OriginalCombat.burns.find(e=>e.target===t&&e.owner===o);if(b){b.stacks=0;b.remaining=0}
+  const b=OriginalCombat.burns.find(e=>e.target===t&&e.owner===o);if(b){b.stacks=embers>=2&&window.PassivaV87?.temFinal(o,'f')?1:0;if(!b.stacks)b.remaining=0}
   t.v3ignite={t:clock,n:embers};
   try{float(t.x,t.y-80,'IGNIÇÃO ×'+embers,'#ffb347');combatImpact?.(1.2+embers*.12)}catch{}
  }

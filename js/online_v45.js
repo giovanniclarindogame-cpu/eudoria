@@ -128,7 +128,7 @@ function procurar(modo,op){
   const meu=[Number.isInteger(account?.profile?.skin)?account.profile.skin:0],todos=CHAMPIONS.map(c=>c.id);
   if(Cg.precisa(meu)){
    S.baixandoArte=true;
-   Cg.garantir(meu,{topo:'ENTRANDO NA ARENA',titulo:'BAIXANDO AS ARTES'}).catch(()=>{}).then(()=>{S.baixandoArte=false;procurarAgora(modo,op);Cg.segundoPlano(todos)});
+   Cg.garantir(meu,{topo:'ENTRANDO NA ARENA',titulo:'BAIXANDO AS ARTES'}).catch(()=>true).then(concluiu=>{S.baixandoArte=false;if(concluiu){procurarAgora(modo,op);Cg.segundoPlano(todos)}});
    return true;
   }
   setTimeout(()=>Cg.segundoPlano(todos),1500);
@@ -183,7 +183,7 @@ function onSrv(m){
    try{window.OnlineV46&&OnlineV46.sairParaSala&&OnlineV46.sairParaSala()}catch{}
    const ps=Array.isArray(m.ps)?m.ps:[],slot=m.slot|0,n=ps.length;
    S.fase='sala';S.procurando=false;S.ready=S.theirReady=false;S.err='';
-   S.sala={slot,modo:m.modo,ps:ps.map(x=>sanitize(x)),fim:Date.now()+(+m.ms||30000),picks:{},ready:{},n};
+   S.sala={slot,modo:m.modo,ps:ps.map(x=>sanitize(x)),fim:Date.now()+(+m.ms||30000),picks:{},ready:{},bots:m.bots||[],n};
    S.them=S.sala.ps[S.modo==='coroa'?(slot+1)%4:n>2?(slot<2?2:0):1-slot]||null;
    if(S.modo==='trio'){S.team=defaultTeam();S.me={...S.me,hero:S.team[0]}}
    S.me={...profile()};avisar();abrirSala();if(S.modo==='trio')send({t:'pick',team:S.team});else if(S.modo==='2v2'||S.modo==='cacada'||S.modo==='cruzada')send({t:'pick',hero:S.me.hero,photo:S.me.photo,item:itemDe(S.me.hero)});break}   // o parceiro já vê o seu campeão ao entrar na sala
@@ -389,7 +389,8 @@ function lobbyHtml(){
   const srv=S.mode==='server',sa=srv?S.sala:null,ffa=srv&&S.modo==='coroa'&&!!sa,cac=srv&&(S.modo==='cacada'||S.modo==='cruzada')&&!!sa,x2=!!sa&&sa.n>2&&!ffa,trio=srv&&S.modo==='trio'&&!!S.team;
  const me=S.me,th=S.them,mine=owned(),mc=CHAMPIONS[trio?S.team[0]:me.hero]||CHAMPIONS[0];
  const tc=(!srv&&th)?CHAMPIONS[th.hero]:null;   // pelo servidor, o campeão do rival só aparece quando a luta começa
- const mateSlot=sa?sa.slot^1:0,matePick=(x2||cac)?sa.picks[mateSlot]:null;
+ const mateSlot=sa?sa.slot^1:0,mateBot=!!sa?.bots[mateSlot];
+ const matePick=(x2||cac)?(sa.picks[mateSlot]??(S.modo==='cruzada'?sa.ps[mateSlot]?.hero:null)):null;
  const tiles=CHAMPIONS.map(c=>{const own=mine.includes(c.id),ord=trio?S.team.indexOf(c.id):-1,on=trio?ord>=0:me.hero===c.id,foe=tc&&tc.id===c.id;return `<button class="v46-tile ${on?'on':''} ${own?'':'locked'} ${foe?'foe':''}" data-v45-hero="${c.id}" ${own&&!S.ready?'':'disabled'} aria-pressed="${on}" title="${esc(c.name)}${own?'':' · bloqueado'}" style="--hero:${c.color}"><img data-face="${c.id}" src="${esc(faceSrc(c.id))}" alt="">${ord>=0?`<b class="v46-ord">${ord+1}</b>`:''}${foe?'<i class="v46-foe-mark" aria-hidden="true">RIVAL</i>':''}</button>`}).join('');
  const spr=(id,cls='')=>`<canvas class="v46-sprite ${cls}" data-skin="${id}" width="200" height="200" aria-hidden="true"></canvas>`;
  // lado de cada jogador na sala de escolha (2×2): eu e meu parceiro à esquerda, os dois rivais à direita
@@ -420,7 +421,7 @@ function lobbyHtml(){
     <div class="v46-fighter red"><i class="v46-plat"></i>${tc?spr(tc.id,'flip'):'<span class="v46-q">?</span>'}</div>`;
  const bottomHtml=`<div class="v46-bottom"><span class="v45-ping">${svg('wifi')}<b id="v45Ping">${S.rtt==null?'…':S.rtt+' ms'}</b></span><div class="v46-grid" role="listbox" aria-label="Seu campeão">${tiles}</div>
    <button class="v46-go ${S.ready?'cancel':''}" data-v45="ready" ${(trio?S.team.length===3:(srv||th))?'':'disabled'}>${S.ready?'CANCELAR':trio&&S.team.length<3?S.team.length+'/3':'PRONTO'}</button></div>`;
- if(cac&&window.SalaCacada)return SalaCacada.html({cruz:S.modo==='cruzada',mc,me,mate:sa.ps[mateSlot],matePick,ready:S.ready,mateReady:!!sa.ready[mateSlot],secs,bottom:bottomHtml,esc,artSrc,faceSrc});
+ if(cac&&window.SalaCacada)return SalaCacada.html({cruz:S.modo==='cruzada',mc,me,mate:sa.ps[mateSlot],matePick,ready:S.ready,mateReady:mateBot||!!sa.ready[mateSlot],secs,bottom:bottomHtml,esc,artSrc,faceSrc});
  return `<div class="v46-sel" style="--me:${mc.color};--th:${tc?.color||'#e2264d'}">
   <div class="v46-stage">
    <div class="v46-art left"><img src="${esc(artSrc(mc.id))}" alt=""></div>
@@ -456,7 +457,7 @@ function playerCard(p,me,ready){
   <div class="v45-state">${ready?`${svg('check')} PRONTO`:'Escolhendo…'}</div></div>`;
 }
 function view(){
- const top=(title,back='home')=>`<header class="v43-top v45-top"><button class="v40-round v43-back" data-v45-back="${back}" aria-label="Voltar">${svg('back')}</button><b>${title}</b><span class="v45-tag">${S.mode==='server'&&S.modo==='2v2'?'2×2':S.mode==='server'&&S.modo==='trio'?'3×3':S.mode==='server'&&S.modo==='coroa'?'4P':S.modo==='cacada'?'DUPLA':'1×1'}</span></header>`;
+ const top=(title,back='home')=>`<header class="v43-top v45-top"><button class="v40-round v43-back" data-v45-back="${back}" aria-label="Voltar">${svg('back')}</button><b>${title}</b><span class="v45-tag">${S.mode==='server'&&S.modo==='2v2'?'2×2':S.mode==='server'&&S.modo==='trio'?'3×3':S.mode==='server'&&S.modo==='coroa'?'4P':(S.modo==='cacada'||S.modo==='cruzada')?'DUPLA':'1×1'}</span></header>`;
  const err=S.err?`<p class="v45-err" role="alert">${esc(S.err)}</p>`:'';
  const busy=S.busy?`<p class="v45-busy"><span class="v45-spin"></span>${esc(S.busy)}</p>`:'';
  switch(S.view){
