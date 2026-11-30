@@ -58,7 +58,7 @@ function faceOff(){
 }
 function swapHero(a,id,hp){
  const c=CHAMPIONS[id];
- delete a.v3stats;delete a.v3lv;delete a.pv;delete a.pvRenasceUsado;
+ delete a.v3stats;delete a.v3lv;delete a.pv;delete a.pvRenasceUsado;delete a.pvFinal;delete a.pvHero;
  a.skin=id;a.champion=id;a.kit=[...c.kit];a.max=1000;a.hp=hp??1000;
  resetFighter(a,{keepHp:true});
  try{reworkPreload(id)}catch{}

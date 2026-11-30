@@ -3,9 +3,10 @@ const { chromium } = require('playwright');
 const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else console.log('ok  -',m)};
 async function abre(b,q){
  const p=await (await b.newContext({viewport:{width:915,height:412},hasTouch:true,isMobile:true,deviceScaleFactor:1})).newPage();
- p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>{if(m.type()==='error')p.errs.push('console: '+m.text())});
+ p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!m.location().url.endsWith('/favicon.ico'))p.errs.push('console: '+m.text())});
  await p.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'))});
- await p.goto('http://localhost:8000/index.html?allheroes=1&semsala=1'+q);await p.waitForTimeout(900);
+ const base=process.env.ELDORIA_TEST_BASE||'http://localhost:8000';
+ await p.goto(base+'/index.html?allheroes=1&semsala=1'+q);await p.waitForTimeout(900);
  await p.getByText('ENTRAR',{exact:true}).click();await p.fill('#profileName','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1800);
  await p.evaluate(()=>{const b=document.querySelector('[data-tut-go]');if(b){let e=b;while(e.parentElement&&getComputedStyle(e).position!=='fixed')e=e.parentElement;e.style.display='none'}});
  return p;
@@ -64,7 +65,7 @@ async function abre(b,q){
  ok(troca.round,'rodadas preservam os atributos e as passivas do mesmo campeão');
  ok(troca.semHeranca&&troca.novas,'trocar de campeão no Trio inicializa o recurso e aplica apenas a progressão do campeão que entrou');
  /* ---------- Ranqueada não leva nada ---------- */
- const L=await p.evaluate(()=>{battleActivity='league';matchMode='1v1';start();const r={nulo:!p.v3stats&&!p.pv,max:p.max};battleActivity='casual';return r});
+ const L=await p.evaluate(()=>{battleActivity='league';matchMode='1v1';account.passiva[3]={m:'aaaak'};start();const r={nulo:!p.v3stats&&!p.pv&&!PassivaV87.temFinal(p,'m'),max:p.max};battleActivity='casual';return r});
  ok(L.nulo&&L.max<=1000,'na Ranqueada (liga) nem nível nem passivas valem');
  /* ---------- efeitos ---------- */
  const F=await p.evaluate(()=>{
@@ -81,13 +82,14 @@ async function abre(b,q){
   const h0=p.hp;dano(b,p,200);out.ls=p.hp-h0;
   // regen + recarga pelo step
   prep({f:'',m:'aac',x:'abaa'});p.hp=p.max*.5;p.cd[p.kit[0]]=5;const hp1=p.hp;for(let i=0;i<60;i++)step(1/60);out.reg=p.hp-hp1;out.cd=5-p.cd[p.kit[0]];
-  // renasce (final Muralha do Guardião Solar, caminho m tem os 3 degraus + final)
-  prep({f:'',m:'aaaak',x:''});const T=P.total(3);out.temRenasce=T.renasce;p.hp=50;hit(p,5000,b,0,0);out.vivo=p.hp>0;out.hpR=p.hp;out.dbg=[T.renasce,p.pv&&p.pv.renasce];out.max=p.max;p.inv=0;hit(p,5000,b,0,0);out.morreu2=p.hp<=0;
+  prep({f:'',m:'aaaak',x:''});
+  out.finalM=P.temFinal(p,'m');
+  p.hp=50;hit(p,5000,b,0,0);out.morreu=p.hp===0;
   return out});
  ok(F.ex>F.base*1.05,'Caçador de Feridos: mais dano em rival com pouca vida ('+F.base.toFixed(1)+' → '+F.ex.toFixed(1)+')');
  ok(F.ls>3,'Sede devolve vida pelo dano causado ('+F.ls.toFixed(1)+')');
  ok(F.reg>1.2&&F.cd>1.04,'regeneração e recarga rápida funcionam no passo ('+F.reg.toFixed(1)+' vida, recarga '+F.cd.toFixed(2)+' s por 1 s)');
- ok(F.temRenasce>0&&F.vivo&&F.hpR>=F.max*.19&&F.morreu2,'final Renasce: sobrevive ao golpe fatal UMA vez e morre no segundo');
+ ok(F.finalM&&F.morreu,'o Manto do Amanhecer está equipado e protege apenas sobre o rastro');
  /* ---------- bots: nível, passivas distribuídas e item ---------- */
  const BT=await p.evaluate(()=>{
   const P=PassivaV87;let invalidas=0,sobra=0,tot=0;
@@ -119,7 +121,7 @@ async function abre(b,q){
  await q.evaluate(()=>openChampionDetails(3));await q.waitForTimeout(600);
  ok(await q.evaluate(()=>!!document.querySelector('.pv87-slot')),'liberada: o botão aparece na tela do campeão');
  await q.click('.pv87-slot');await q.waitForTimeout(300);
- ok(await q.evaluate(()=>document.querySelectorAll('.pv87-no').length===30&&document.querySelector('.pv87-pts em').textContent==='6'),'a tela mostra 3 caminhos × (3 degraus de 3 + final) e 6 pontos');
+ ok(await q.evaluate(()=>document.querySelectorAll('.pv87-no').length===30&&document.querySelector('.pv87-pts em').textContent==='6'),'a tela mostra 3 caminhos × (9 opções + final) e 6 pontos');
  const aprende=async(c,i,l)=>{await q.click(`[data-pv-c="${c}"][data-pv-i="${i}"][data-pv-l="${l}"]`);await q.click('[data-pv="aprender"]')};
  for(const [i,l] of [[0,'a'],[1,'b'],[2,'c'],[3,'a']])await aprende('m',i,l);
  await q.waitForTimeout(100);

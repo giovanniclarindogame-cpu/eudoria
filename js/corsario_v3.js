@@ -34,7 +34,7 @@ function reel(a){
  rwDash(a,ang,d,Math.max(.12,d/1100),()=>{
   if(t.hp>0&&dist(a,t)<95&&rwVisible(a,t)&&hit(t,REEL_DMG,a,14,ang,KIT[0])){try{rwGain(a,6);float(t.x,t.y-80,'FISGADO!','#6fd8ff');combatImpact?.(1.2)}catch{}}
  },{slot:0});
- a.inv=Math.max(a.inv||0,.12);
+ a.inv=Math.max(a.inv||0,window.PassivaV87?.temFinal(a,'m') ? .35 : .12);
  return true;
 }
 const prevCast=cast;
@@ -52,7 +52,7 @@ document.getElementById('equipped')?.addEventListener('pointerdown',e=>{
 /* ---------- ressaca ---------- */
 const prevRelease=rwRelease;
 rwRelease=function(a,q){
- if(!(on(a)&&q.slot===2&&(q.snapshot||0)>=UNDERTOW_MIN))return prevRelease.apply(this,arguments);
+ if(!(on(a)&&q.slot===2&&(q.snapshot||0)>=(window.PassivaV87?.temFinal(a,'f')?30:UNDERTOW_MIN)))return prevRelease.apply(this,arguments);
  const U={list:[]};a.v3undertow=U;
  let r;try{r=prevRelease.apply(this,arguments)}finally{a.v3undertow=null}
  if(U.list.length)rwLater(a,.35,()=>{
@@ -76,7 +76,7 @@ hit=function(t,n,o,k,an,id){
  if(r&&on(o)&&t&&t!==o&&!t.v10Clone){
   if(id===KIT[0]&&!o.v3reelLock)o.v3reel={t,until:clock+REEL_WIN};
   if(id===KIT[2]&&o.v3undertow&&!o.v3undertow.list.includes(t))o.v3undertow.list.push(t);
-  if(anchor)try{rwGain(o,ANCHOR_GAIN)}catch{}
+  if(anchor)try{rwGain(o,ANCHOR_GAIN+(window.PassivaV87?.temFinal(o,'x')?18:0))}catch{}
  }
  return r;
 };

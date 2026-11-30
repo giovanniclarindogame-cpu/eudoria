@@ -14,6 +14,7 @@ if(!window.COMBAT_V3||!window.V3API||/[?&]ninja=0/.test(location.search))return;
 const {isHero}=V3API,H=1,KIT=CHAMPIONS[H].kit;
 const READ_WIN=.45,BACK_WIN=1.2,BACK_MUL=1.25,BACK_STUN=.35,SYNC_WIN=1.2;
 const on=a=>!!a&&isHero(a)&&a.skin===H&&!a.copySource;
+const janelaLeitura=a=>window.PassivaV87?.temFinal(a,'m') ? .65 : READ_WIN;
 const isDot=()=>typeof originalDot!=='undefined'&&originalDot;
 
 {const f=(window.V3_DMG_MUL&&V3_DMG_MUL[H])||1;
@@ -28,7 +29,7 @@ cast=function(a,id,manual){
  const mine=on(a),hadCopy=mine&&!!reworkState(a).copy;
  const ok=prevCast.apply(this,arguments);
  if(ok&&mine){
-  if(id===KIT[4]&&!hadCopy)a.v3readUntil=clock+READ_WIN;
+  if(id===KIT[4]&&!hadCopy)a.v3readUntil=clock+janelaLeitura(a);
   if(id!==KIT[4]){a.v3atkAt=clock;a.v3atkSlot=a.kit.indexOf(id);a.v3atkAng=a.a;a.v3atkSeq=(a.v3atkSeq||0)+1}
  }
  return ok;
@@ -54,7 +55,8 @@ hit=function(t,n,o,k,an,id){
  if(on(t)&&o&&o!==t&&n>0&&!isDot()&&clock<=(t.v3readUntil??-9)&&t.hp>0&&t.inv<=0&&!sameTeam(t,o)&&!o.v10Clone){readDodge(t,o,id);return false}
  let back=false;
  if(on(o)&&clock<=(o.v3back??-9)&&n>0&&t&&t!==o&&!t.v10Clone&&!isDot()&&id!==KIT[1]&&o.kit.includes(id)){n*=BACK_MUL;back=true}
- const r=prevHit.call(this,t,n,o,k,an,id);
+ const hp=t?.hp,r=prevHit.call(this,t,n,o,k,an,id);
+ if(back&&r&&id===KIT[0]&&hp>t.hp&&t.hp>0&&window.PassivaV87?.temFinal(o,'f'))t.slow=Math.max(t.slow||0,1.2);
  if(back&&r){o.v3back=0;t.root=Math.max(t.root||0,BACK_STUN);try{rwCancelCharge(t)}catch{}try{float(t.x,t.y-78,'PELAS COSTAS!','#bfe8ff')}catch{}}
  return r;
 };
@@ -94,8 +96,8 @@ integratedDepth=function(){
   if(!rd&&!bk&&!fx)continue;
   list.push({kind:'v3-ninja',y:99990+a.y*.001,priority:9,paint(){
    ctx.save();
-   if(rd&&window.FX39?.ready('olho')){const k=(a.v3readUntil-clock)/READ_WIN;FX39.draw('olho',a.x,a.y-92,36,{alpha:.55+.45*k})}
-   if(rd){const k=(a.v3readUntil-clock)/READ_WIN;ctx.globalAlpha=.85;ctx.strokeStyle=MIST;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(a.x,a.y-22,36,40,0,0,Math.PI*2*k);ctx.stroke()}
+   if(rd&&window.FX39?.ready('olho')){const k=(a.v3readUntil-clock)/janelaLeitura(a);FX39.draw('olho',a.x,a.y-92,36,{alpha:.55+.45*k})}
+   if(rd){const k=(a.v3readUntil-clock)/janelaLeitura(a);ctx.globalAlpha=.85;ctx.strokeStyle=MIST;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(a.x,a.y-22,36,40,0,0,Math.PI*2*k);ctx.stroke()}
    if(bk&&window.FX39?.ready('adagas')){FX39.draw('adagas',a.x,a.y-92,30,{alpha:.65+.35*Math.sin(clock*14)})}
    else if(bk){ctx.globalAlpha=.6+.4*Math.sin(clock*14);ctx.fillStyle=MIST;ctx.font='800 9px system-ui';ctx.textAlign='center';ctx.fillText('PELAS COSTAS',a.x,a.y-86)}
    if(fx&&window.FX39?.ready('fumaca')){const k=(clock-fx.t)/.5;FX39.draw('fumaca',fx.x,fx.y-20,78,{t:k,alpha:.4})}

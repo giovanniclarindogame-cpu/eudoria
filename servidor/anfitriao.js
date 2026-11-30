@@ -26,7 +26,20 @@ window.BOT_SIM_P=true;                 // a IA difícil também pode controlar o
 togglePause=function(){};              // sem pausa no online
 
 const SRV_isBot=(o,i)=>!!(o.bots&&o.bots[i]);
+// Cada vaga guarda a progressão dos campeões escolhidos para esta partida.
+function aplicarProgressao(a,i){
+ const g=SRV.progressao?.[i]?.find(c=>c?.hero===a.skin);
+ if(g){window.PassivaV87?.aplicaEm(a,g.lv,g.pas,SRV.escalaProgressao);return}
+ if(SRV.botSlots&&SRV.botSlots[i]&&SRV.lvRef>1)window.PassivaV87?.aplicaBot(a,SRV.lvRef,SRV.escalaProgressao);   // bots: mesmo nível dos jogadores e uma build distribuída
+}
+const srvSwapHero=V3Modes.swapHero;
+V3Modes.swapHero=function(a){
+ const r=srvSwapHero.apply(this,arguments);
+ if(SRV.progressao)aplicarProgressao(a,SL.indexOf(a));
+ return r;
+};
 SRV.start=function(o){
+ SRV.progressao=null;SRV.botSlots=o.bots||[];
  const cac=o.modo==='cacada',cru=o.modo==='cruzada';
  const mode=o.modo==='2v2'?'2v2':'1v1',trio=o.modo==='trio'&&Array.isArray(o.teams),coroa=o.modo==='coroa'&&Array.isArray(o.h);
  const R=Math.random;Math.random=rng(o.seed);
@@ -50,7 +63,12 @@ SRV.start=function(o){
  }
  if(trio)V3Kof.setup(o.teams[0],o.teams[1]);   // slot 0 = time "meu" do servidor, slot 1 = time do rival
 // nível e passivas da conta de cada jogador (o servidor guarda; vale em todos os modos online)
- if(window.PassivaV87&&Array.isArray(o.pg))SL.forEach((a,i)=>{const g=o.pg[i];if(g&&!SRV_isBot(o,i)&&a.skin===g.hero){try{PassivaV87.aplicaEm(a,g.lv,g.pas,cac||cru?1:PassivaV87.NIVEL_PVP)}catch(e){}}else if(SRV_isBot(o,i)&&o.lvRef>1){try{PassivaV87.aplicaBot(a,o.lvRef,cac||cru?1:PassivaV87.NIVEL_PVP)}catch(e){}}});   // bots: mesmo nível dos jogadores, build distribuída
+ SRV.escalaProgressao=cac||cru?1:window.PassivaV87?.NIVEL_PVP;SRV.lvRef=o.lvRef||1;
+ SRV.progressao=SL.map((a,i)=>{
+  const g=o.pg?.[i];
+  return !g||SRV_isBot(o,i)?[]:Array.isArray(g)?g:[g];
+ });
+ SL.forEach(aplicarProgressao);
  if(window.ItensV85)SL.forEach((a,i)=>ItensV85.equip(a,(o.it&&o.it[i])||null));   // acessório de cada vaga (vem do perfil; o servidor confere o id)
  SRV.bot=SL.map((_,i)=>!!(o.bots&&o.bots[i]));SL.forEach((a,i)=>{a.cwBot=SRV.bot[i]&&!!coroa;a.srvBot=SRV.bot[i];if(SRV.bot[i])a.oldBot=false});   // srvBot: o jogo decide quando o bot usa o item
  SRV.on=true;SRV.over=false;SRV.roundDone=false;SRV.snapT=0;SRV.dmg=SL.map(()=>0);SRV.ac=SL.map(()=>0);   // anti-farm: dano causado e ações de cada vaga na partida
@@ -131,7 +149,7 @@ function trackVel(a,dt){
  let vx=(a.x-v.x)/dt,vy=(a.y-v.y)/dt;if(Math.hypot(vx,vy)>900)vx=vy=0;
  v.vx=v.vx*.5+vx*.5;v.vy=v.vy*.5+vy*.5;v.x=a.x;v.y=a.y;
 }
-const pack=a=>({vx:Math.round(a.v47?.vx||0),vy:Math.round(a.v47?.vy||0),x:r1(a.x),y:r1(a.y),a:r3(a.a||0),hp:Math.round(a.hp),mx:a.max,mp:Math.round(a.mp),st:Math.round(a.st),g:a.guard?1:0,mv:a.moving?1:0,cd:a.kit.map(id=>Math.round((a.cd[id]||0)*100)/100)});
+const pack=a=>({vx:Math.round(a.v47?.vx||0),vy:Math.round(a.v47?.vy||0),x:r1(a.x),y:r1(a.y),a:r3(a.a||0),hp:Math.round(a.hp),mx:a.max,pf:a.pvHero===a.skin?(a.pvFinal||undefined):undefined,mp:Math.round(a.mp),st:Math.round(a.st),g:a.guard?1:0,mv:a.moving?1:0,cd:a.kit.map(id=>Math.round((a.cd[id]||0)*100)/100)});
 
 /* ---------- Cruzada: estado da fase para os navegadores (monstros, tiros, bombas, comida, câmera e peças) ---------- */
 let czId=1,czBan=[];

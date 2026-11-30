@@ -235,11 +235,16 @@ function criarPartida(jog, modo, fixos) {
   };
   p.iniciar = () => {
     const lvRef = Math.max(1, ...slots.map(s => { const c = s && s.j && s.j.contaId && contas.porId(s.j.contaId); const st = c && progressao.statsDe(c, s.perfil && s.perfil.hero); return st ? st.lv : 1; }));   // nível de referência dos bots = o maior nível humano da partida
-    const pg = slots.map(s => { const c = s && s.j && s.j.contaId && contas.porId(s.j.contaId); return c ? progressao.statsDe(c, s.perfil && s.perfil.hero) : null; });   // nível e passivas de cada vaga
+    const teams = modo === 'trio' ? slots.map(timeDe) : null;
+    const pg = slots.map((s, i) => {
+      const c = s.j?.contaId && contas.porId(s.j.contaId);
+      if (!c) return null;
+      return teams ? teams[i].map(h => progressao.statsDe(c, h)) : progressao.statsDe(c, s.perfil.hero);
+    });
     slots.forEach((s, i) => { if (s.j) enviar(s.j.ws, JSON.stringify(p.matchObj(i))); });
     const bots = slots.map(s => !s.j), hs = slots.map(s => s.perfil.hero), nomes = slots.map(s => s.perfil.name), its = slots.map(s => s.perfil.item || null);
     if (modo === '2v2' || modo === 'coroa' || modo === 'cacada' || modo === 'cruzada') e.w.postMessage({ k: 'iniciar', modo, seed, h: hs, n: nomes, it: its, bots, pg, lvRef });
-    else if (modo === 'trio') { const teams = slots.map(s => timeDe(s)); e.w.postMessage({ k: 'iniciar', modo, seed, h0: teams[0][0], h1: teams[1][0], teams, n0: nomes[0], n1: nomes[1], it: its, bots, pg, lvRef }); }
+    else if (modo === 'trio') { e.w.postMessage({ k: 'iniciar', modo, seed, h0: teams[0][0], h1: teams[1][0], teams, n0: nomes[0], n1: nomes[1], it: its, bots, pg, lvRef }); }
     else e.w.postMessage({ k: 'iniciar', seed, h0: hs[0], h1: hs[1], n0: nomes[0], n1: nomes[1], it: its, bots, pg, lvRef });
     p.iniciada = true; p.timerLiberar = setTimeout(() => liberar(p), 30000); checarLiberar(p);
   };
