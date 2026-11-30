@@ -136,10 +136,10 @@ function procurar(modo,op){
  return procurarAgora(modo,op);
 }
 function procurarAgora(modo,op){
- if(modo==='1v1'||modo==='2v2'||modo==='trio'||modo==='coroa'||modo==='cacada')S.modo=modo;if(!['2v2','trio','coroa','cacada'].includes(S.modo))S.modo='1v1';
+ if(modo==='1v1'||modo==='2v2'||modo==='trio'||modo==='coroa'||modo==='cacada'||modo==='cruzada')S.modo=modo;if(!['2v2','trio','coroa','cacada','cruzada'].includes(S.modo))S.modo='1v1';
  cleanup();S.team=null;S.mode='server';S.role='guest';S.err='';S.busy='';S.qt=Date.now();S.online=0;S.fila=0;S.fase='fila';S.procurando=true;S.sala=null;S.me={...profile()};S.them=null;S.ready=S.theirReady=false;
  S.amigo=op&&op.cid?String(op.amigo||'amigo'):'';   // convite de amigo: espera o amigo chegar na sala em vez de procurar rivais
- return !!abrirSocket(()=>send({t:'fila',p:profile(),modo:S.modo,cid:op&&op.cid?op.cid:undefined}));
+ return !!abrirSocket(()=>send({t:'fila',p:profile(),modo:S.modo,cid:op&&op.cid?op.cid:undefined,pin:S.modo==='cruzada'&&window.CruzadaPin?CruzadaPin.pin():undefined}));
 }
 // volta para a partida que ficou aberta no servidor (um bot estava no seu lugar)
 function reconectar(){
@@ -173,12 +173,12 @@ function abrirSala(){
 function onSrv(m){
  switch(m.t){
   case'hello':
-   if((S.modo==='2v2'||S.modo==='trio'||S.modo==='coroa'||S.modo==='cacada')&&!(m.modos||[]).includes(S.modo)){falhaSrv('O servidor ainda está sendo atualizado para este modo. Tente de novo em alguns minutos.');break}
+   if((S.modo==='2v2'||S.modo==='trio'||S.modo==='coroa'||S.modo==='cacada'||S.modo==='cruzada')&&!(m.modos||[]).includes(S.modo)){falhaSrv('O servidor ainda está sendo atualizado para este modo. Tente de novo em alguns minutos.');break}
    S.online=m.online||0;{const f=S.aoHello;S.aoHello=null;if(f)f()}avisar();break;
   case'fila':S.online=m.online||S.online;S.fila=m.n;S.precisa=m.precisa||2;avisar();break;
   case'cheio':S.busy='Servidor cheio: você continua na fila…';break;
   case'ocioso':break;
-  case'erro':falhaSrv(m.m==='manutencao'?(m.texto||'O servidor está em manutenção.')+(m.volta?' Volta: '+m.volta+'.':'')+' Tente de novo em alguns minutos.':m.m==='versao'||m.m==='atualizar'?'Seu jogo está desatualizado. Atualize o jogo (ou a página) e tente de novo.':'O servidor recusou a conexão.');break;
+  case'erro':falhaSrv(m.m==='pin'?'A Cruzada ainda está em teste. Entre com a senha pelo cartão do modo.':m.m==='manutencao'?(m.texto||'O servidor está em manutenção.')+(m.volta?' Volta: '+m.volta+'.':'')+' Tente de novo em alguns minutos.':m.m==='versao'||m.m==='atualizar'?'Seu jogo está desatualizado. Atualize o jogo (ou a página) e tente de novo.':'O servidor recusou a conexão.');break;
   case'sala':{
    try{window.OnlineV46&&OnlineV46.sairParaSala&&OnlineV46.sairParaSala()}catch{}
    const ps=Array.isArray(m.ps)?m.ps:[],slot=m.slot|0,n=ps.length;
@@ -186,7 +186,7 @@ function onSrv(m){
    S.sala={slot,modo:m.modo,ps:ps.map(x=>sanitize(x)),fim:Date.now()+(+m.ms||30000),picks:{},ready:{},n};
    S.them=S.sala.ps[S.modo==='coroa'?(slot+1)%4:n>2?(slot<2?2:0):1-slot]||null;
    if(S.modo==='trio'){S.team=defaultTeam();S.me={...S.me,hero:S.team[0]}}
-   S.me={...profile()};avisar();abrirSala();if(S.modo==='trio')send({t:'pick',team:S.team});else if(S.modo==='2v2'||S.modo==='cacada')send({t:'pick',hero:S.me.hero,photo:S.me.photo,item:itemDe(S.me.hero)});break}   // o parceiro já vê o seu campeão ao entrar na sala
+   S.me={...profile()};avisar();abrirSala();if(S.modo==='trio')send({t:'pick',team:S.team});else if(S.modo==='2v2'||S.modo==='cacada'||S.modo==='cruzada')send({t:'pick',hero:S.me.hero,photo:S.me.photo,item:itemDe(S.me.hero)});break}   // o parceiro já vê o seu campeão ao entrar na sala
   case'nada':   // a partida que ficou aberta já terminou
    try{localStorage.removeItem(FLAG)}catch{}
    S.reconectando=false;falhaSrv('Essa partida já terminou.');break;
@@ -386,7 +386,7 @@ const VS_SVG=`<svg viewBox="0 0 140 140" aria-hidden="true"><defs>
  <circle cx="70" cy="70" r="56" fill="none" stroke="#ffe9a0" stroke-width="2.5" opacity=".7"/>
  <text x="70" y="92" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="62" font-weight="900" fill="url(#vsG)" stroke="#4a2800" stroke-width="7" paint-order="stroke" stroke-linejoin="round" letter-spacing="-2">VS</text></svg>`;
 function lobbyHtml(){
-  const srv=S.mode==='server',sa=srv?S.sala:null,ffa=srv&&S.modo==='coroa'&&!!sa,cac=srv&&S.modo==='cacada'&&!!sa,x2=!!sa&&sa.n>2&&!ffa,trio=srv&&S.modo==='trio'&&!!S.team;
+  const srv=S.mode==='server',sa=srv?S.sala:null,ffa=srv&&S.modo==='coroa'&&!!sa,cac=srv&&(S.modo==='cacada'||S.modo==='cruzada')&&!!sa,x2=!!sa&&sa.n>2&&!ffa,trio=srv&&S.modo==='trio'&&!!S.team;
  const me=S.me,th=S.them,mine=owned(),mc=CHAMPIONS[trio?S.team[0]:me.hero]||CHAMPIONS[0];
  const tc=(!srv&&th)?CHAMPIONS[th.hero]:null;   // pelo servidor, o campeão do rival só aparece quando a luta começa
  const mateSlot=sa?sa.slot^1:0,matePick=(x2||cac)?sa.picks[mateSlot]:null;
@@ -420,7 +420,7 @@ function lobbyHtml(){
     <div class="v46-fighter red"><i class="v46-plat"></i>${tc?spr(tc.id,'flip'):'<span class="v46-q">?</span>'}</div>`;
  const bottomHtml=`<div class="v46-bottom"><span class="v45-ping">${svg('wifi')}<b id="v45Ping">${S.rtt==null?'…':S.rtt+' ms'}</b></span><div class="v46-grid" role="listbox" aria-label="Seu campeão">${tiles}</div>
    <button class="v46-go ${S.ready?'cancel':''}" data-v45="ready" ${(trio?S.team.length===3:(srv||th))?'':'disabled'}>${S.ready?'CANCELAR':trio&&S.team.length<3?S.team.length+'/3':'PRONTO'}</button></div>`;
- if(cac&&window.SalaCacada)return SalaCacada.html({mc,me,mate:sa.ps[mateSlot],matePick,ready:S.ready,mateReady:!!sa.ready[mateSlot],secs,bottom:bottomHtml,esc,artSrc,faceSrc});
+ if(cac&&window.SalaCacada)return SalaCacada.html({cruz:S.modo==='cruzada',mc,me,mate:sa.ps[mateSlot],matePick,ready:S.ready,mateReady:!!sa.ready[mateSlot],secs,bottom:bottomHtml,esc,artSrc,faceSrc});
  return `<div class="v46-sel" style="--me:${mc.color};--th:${tc?.color||'#e2264d'}">
   <div class="v46-stage">
    <div class="v46-art left"><img src="${esc(artSrc(mc.id))}" alt=""></div>
@@ -493,7 +493,7 @@ function view(){
   ${S.answerCode?`<div class="v45-step"><span class="v45-num">2</span><b>Mostre este QR para o anfitrião</b><div class="v45-qr" id="v45Qr"></div><button class="v45-link" data-v45="copyAnswer">${svg('copy')}Sem câmera? Copiar código</button><p class="v45-wait"><span class="v45-dots"><i></i><i></i><i></i></span>Esperando o anfitrião ler…</p></div>`
   :`<div class="v45-step"><span class="v45-num">1</span><b>Leia o QR do anfitrião</b><div class="v45-scan" id="v45Scan"><button class="v45-btn blue" data-v45="scanOffer">${svg('cam')}Abrir câmera</button></div>
    <details class="v45-paste"><summary>Colar código</summary><textarea id="v45Paste" rows="3" placeholder="Cole aqui o código do anfitrião"></textarea><button class="v45-btn gold" data-v45="pasteOffer">Usar código</button></details></div>`}</div>`;
- case'lobby':return top(S.mode==='server'?(S.modo==='2v2'?'EQUIPES 2×2':S.modo==='trio'?'TRIO DE CAMPEÕES':S.modo==='coroa'?'DISPUTA DA COROA':S.modo==='cacada'?'CAÇADA DO DIA':'DUELO 1×1'):'SALA '+(S.mode==='near'?'PERTO':S.code),S.mode==='server'?'sair':'home')+(S.err?err:'')+lobbyHtml();
+ case'lobby':return top(S.mode==='server'?(S.modo==='2v2'?'EQUIPES 2×2':S.modo==='trio'?'TRIO DE CAMPEÕES':S.modo==='coroa'?'DISPUTA DA COROA':S.modo==='cacada'?'CAÇADA DO DIA':S.modo==='cruzada'?'CRUZADA · MARCHA CRISTALINA':'DUELO 1×1'):'SALA '+(S.mode==='near'?'PERTO':S.code),S.mode==='server'?'sair':'home')+(S.err?err:'')+lobbyHtml();
  case'count':return `<div class="v45-count"><span>A luta começa em</span><b id="v45Count">3</b></div>`;
  case'wait':return `<div class="v45-count"><span class="v45-spin"></span><span>Entrando na arena…</span></div>`;
  case'stage2':return top('SALA '+(S.mode==='near'?'PERTO':S.code),'lobby')+`<div class="v45-body v45-center">

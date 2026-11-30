@@ -33,7 +33,7 @@ const MODES=[
  {id:'zona',cat:'casual',name:'Controle de Zona',sub:'Em reformulação',tag:'2×2',art:11,soon:true},
  {id:'cacada',cat:'desafio',name:'Caçada do Dia',sub:()=>window.CACADA_LIBERADA?(huntName()||'Um chefe por dia'):'Em breve',tag:'Solo ou dupla',art:6,soon:!window.CACADA_LIBERADA,run:()=>window.huntQA?.lobby()},
  {id:'guardiao',cat:'desafio',name:'Caçada ao Guardião',sub:'Em breve',tag:'Cooperativo',art:7,soon:true,run:()=>beginArenaMode('guardian')},
- {id:'cruzada',cat:'desafio',name:'Cruzada Arcade',sub:'Em breve',tag:'Solo',art:8,soon:true,run:()=>beginArenaMode('stage')},
+ {id:'cruzada',cat:'desafio',name:'Cruzada Arcade',sub:()=>(window.CruzadaPin&&CruzadaPin.liberada())?'A Marcha Cristalina':'Em breve',tag:'Solo ou dupla',art:8,get soon(){return !(window.CruzadaPin&&CruzadaPin.liberada())},run:()=>window.CruzadaOnline?CruzadaOnline.abrir():beginArenaMode('stage')},
  {id:'torneio',cat:'desafio',name:'Torneio dos Campeões',sub:'Em breve',tag:'8 lutadores',art:9,soon:true,run:()=>window.V3Tour?.open()},
  {id:'dojo',cat:'treino',name:'Dojo',sub:'Teste golpes no boneco',tag:'Treino livre',art:10,run:()=>showScreen('training')}
 ];
@@ -270,6 +270,7 @@ document.addEventListener('click',e=>{
  if(t.closest('[data-v40-close]')){e.preventDefault();const wasModes=!!$q('#v40Modes:not([hidden])');closeAll();if(wasModes&&appScreen==='home')try{renderLobbyHome()}catch{}return}
  const pick=t.closest('[data-v40-pick]');
  if(pick){e.preventDefault();if(pick.closest('.v40-strip')?.dataset.dragged)return;const m=byId(pick.dataset.v40Pick);
+  if(m?.soon&&m.id==='cruzada'&&window.CruzadaPin){CruzadaPin.pedir().then(ok=>{if(ok){try{refreshModes()}catch{}try{toast?.('Cruzada liberada neste aparelho')}catch{}}});return}
   if(m?.soon){toast?.(m.name+': '+subOf(m));return}
   if(choose(pick.dataset.v40Pick)){refreshModes();try{if(appScreen==='home')renderLobbyHome()}catch{}}return}
  const tab=t.closest('[data-v40-tab]');

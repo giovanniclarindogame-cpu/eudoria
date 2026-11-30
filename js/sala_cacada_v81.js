@@ -12,10 +12,11 @@ function carta(c,p,pronto,meu,esc,artSrc){
   <div class="c81-plate"><i class="c81-st">${pronto?'✓ PRONTO':'escolhendo'}</i><b>${c?esc(c.name):pronto?'Pronto!':'Escolhendo…'}</b><small>${nome}${meu?' <em>(você)</em>':''}</small></div></div>`;
 }
 function html(o){
- const {mc,me,mate,matePick,ready,mateReady,secs,bottom,esc,artSrc,solo}=o;
+ const {mc,me,mate,matePick,ready,mateReady,secs,bottom,esc,artSrc,solo,cruz}=o;
  const mateC=matePick!=null?CHAMPIONS[matePick]:null;
  let def={name:'Zorvath',title:'Imperador Cristalino',stars:5,hp:4600};
  try{const d=HuntAPI.bossOfDay();def={name:d.name,title:d.title,stars:d.stars,hp:d.hpDuo||d.hp}}catch{}
+ if(cruz)def={name:'A Marcha Cristalina',title:'Cruzada · Zorvath',stars:3,hp:0};   // Cruzada: a marcha até o covil do chefe
  setTimeout(inicia,0);setTimeout(heroisLoop,0);
  return `<div class="v46-sel c81" style="--me:${mc.color}">
   <div class="c81-stage">

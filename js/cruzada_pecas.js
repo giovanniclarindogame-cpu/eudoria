@@ -194,6 +194,7 @@ if(typeof modeAI==='function'){
 }
 const prevStep=stepArenaMode;
 stepArenaMode=function(dt){
+ try{if(inStage()&&modeRun.stage.guest){netPasso(modeRun.stage,dt);return}}catch(e){console.error('[Eldoria] cruzada convidado',e)}
  let antes=null;
  try{if(inStage()&&modeRun.stage.pecas){const S0=modeRun.stage;antes={pr:S0.proj.map(o=>({o,x:o.x,y:o.y})),bo:S0.bombs.map(b0=>({o:b0,x:b0.x,y:b0.y,c:!!(b0.owner&&b0.owner.mob&&b0.owner.mob.chefe),t:b0.t}))}}}catch{}
  const r=prevStep.apply(this,arguments);
@@ -210,7 +211,7 @@ stepArenaMode=function(dt){
  try{
   if(!inStage())return r;
   const S=modeRun.stage,P=S.pecas;
-  if(P&&state==='fight'){for(const a of S.mobs){if(a.mob&&!a.mob.cz){a.mob.cz=1;if(!a.mob.chefe)a.mob.dmgMul=(a.mob.dmgMul||1)*CFG.ondas}}
+  if(P&&state==='fight'&&!S.guest){for(const a of S.mobs){if(a.mob&&!a.mob.cz){a.mob.cz=1;if(!a.mob.chefe)a.mob.dmgMul=(a.mob.dmgMul||1)*CFG.ondas}}
    P.t+=dt;for(const q of P.pecas)fase(q,P,S,dt)}
  }catch(e){console.error('[Eldoria] peças da Cruzada',e)}
  return r;
@@ -372,5 +373,63 @@ integratedDepth=function(){
 };
 
 ['mob_soldado','mob_atirador','mob_guarda','mob_capitao','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])].forEach(arte);
-window.CruzadaPecas={CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
+
+/* ---------- convidado (Cruzada online): o navegador só espelha o que o servidor manda ---------- */
+const NET={ids:new Map(),cam:null};
+function avisoHtml(html){
+ let el=document.getElementById('arcBanner');
+ if(!el){el=document.createElement('div');el.id='arcBanner';el.setAttribute('role','status');const bt=document.getElementById('battle');if(!bt)return;bt.appendChild(el)}
+ el.className='';void el.offsetWidth;el.innerHTML=html;el.className='show go';
+}
+function netAplica(cz){
+ const S=inStage()?modeRun.stage:null;if(!S||!cz)return;
+ S.guest=true;S.phase=cz.ph;S.wave=cz.w;S.nextTrig=cz.nt;S.bossOn=!!cz.bo;S.kills=cz.k;NET.cam=cz.cam;S.lockCx=null;
+ if(NET.cam!=null&&NET.first!==true){S.camX=NET.cam;NET.first=true}
+ const vistos=new Set();
+ for(const d of cz.mo){
+  const id=d[0];vistos.add(id);let a=NET.ids.get(id);
+  if(!a){a=window.ArcadeAPI&&ArcadeAPI.spawnMob(d[5],d[1],d[2],{small:!!d[6]});if(!a)continue;if(d[11]){a.label='Capitão Cristalino';a.r+=6;a.mob.chefe=true}a.mob.entered=true;a.inv=0;NET.ids.set(id,a)}
+  a.x=d[1];a.y=d[2];a.hp=d[3];a.max=d[4];const m=a.mob;m.face=d[7]?Math.PI:0;m.netPose={name:d[8],i:d[9]};m.shield=d[12];m.flash=d[13]?.1:0;m.t=d[14];
+ }
+ for(const [id,a] of [...NET.ids]){
+  if(vistos.has(id))continue;
+  NET.ids.delete(id);a.hp=0;a.dead=true;const m=a.mob;
+  S.corpses.push({x:a.x,y:a.y,t:0,look:m.look,art:m.art,scale:m.cfg.scale,r:m.cfg.r,flip:Math.cos(m.face)<0});
+  S.mobs=S.mobs.filter(z=>z!==a);actors=actors.filter(z=>z!==a);
+ }
+ const dono={hp:1,max:1,mob:null};
+ S.proj=cz.pr.map(d=>({x:d[0],y:d[1],vx:d[2],vy:d[3],r:d[4],t:d[5],life:9,dmg:0,owner:dono,homing:d[6]}));
+ S.bombs=cz.bm.map(d=>({x:d[0],y:d[1],t:d[2],dur:d[3],r:d[4],dmg:0,owner:{mob:{chefe:!!d[5]}}}));
+ S.food=cz.fd.map(d=>({kind:d[0],x:d[1],y:d[2],t:(S.t||0)}));
+ if(cz.pc)aplica(cz.pc);
+ if(cz.ba)for(const h of cz.ba)avisoHtml(h);
+}
+function netPasso(S,dt){   // entre dois estados do servidor: suaviza a câmera e continua os tiros e as bombas
+ if(NET.cam!=null)S.camX+=(NET.cam-S.camX)*Math.min(1,dt*10);
+ for(const o of S.proj){o.x+=o.vx*dt;o.y+=o.vy*dt;o.t+=dt}
+ for(const bm of S.bombs)bm.t-=dt;
+ S.t=(S.t||0)+dt;modeRun.elapsed=(modeRun.elapsed||0)+dt;
+}
+
+/* ---------- rede: o servidor manda o estado das peças; o navegador só desenha ---------- */
+function pack(){
+ const P=inStage()&&modeRun.stage.pecas;if(!P)return null;
+ return{t:Math.round(P.t*100)/100,q:P.pecas.map(q=>{
+  if(q.tipo==='lasers')return{e:q.pil.map(p=>p.estado==='fogo'?2:p.estado==='aviso'?1:0)};
+  if(q.tipo==='prismas')return{es:q.estado,i:q.idx,l:q.pos.map(p=>Math.round(p.lit*100)/100),a:q.aberta?1:0};
+  if(q.tipo==='rachaduras')return{l:q.lajes.map(l=>[Math.round(l.x),Math.round(l.y),Math.round(l.t*100)/100,l.boom?Math.round(l.boom*100)/100:0])};
+  if(q.tipo==='capitao')return{es:q.estado,a:q.aberta?1:0};
+  return{}})};
+}
+function aplica(d){
+ const P=inStage()&&modeRun.stage.pecas;if(!P||!d)return;
+ P.t=d.t;
+ d.q.forEach((x,i)=>{const q=P.pecas[i];if(!q||!x)return;
+  if(q.tipo==='lasers'){q.pil.forEach((p,k)=>{p.estado=['ocioso','aviso','fogo'][x.e[k]|0]})}
+  else if(q.tipo==='prismas'){q.estado=x.es;q.idx=x.i;q.pos.forEach((p,k)=>{p.lit=x.l[k]||0});q.aberta=!!x.a}
+  else if(q.tipo==='rachaduras'){q.lajes=x.l.map(l=>({x:l[0],y:l[1],t:l[2],boom:l[3]}))}
+  else if(q.tipo==='capitao'){q.estado=x.es;q.aberta=!!x.a}
+ });
+}
+window.CruzadaPecas={netAplica,pack,aplica,CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
 })();

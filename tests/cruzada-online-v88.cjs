@@ -1,0 +1,54 @@
+// Cruzada online (cliente + servidor): dois navegadores entram na fila com a senha, a fase roda no servidor e os navegadores espelham.
+const { chromium } = require('playwright');const { spawn } = require('child_process');const path=require('path');const fs=require('fs');const os=require('os');
+const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else console.log('ok  -',m)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const DADOS=fs.mkdtempSync(path.join(os.tmpdir(),'co-'));const PORT=8801;
+ const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_COOP:'1500'},stdio:'ignore'});
+ for(let i=0;i<40;i++){try{await fetch('http://localhost:'+PORT+'/saude');break}catch{await sleep(250)}}
+ const b=await chromium.launch();const errs=[];
+ const abre=async nome=>{
+  const p=await (await b.newContext({viewport:{width:915,height:412},hasTouch:true,isMobile:true})).newPage();
+  p.on('pageerror',e=>errs.push(nome+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/404|403/.test(m.text()))errs.push(nome+' c: '+m.text().slice(0,160))});
+  await p.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'))});
+  await p.goto('http://localhost:8000/index.html?semsala=1&servidor=ws://localhost:'+PORT);await p.waitForTimeout(900);
+  await p.getByText('ENTRAR',{exact:true}).click();await p.fill('#profileName',nome);await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(2000);
+  await p.evaluate(()=>{const b=document.querySelector('[data-tut-go]');if(b){let e=b;while(e.parentElement&&getComputedStyle(e).position!=='fixed')e=e.parentElement;e.style.display='none'}});
+  return p;
+ };
+ try{
+  const A=await abre('Ana'),B=await abre('Beto');
+  /* ---------- cartão com senha ---------- */
+  ok(await A.evaluate(()=>!CruzadaPin.liberada()),'sem a senha, a Cruzada fica "em breve"');
+  await A.evaluate(()=>{showScreen('home')});await A.waitForTimeout(400);
+  const r=await A.evaluate(async()=>{const r=await ContaSrv.post('/conta/cruzada_pin',{pin:'1234'});return r.ok});
+  ok(r===false,'senha errada: o servidor recusa');
+  /* ---------- entra com a senha ---------- */
+  for(const p of [A,B])await p.evaluate(()=>{localStorage.setItem('eldoria.cruzada.pin','3108')});
+  ok(await A.evaluate(()=>CruzadaPin.liberada()),'com a senha guardada, a Cruzada fica liberada');
+  await A.evaluate(()=>{OnlineV45.procurar('cruzada')});await B.evaluate(()=>{OnlineV45.procurar('cruzada')});
+  // sala de escolha → pronto
+  await A.waitForTimeout(2500);
+  for(const p of [A,B]){await p.evaluate(()=>{try{OnlineV45.send({t:'ready',v:1})}catch{}})}
+  let on=false;for(let i=0;i<60&&!on;i++){await A.waitForTimeout(500);on=await A.evaluate(()=>typeof modeRun!=='undefined'&&!!(modeRun&&modeRun.stage&&modeRun.stage.guest))}
+  ok(on,'a Cruzada começa nos dois navegadores como convidados (o servidor roda a fase)');
+  await A.waitForTimeout(3500);
+  const st0=await A.evaluate(()=>({estado:state,cam:Math.round(modeRun.stage.camX),jog:actors.filter(a=>a.team===0).length}));
+  ok(st0.jog===2,'a fase tem os dois jogadores');
+  // pula para a primeira onda pelo comando de teste do servidor
+  await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{cam:900,nt:0,x:780}})});await A.waitForTimeout(3500);
+  const w=await A.evaluate(()=>({fase:modeRun.stage.phase,mobs:modeRun.stage.mobs.length,pose:modeRun.stage.mobs[0]&&modeRun.stage.mobs[0].mob.netPose&&modeRun.stage.mobs[0].mob.netPose.name,cam:Math.round(modeRun.stage.camX)}));
+  ok(w.mobs>0&&!!w.pose,'os monstros do servidor aparecem no navegador com a pose do servidor ('+w.mobs+' monstros, pose '+w.pose+')');
+  const w2=await B.evaluate(()=>({mobs:modeRun.stage.mobs.length}));
+  ok(w2.mobs>0,'o outro jogador também vê os monstros');
+  ok(w.cam>=800,'a câmera segue o servidor (cam '+w.cam+')');
+  // vitória
+  await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{matar:true,prismas:true,phase:'walk',nt:4,cam:3200,x:3320}})});await A.waitForTimeout(3500);
+  const cap=await A.evaluate(()=>modeRun.stage.mobs.some(a=>a.mob.chefe));
+  ok(cap,'o Capitão Cristalino aparece no navegador');
+  await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{matar:true}})});
+  let fim=false;for(let i=0;i<40&&!fim;i++){await A.waitForTimeout(500);fim=await A.evaluate(()=>state==='end'||!!(modeRun&&modeRun.settled))}
+  ok(fim,'ao vencer, o navegador mostra o fim da fase');
+  ok(errs.length===0,'sem erro de JavaScript: '+errs.slice(0,3).join(' | '));
+ }finally{await b.close();sv.kill()}
+})();

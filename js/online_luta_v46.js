@@ -38,11 +38,12 @@ function begin(role,m){
  // Disputa da Coroa (só pelo servidor): 4 jogadores, cada um por si; eu sou sempre o "p" e os outros três são b, c e d
  const ffa=role==='guest'&&m.modo==='coroa'&&Array.isArray(m.hs)&&m.hs.length===4&&m.hs.every(ok)&&m.slot>=0&&m.slot<4;
  const cac=role==='guest'&&m.modo==='cacada'&&Array.isArray(m.hs)&&m.hs.length===2&&m.hs.every(ok)&&(m.slot===0||m.slot===1);   // Caçada do Dia: dois amigos juntos contra o chefe
+ const cru=role==='guest'&&m.modo==='cruzada'&&Array.isArray(m.hs)&&m.hs.length===2&&m.hs.every(ok)&&(m.slot===0||m.slot===1);   // Cruzada: dois jogadores juntos pela fase
  const trio=role==='guest'&&m.modo==='trio'&&Array.isArray(m.teams)&&m.teams.length===2&&m.teams.every(t=>Array.isArray(t)&&t.length===3&&t.every(ok))&&(m.slot===0||m.slot===1);
-  const mine=(x2||ffa||cac)?m.hs[m.slot]:trio?m.teams[m.slot][0]:(role==='host'?m.hh:m.gh),foe=trio?m.teams[1-m.slot][0]:role==='host'?m.gh:m.hh;
- if(!ok(mine)||(!x2&&!ffa&&!cac&&!ok(foe)))return;
+  const mine=(x2||ffa||cac||cru)?m.hs[m.slot]:trio?m.teams[m.slot][0]:(role==='host'?m.hh:m.gh),foe=trio?m.teams[1-m.slot][0]:role==='host'?m.gh:m.hh;
+ if(!ok(mine)||(!x2&&!ffa&&!cac&&!cru&&!ok(foe)))return;
  const ov=$q('#onlineV45');if(ov)ov.hidden=true;document.body.classList.remove('v45-open');
- Object.assign(M,{rev:{eu:false,ele:false,no:false},endFlag:false,rem:[],bySlot:{},x2,ffa,caca:cac,multi:x2||ffa||cac,freeze:false,mv:0,slot:(x2||ffa||cac)?m.slot:role==='guest'?(m.slot===0?0:1):0,on:true,role,roundDone:false,force:false,target:null,snapT:0,inT:0,input:{x:0,y:0,l:0,a:0,g:0},acts:0});
+ Object.assign(M,{rev:{eu:false,ele:false,no:false},endFlag:false,rem:[],bySlot:{},x2,ffa,caca:cac,cruz:cru,multi:x2||ffa||cac||cru,freeze:false,mv:0,slot:(x2||ffa||cac||cru)?m.slot:role==='guest'?(m.slot===0?0:1):0,on:true,role,roundDone:false,force:false,target:null,snapT:0,inT:0,input:{x:0,y:0,l:0,a:0,g:0},acts:0});
  document.body.classList.add('v46-match');
  try{equipChampion(mine,false)}catch{}
  // tela de carregamento: baixa e aquece os dois campeões; cada lado avisa "pronto" e a luta só começa quando os dois estão prontos
@@ -51,9 +52,10 @@ function begin(role,m){
  const modo=x2?'2v2':'1v1';
  if(ffa)V3Modes.pending='crown';
  if(trio)V3Modes.pending='kof';   // série de 3 lutas: o duelo em rounds não entra junto
- try{if(cac)HuntAPI.launch({team:'duo'});else{lobbyPrefs.mode=modo;queueMatch(modo)}}catch(e){console.error('[Eldoria online] início',e)}finally{Math.random=R}
+ try{if(cru){ArcadeAPI.setSave({sel:'zorvath',team:'duo',cleared:{}});ArcadeAPI.startStage()}else if(cac)HuntAPI.launch({team:'duo'});else{lobbyPrefs.mode=modo;queueMatch(modo)}}catch(e){console.error('[Eldoria online] início',e)}finally{Math.random=R}
  if(!p||!b||state==='select'){M.on=false;document.body.classList.remove('v46-match');try{toast('Não foi possível começar a luta.')}catch{}return backToLobby(false)}
  if(x2)return begin2(m);
+ if(cru)return beginCruz(m);
  if(cac)return beginCaca(m);
  if(ffa)return beginFfa(m);
  try{V3Modes.swapHero(b,foe,1000)}catch{}
@@ -89,6 +91,20 @@ function beginCaca(m){
  M.rem.push(Ea,Eb);M.bySlot[mate]=Ea;M.bossE=Eb;
  try{V3Modes.rebuildPlayerUI()}catch{}
  try{V3Modes.banner('CAÇADA DO DIA',`${p.label} e ${ally.label} × ${modeRun.hunt.def.name}`,2400)}catch{}
+}
+// Cruzada online: o jogo local tem [p, aliado] na fase; eu sou sempre o "p". Os monstros, tiros, peças e câmera vêm do servidor.
+function beginCruz(m){
+ const s=m.slot,mate=s^1,ps=Array.isArray(m.ps)?m.ps:[],ally=actors.find(a=>a!==p&&a.team===0&&!a.mob);
+ if(!ally||!modeRun||!modeRun.stage){M.on=false;try{toast('Não foi possível começar a Cruzada.')}catch{}return backToLobby(false)}
+ if(s===1){const x=p.x,y=p.y,a=p.a;p.x=ally.x;p.y=ally.y;p.a=ally.a;ally.x=x;ally.y=y;ally.a=a}
+ try{V3Modes.swapHero(ally,m.hs[mate],1000)}catch{}
+ p.label=String(ps[s]?.name||S.me?.name||'Você').slice(0,16);ally.label=String(ps[mate]?.name||'Aliado').slice(0,16);
+ modeRun.stage.guest=true;
+ M.remote=null;M.host=M.guest=null;
+ const Ea={a:ally,slot:mate,target:null,mv:0,pred:[]};
+ M.rem.push(Ea);M.bySlot[mate]=Ea;
+ try{V3Modes.rebuildPlayerUI()}catch{}
+ try{V3Modes.banner('CRUZADA',`${p.label} e ${ally.label} · Marcha Cristalina`,2400)}catch{}
 }
 function begin2(m){
  const s=m.slot,mate=s^1,en=s<2?[2,3]:[0,1],ps=Array.isArray(m.ps)?m.ps:[];
@@ -178,6 +194,7 @@ function applySnap(m){
  if(Number.isFinite(m.tm))time=m.tm;
  applyAll(m);
  if(M.caca){if(m.bo)apply(b,m.bo,false);if(m.hu&&window.HuntAPI)HuntAPI.applyServer(m.hu)}
+ if(M.cruz&&m.cz&&window.CruzadaPecas)CruzadaPecas.netAplica(m.cz);
  if(m.cw&&window.V3Crown)V3Crown.applyServer(m.cw);
 }
 function applyAll(m){
@@ -221,7 +238,7 @@ function smoothRemote(E,dt){
 // início de cada rodada: cada um no seu lado e virado para o rival (o jogo reinicia assumindo "eu à esquerda, olhando para a direita")
 function fixRound(){
  if(state!=='count'||!p||!b)return;
- if(M.caca)return;   // Caçada: as posições vêm do servidor (a troca de lados do 1×1 colocava a vaga 1 no lugar do chefe)
+ if(M.caca||M.cruz)return;   // Caçada/Cruzada: as posições vêm do servidor (a troca de lados do 1×1 colocava a vaga 1 no lugar do chefe)
  if(M.ffa){   // todos contra todos: cada um encara o mais perto
   for(const a of V3Crown.state.players){const f=V3Crown.state.players.filter(e=>e!==a).sort((u,v)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(v.x-a.x,v.y-a.y))[0];if(f)a.a=Math.atan2(f.y-a.y,f.x-a.x)}
   return;
@@ -338,7 +355,7 @@ function labels(online){
 }
 function stopMatch(){
  labels(false);try{if(window.Carregamento){Carregamento.cancelar();Carregamento.aoPreparar=null}}catch{}
- M.on=false;M.freeze=false;Q.length=0;HIST.length=0;delayedMove=null;M.remote=M.host=M.guest=M.target=M.L4=null;M.rem=[];M.bySlot={};M.x2=false;M.ffa=false;M.caca=false;M.bossE=null;M.multi=false;document.body.classList.remove('v46-match');
+ M.on=false;M.freeze=false;Q.length=0;HIST.length=0;delayedMove=null;M.remote=M.host=M.guest=M.target=M.L4=null;M.rem=[];M.bySlot={};M.x2=false;M.ffa=false;M.caca=false;M.cruz=false;M.bossE=null;M.multi=false;document.body.classList.remove('v46-match');
  try{$q('#outcome').style.display='none'}catch{}
  try{leave()}catch{try{state='select';$q('#battle').style.display='none'}catch{}}
 }
@@ -361,7 +378,7 @@ function onMsg(m){
   case'act':if(M.on)doAct(m);break;
   case'rev':{const r=M.rev||(M.rev={});if(m.no)r.no=true;else if(m.eu)r.eu=true;else r.ele=true;labels(true);break}
   case'end':if(M.role==='guest'&&!M.ffa)endGuest(m);break;
-  case'over':if(M.on&&M.ffa&&window.V3Crown)V3Crown.finishOnline(m);else if(M.on&&M.caca&&window.HuntAPI)HuntAPI.finishOnline(m);break;
+  case'over':if(M.on&&M.ffa&&window.V3Crown)V3Crown.finishOnline(m);else if(M.on&&M.caca&&window.HuntAPI)HuntAPI.finishOnline(m);else if(M.on&&M.cruz){try{if(modeRun&&!modeRun.settled)endArenaMode(!!m&&m.w===1)}catch(e){console.error('[Eldoria] fim da Cruzada online',e)}}break;
   case'bot':{const E=M.bySlot&&M.bySlot[m.s];if(E){if(E.base==null)E.base=E.a.label;E.a.label=E.base+(m.on?' (bot)':'')}break}   // o jogador saiu e um bot assumiu (ou voltou)
   case'pronto':if(M.role==='host'&&window.Carregamento)Carregamento.liberar();break;   // sala entre amigos: o anfitrião só começa quando o convidado terminou de carregar
  }
