@@ -42,7 +42,7 @@ function solar29Pose(a,t){
 }
 function solar29Body(g,a,size=72,t=vfxTime){
  const reg=solar29Register();if(!reg)return false;
- const pose=solar29Pose(a,t),f=reg.frames[pose.frame],k=size/72*73/reg.height;
+ const pose=solar29Pose(a,t),f=reg.frames[Number.isFinite(pose.frame)?pose.frame:0]||reg.frames[0],k=size/72*73/reg.height;if(!f)return false;   // quadro inválido (NaN/fora da folha): usa o primeiro em vez de quebrar o desenho
  g.save();g.imageSmoothingEnabled=false;
  // The arena shadow and the other three fighters share this foot anchor.
  g.translate(0,9*size/72);

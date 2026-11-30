@@ -164,7 +164,7 @@ function frameOf(im,f,x,y,size,rot=0,alpha=1){
 }
 function steelConstruct(o){
  const im=IMG.steel,reg=typeof alc38Registration==='function'?alc38Registration(im):null;if(!reg)return false;
- const age=clock-(o.v3steelAt??clock),f=age<.6?Math.min(7,Math.floor(age/.6*8)):8+Math.floor(vfxTime*4)%8,box=reg.frames[f],k=o.w/reg.width;
+ const age=clock-(o.v3steelAt??clock),f=age<.6?Math.min(7,Math.floor(age/.6*8)):8+Math.floor(vfxTime*4)%8,box=reg.frames[f]||reg.frames[0],k=o.w/reg.width;
  ctx.save();ctx.translate(o.x,o.y);ctx.imageSmoothingEnabled=false;
  ctx.drawImage(im,f%6*256,Math.floor(f/6)*256,256,256,-(box.left+box.right)/2*k,o.h/2-box.bottom*k,256*k,256*k);ctx.restore();
  return true;

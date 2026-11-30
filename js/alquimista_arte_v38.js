@@ -100,7 +100,7 @@ function alc38Construct(g,o,forcedFrame=null){
   if(forcedFrame==null&&age<birth)return alc40Draw(g,o,4,Math.min(8,Math.floor(age/birth*9)),false);                   // formando
  }
  if(o.colossus&&forcedFrame==null&&age>=birth&&o.hp>0&&o.life>0&&alc38Golem4(g,o,attack||null))return true;
- const frame=forcedFrame??(age<birth?Math.min(7,Math.floor(age/birth*8)):activeFrame),f=clamp(frame,0,23),box=reg.frames[f];
+ const frame=forcedFrame??(age<birth?Math.min(7,Math.floor(age/birth*8)):activeFrame),f=clamp(Number.isFinite(frame)?frame:0,0,23),box=reg.frames[f]||reg.frames[0];
  const vertical=o.wall&&o.h>o.w,extent=o.colossus?o.size:o.wall?Math.max(o.w,o.h):o.w,k=extent/(o.colossus?reg.height:reg.width);
  // Real collider width determines the visible construction width. Keep its base
  // at the collider's front edge; rotate the horizontal wall for the vertical one.
