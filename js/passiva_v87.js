@@ -138,6 +138,21 @@ function aplicaEm(a,lv,reg,esc){
  a.v3stats=st;a.v3lv=lv;a.max=st.hp;a.hp=st.hp;a.pvRenasceUsado=false;
 }
 
+
+/* ---------- bots (rivais e aliados) também jogam com nível, passivas distribuídas e item ---------- */
+// monta uma build válida gastando todos os pontos: um caminho principal até onde der, o resto no secundário
+function buildBot(lv,rnd){
+ rnd=rnd||Math.random;
+ let pts=Math.max(1,Math.min(MAX_LV,Math.floor(+lv)||1));
+ const r={f:'',m:'',x:''},ord=['f','m','x'].sort(()=>rnd()-.5);
+ const pode=c=>{const i=r[c].length;if(i>NP)return false;return pts>=(i===NP?CUSTO_FINAL:CUSTO_PASSO)};
+ const poe=c=>{const i=r[c].length;r[c]+=i===NP?'k':'abc'[Math.floor(rnd()*OPC[i])];pts-=i===NP?CUSTO_FINAL:CUSTO_PASSO};
+ let guarda=40;
+ while(pts>0&&guarda--){const c=ord.find(pode);if(!c)break;poe(c)}
+ return r;
+}
+function aplicaBot(a,lv,esc){if(!a)return;try{aplicaEm(a,lv,buildBot(lv),esc)}catch(e){console.error('[Eldoria] passivas do bot',e)}}
+
 /* ---------------- modos em que vale ---------------- */
 function ranqueada(){
  try{if(battleActivity==='league')return true}catch{}
@@ -165,6 +180,9 @@ start=function(){
     p.pv=T;
    }
    p.max=st.hp;p.hp=st.hp;
+   // os outros campeões controlados pelo jogo (rivais e aliados) ganham o mesmo nível e uma build
+   const esc=novo?NIVEL_PVP:1,lvP=lvDe(p.skin);
+   for(const a of actors)if(a!==p&&isHero(a)&&!a.boss&&!a.trainingDummy)aplicaBot(a,lvP,esc);
   }
  }catch(e){console.error('[Eldoria] passivas',e)}
  return r;
@@ -318,5 +336,5 @@ if(LIBERADA){
  };
 }
 
-window.PassivaV87={NP,OPC,NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,KEY,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
+window.PassivaV87={buildBot,aplicaBot,NP,OPC,NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,KEY,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
 })();

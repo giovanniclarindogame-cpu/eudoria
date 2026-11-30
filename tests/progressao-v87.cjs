@@ -9,7 +9,7 @@ const K='eldoria-champions-v1';
 const acc=o=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:[1,2],build:[1,2],coins:500,crystals:10,heroLv:{3:{lv:2,xp:10},2:{lv:10,xp:0}},conta:{lv:1,xp:0,total:0},...o});
 (async()=>{
  const DADOS=fs.mkdtempSync(path.join(os.tmpdir(),'pg-'));
- const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS},stdio:'ignore'});
+ const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_BOT:'1500'},stdio:'ignore'});
  for(let i=0;i<40;i++){try{await fetch(B+'/saude');break}catch{await sleep(250)}}
  try{
   /* ---------- conferência do pacote ---------- */
@@ -82,6 +82,12 @@ const acc=o=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:
   const k3=P.conceder(cz,{modo:'cacada',r:0,hero:3,f:1},t0+3600e3);ok(k3.ganhou===false&&k3.motivo==='limite','Caçada: a 2ª vitória no mesmo dia não paga');
   const k4=P.conceder(cz,{modo:'cruzada',r:0,hero:3,f:1},t0);ok(k4.ganhou,'Cruzada tem o próprio limite diário (a 1ª vitória dela paga)');
   const k5=P.conceder(cz,{modo:'cacada',r:0,hero:3,f:1},t0+864e5);ok(k5.ganhou,'no dia seguinte volta a pagar');
+  /* ---------- bots também jogam com nível e passivas ---------- */
+  const SO=await cli('Solo',2,A.codigo);
+  for(let i=0;i<80&&!SO.match;i++)await sleep(200);
+  await sleep(1500);
+  ok(SO.match&&SO.snap&&SO.snap.g.mx>1150&&SO.snap.h.mx>1050,'partida com bot: o jogador nível 10 ('+(SO.snap&&SO.snap.g.mx)+') e o bot rival também sobem de nível ('+(SO.snap&&SO.snap.h.mx)+')');
+  SO.ws.close();
   X.ws.close();Y.ws.close();
  }finally{sv.kill()}
 })();

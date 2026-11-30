@@ -76,6 +76,30 @@ async function abre(b,q){
  ok(F.ls>3,'Sede devolve vida pelo dano causado ('+F.ls.toFixed(1)+')');
  ok(F.reg>1.2&&F.cd>1.04,'regeneração e recarga rápida funcionam no passo ('+F.reg.toFixed(1)+' vida, recarga '+F.cd.toFixed(2)+' s por 1 s)');
  ok(F.temRenasce>0&&F.vivo&&F.hpR>=F.max*.19&&F.morreu2,'final Renasce: sobrevive ao golpe fatal UMA vez e morre no segundo');
+ /* ---------- bots: nível, passivas distribuídas e item ---------- */
+ const BT=await p.evaluate(()=>{
+  const P=PassivaV87;let invalidas=0,sobra=0,tot=0;
+  for(let lv=1;lv<=10;lv++)for(let k=0;k<100;k++){
+   const r=P.buildBot(lv);const cp=JSON.stringify(r);account.heroLv={3:{lv:10,xp:0}};account.passiva={3:{...r}};
+   const l=P.limpa(3);
+   const gasto=[...'fmx'].reduce((t,c)=>t+[...r[c]].reduce((u,_,i)=>u+(i===P.NP?2:1),0),0);
+   // limpa() corta o que excede os pontos do nível: aqui o nível é 10, então só testa estrutura; os pontos são conferidos abaixo
+   if(JSON.stringify(l)!==cp)invalidas++;
+   if(gasto>lv)invalidas++;if(gasto<lv&&lv-gasto>1)sobra++;tot++;
+  }
+  return{invalidas,sobra,tot}});
+ ok(BT.invalidas===0,'as builds dos bots são sempre válidas e não passam dos pontos do nível ('+BT.tot+' builds)');
+ ok(BT.sobra===0,'os bots gastam (quase) todos os pontos: no máximo 1 sobra');
+ const BL=await p.evaluate(()=>{
+  account.heroLv={3:{lv:7,xp:0}};account.passiva={3:{f:'aaaak',m:'',x:''}};matchMode='1v1';battleActivity='casual';account.activeChampion=3;selected=[...CHAMPIONS[3].kit];start();
+  state='fight';for(let i=0;i<30;i++)step(1/60);
+  return{pv:!!b.pv,hp:b.max,item:!!b.item,hpP:p.max}});
+ ok(BL.pv&&BL.hp>1000&&BL.item,'rival bot (1×1 casual) joga com nível, passivas e item equipado ('+BL.hp+' de vida, item '+BL.item+')');
+ const BS=await p.evaluate(()=>{
+  const out={};account.heroLv={3:{lv:7,xp:0}};account.passiva={};ArcadeAPI.setSave({sel:'zorvath',team:'duo'});ArcadeAPI.startStage();
+  state='fight';count=0;for(let i=0;i<30;i++)step(1/60);
+  const ali=actors.find(a=>a!==p&&a.team===0);out.ali={tem:!!ali,pv:!!(ali&&ali.pv),hp:ali&&ali.max,item:!!(ali&&ali.item)};return out});
+ ok(BS.ali.tem&&BS.ali.hp>1000&&BS.ali.item,'aliado bot da Cruzada também vem com nível, passivas e item ('+BS.ali.hp+' de vida)');
  ok(p.errs.length===0,'sem erro no console: '+p.errs.join(' | '));
  /* ---------- com a liberação aparece e funciona ---------- */
  const q=await abre(b,'');

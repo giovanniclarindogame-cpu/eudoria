@@ -194,7 +194,19 @@ if(typeof modeAI==='function'){
 }
 const prevStep=stepArenaMode;
 stepArenaMode=function(dt){
+ let antes=null;
+ try{if(inStage()&&modeRun.stage.pecas){const S0=modeRun.stage;antes={pr:S0.proj.map(o=>({o,x:o.x,y:o.y})),bo:S0.bombs.map(b0=>({o:b0,x:b0.x,y:b0.y,c:!!(b0.owner&&b0.owner.mob&&b0.owner.mob.chefe),t:b0.t}))}}}catch{}
  const r=prevStep.apply(this,arguments);
+ try{   // projétil ou bomba que sumiu = impacto
+  if(antes&&inStage()){
+   const S1=modeRun.stage,P1=S1.pecas;if(P1){
+    P1.fx=P1.fx||[];
+    for(const q of antes.pr)if(!S1.proj.includes(q.o)&&q.o.life<=0.0001&&S1.def.id==='zorvath')P1.fx.push({tipo:'cristal',x:q.x,y:q.y-10,t:0});
+    for(const q of antes.bo)if(!S1.bombs.includes(q.o)&&q.c)P1.fx.push({tipo:'chuva',x:q.x,y:q.y,t:0});
+    for(const f of P1.fx)f.t+=dt;P1.fx=P1.fx.filter(f=>f.t<.6);
+   }
+  }
+ }catch{}
  try{
   if(!inStage())return r;
   const S=modeRun.stage,P=S.pecas;
@@ -234,6 +246,49 @@ function pintaPilar(q,p){
   brilho(p.x,BAND_MID,70,'#d9a8ff',.45);
  }
 }
+
+/* ------------------------------ arte pintada dos monstros e das skills (Legião Cristalina) ------------------------------ */
+// folhas 6 colunas × linhas de 256 px: mob_soldado (3 linhas), fx_cristal (projétil + impacto), fx_chuva (marca + queda + impacto)
+const CEL=256;
+function celula(im,r,c,x,y,w,h,aditivo){ctx.save();if(aditivo)ctx.globalCompositeOperation='lighter';ctx.drawImage(im,c*CEL,r*CEL,CEL,CEL,x,y,w,h);ctx.restore()}
+function pintaMob(c,im,pose,i,o){
+ let r=0,col=0;
+ if(pose==='idle'){r=0;col=i%2}else if(pose==='walk'){r=0;col=2+Math.floor(i*4/6)%4}
+ else if(pose==='punch'||pose==='s0'){r=1;col=Math.min(5,i)}
+ else if(pose==='hit'){r=2;col=i?1:0}else if(pose==='dead'){r=2;col=4}
+ const sc=o.scale||2,d=64*sc*.95;
+ c.save();c.translate(o.x||0,o.y||0);if(o.flip)c.scale(-1,1);if(o.filter)c.filter=o.filter;if(o.alpha!=null)c.globalAlpha=o.alpha;
+ c.drawImage(im,col*CEL,r*CEL,CEL,CEL,-d/2,-d*.92,d,d);   // os pés ficam em ~92% da altura da célula
+ c.restore();
+}
+const PINT={'zorvath:g':'mob_soldado'};
+if(window.MobArt&&MobArt.paint){
+ const pP=MobArt.paint;
+ MobArt.paint=function(c,key,pose,frame,o){
+  const nome=PINT[key],im=nome&&img(nome);
+  if(im){pintaMob(c,im,pose,frame,o||{});return}
+  return pP.apply(this,arguments);
+ };
+}
+function pintaProj(o){
+ const im=img('fx_cristal');if(!im)return false;
+ const ang=Math.atan2(o.vy,o.vx),fr=Math.floor(o.t*14)%4;
+ ctx.save();ctx.translate(o.x,o.y-10);ctx.rotate(ang);celula(im,0,fr,-55,-55,110,110,false);ctx.restore();return true;
+}
+function pintaImpacto(fx){
+ const im=img(fx.tipo==='chuva'?'fx_chuva':'fx_cristal');if(!im)return;
+ const fr=Math.min(5,Math.floor(fx.t/(fx.tipo==='chuva'?.085:.06))),d=fx.tipo==='chuva'?210:120;
+ ctx.save();ctx.translate(fx.x,fx.y);celula(im,fx.tipo==='chuva'?1:1,fr,-d/2,-d*.62,d,d,true);ctx.restore();
+}
+function pintaChuva(bm){
+ const im=img('fx_chuva');if(!im)return;
+ const k=Math.min(1,Math.max(0,1-bm.t/bm.dur)),w=bm.r*2.7;
+ ctx.save();ctx.translate(bm.x,bm.y);
+ celula(im,0,Math.min(3,Math.floor(k*4)),-w/2,-w/2,w,w,true);
+ if(bm.t<.36){const u=1-bm.t/.36,h=170;ctx.globalAlpha=Math.min(1,u*2.2);celula(im,0,u<.5?4:5,-h/2,-h*.62-(1-u)*210,h,h,false)}
+ ctx.restore();
+}
+
 let P_T=0;
 function pintaPrisma(q,p){
  const ativo=q.estado==='entrada';
@@ -293,6 +348,12 @@ integratedDepth=function(){
   if(!inStage())return list;
   const S=modeRun.stage,P=S.pecas;if(!P)return list;
   P_T=P.t;
+  if(S.def.id==='zorvath'){
+   // projéteis e chuva de cristais do Capitão com arte pintada (troca o desenho de fase_arcade quando as folhas carregaram)
+   if(img('fx_cristal')){for(let k=list.length-1;k>=0;k--)if(list[k].kind==='arc-proj')list.splice(k,1);for(const o of S.proj)list.push({kind:'cz-proj',y:o.y+20,priority:3,paint(){pintaProj(o)}})}
+   if(img('fx_chuva')){let j=0;for(const it of list)if(it.kind==='arc-bomb'){const bm=S.bombs[j++];if(bm&&bm.owner&&bm.owner.mob&&bm.owner.mob.chefe)it.paint=()=>pintaChuva(bm)}}
+   for(const fx of (P.fx||[]))list.push({kind:'cz-fx',y:fx.y+30,priority:4,paint(){pintaImpacto(fx)}});
+  }
   for(const q of P.pecas){
    if(q.tipo==='lasers')for(const p of q.pil){list.push({kind:'cz-pilar',y:BAND_BOT+30,priority:2,paint(){pintaPilar(q,p)}})}
    else if(q.tipo==='prismas'){
@@ -309,6 +370,6 @@ integratedDepth=function(){
  }catch(e){return list}
 };
 
-['pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])].forEach(arte);
+['mob_soldado','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])].forEach(arte);
 window.CruzadaPecas={CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
 })();

@@ -83,6 +83,26 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   return{temAliado:!!ali,antes,aos5s,final:q.estado,aberta:q.aberta,fase:S.phase}});
  ok(A.temAliado&&A.aos5s===0,'dupla: o aliado bot espera uns segundos antes de ajudar');
  ok(A.final==='ok'&&A.aberta&&A.fase==='walk','dupla: parado o jogador, o aliado bot resolve os prismas e o portão abre');
+ /* ---------- arte pintada: soldado, projétil de cristal e chuva do Capitão ---------- */
+ await p.waitForTimeout(1500);   // espera as folhas carregarem
+ const AR=await p.evaluate(()=>{
+  const S=modeRun.stage;const out={};
+  // soldado: desenha cada pose numa tela e conta os pixels pintados
+  const cv=document.createElement('canvas');cv.width=cv.height=300;const c=cv.getContext('2d');
+  const px=(pose,i)=>{c.clearRect(0,0,300,300);MobArt.paint(c,'zorvath:g',pose,i,{x:150,y:230,scale:2,flip:false});const d=c.getImageData(0,0,300,300).data;let n=0;for(let k=3;k<d.length;k+=4)if(d[k]>40)n++;return n};
+  out.poses=['idle','walk','punch','s0','hit','dead'].map(n=>px(n,1));
+  // projétil e chuva: ao sumirem, viram impacto; o desenho entra na lista
+  const dono=S.mobs[0]||(ArcadeAPI.spawnMob('e',3000,300));dono.mob.chefe=true;
+  S.proj.push({x:900,y:300,vx:300,vy:0,life:.01,dmg:0,owner:dono,r:8,t:0});
+  S.bombs.push({x:850,y:300,t:.02,dur:1.15,r:74,dmg:0,owner:dono});
+  S.proj.push({x:950,y:300,vx:300,vy:0,life:5,dmg:0,owner:dono,r:8,t:0});
+  step(1/60);step(1/60);step(1/60);
+  out.fx=(S.pecas.fx||[]).map(f=>f.tipo).sort().join();
+  const lista=integratedDepth().map(x=>x.kind);out.proj=lista.includes('cz-proj');out.fxLista=lista.includes('cz-fx');
+  return out});
+ ok(AR.poses.every(n=>n>1500),'o Soldado Cristalino pintado aparece em todas as poses (parado, andando, ataque, carga, dano, caído): '+AR.poses.join(','));
+ ok(AR.fx.includes('cristal')&&AR.fx.includes('chuva'),'projétil e bomba do Capitão viram efeito de impacto pintado ao sumir');
+ ok(AR.proj&&AR.fxLista,'o desenho pintado do projétil e do impacto entra na lista de desenho da fase');
  ok(errs.length===0,'sem erro de JavaScript: '+errs.join(' | '));
  await b.close();
 })();
