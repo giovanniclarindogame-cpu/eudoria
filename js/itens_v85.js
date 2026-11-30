@@ -158,7 +158,7 @@ window.itemUse=function(a,idx){
 const sorteia=()=>ITENS[Math.floor(Math.random()*ITENS.length)].id;
 const online=()=>{try{return !!(window.OnlineV46&&OnlineV46.match&&OnlineV46.match.on)}catch{return false}};
 // onde os rivais controlados pelo jogo usam item: duelos, equipes, liga, torneio, espelho, desafio, zona e a Caçada (o aliado). Não no Treino/Dojo nem na Sobrevivência.
-const modoOk=()=>{try{if(battleActivity==='training')return false;if(modeRun&&!(modeRun.hunt||['tournament','mirror','daily','zone'].includes(modeRun.id)))return false}catch{}return true};
+const modoOk=()=>{try{if(battleActivity==='training')return false;if(modeRun&&!(modeRun.hunt||['tournament','mirror','daily','zone','stage'].includes(modeRun.id)))return false}catch{}return true};
 const botBase=a=>!!a&&a!==(typeof p!=='undefined'?p:null)&&!a.itemDecoy&&!a.huntBoss&&!a.boss&&!a.mob&&!a.rmob&&!a.trainingDummy&&Array.isArray(a.kit)&&a.kit.length===6&&a.hp>0;
 const botCtl=a=>{if(!botBase(a))return false;if(SERVIDOR())return !!a.srvBot;if(online())return false;return modoOk()};
 function botDesejo(a){

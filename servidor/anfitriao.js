@@ -45,7 +45,7 @@ SRV.start=function(o){
  }
  if(trio)V3Kof.setup(o.teams[0],o.teams[1]);   // slot 0 = time "meu" do servidor, slot 1 = time do rival
 // nível e passivas da conta de cada jogador (o servidor guarda; vale em todos os modos online)
- if(window.PassivaV87&&Array.isArray(o.pg))SL.forEach((a,i)=>{const g=o.pg[i];if(g&&!SRV_isBot(o,i)&&a.skin===g.hero){try{PassivaV87.aplicaEm(a,g.lv,g.pas,cac?1:PassivaV87.NIVEL_PVP)}catch(e){}}});
+ if(window.PassivaV87&&Array.isArray(o.pg))SL.forEach((a,i)=>{const g=o.pg[i];if(g&&!SRV_isBot(o,i)&&a.skin===g.hero){try{PassivaV87.aplicaEm(a,g.lv,g.pas,cac?1:PassivaV87.NIVEL_PVP)}catch(e){}}else if(SRV_isBot(o,i)&&o.lvRef>1){try{PassivaV87.aplicaBot(a,o.lvRef,cac?1:PassivaV87.NIVEL_PVP)}catch(e){}}});   // bots: mesmo nível dos jogadores, build distribuída
  if(window.ItensV85)SL.forEach((a,i)=>ItensV85.equip(a,(o.it&&o.it[i])||null));   // acessório de cada vaga (vem do perfil; o servidor confere o id)
  SRV.bot=SL.map((_,i)=>!!(o.bots&&o.bots[i]));SL.forEach((a,i)=>{a.cwBot=SRV.bot[i]&&!!coroa;a.srvBot=SRV.bot[i];if(SRV.bot[i])a.oldBot=false});   // srvBot: o jogo decide quando o bot usa o item
  SRV.on=true;SRV.over=false;SRV.roundDone=false;SRV.snapT=0;SRV.dmg=SL.map(()=>0);SRV.ac=SL.map(()=>0);   // anti-farm: dano causado e ações de cada vaga na partida
