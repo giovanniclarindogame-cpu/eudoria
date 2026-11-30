@@ -351,7 +351,7 @@ function stageArt(id){
  im.onerror=()=>{rec.failed=true};
  const sala=id.split(':')[1];
  im.src=id==='zorvath'?'assets/cruzada_zorvath_v88/galeria.webp?v=1':
-   sala&&sala!=='trono'?'assets/cruzada_zorvath_v88/'+sala+'.webp?v=1':'assets/cruzada_v49/'+(sala?'zorvath':id)+'.webp?v=1';
+   sala&&sala!=='trono'?'assets/cruzada_zorvath_v88/'+sala+'.webp?v='+(sala==='encruzilhada'?2:1):'assets/cruzada_v49/'+(sala?'zorvath':id)+'.webp?v=1';
  return null;
 }
 function seamless(im){
