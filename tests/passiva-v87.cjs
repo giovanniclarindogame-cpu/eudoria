@@ -51,6 +51,18 @@ async function abre(b,q){
  const baseHp=Math.round(1000*(1+.05*9*.4)),T=E.t;   // no PvP o nível pesa 0,4
  ok(E.pv&&Math.abs(E.hp-Math.round(baseHp*(1+T.hp)))<2&&E.hp>baseHp,'no Casual: nível 10 + passivas aumentam a vida ('+E.hp+' > '+baseHp+')');
  ok(Math.abs(E.atk-(1+.04*9*.4)*(1+T.atk))<1e-6&&E.atk>1.14,'ataque = nível × passiva');
+ const troca=await p.evaluate(()=>{
+  const stats=p.v3stats,passivas=p.pv;
+  V3Modes.resetFighter(p,{keepHp:false});
+  const round=p.v3stats===stats&&p.pv===passivas&&p.hp===stats.hp;
+  V3Modes.special='kof';
+  V3Modes.swapHero(p,0,1000);
+  const semHeranca=!p.pv&&!p.v3stats&&p.max===1000&&reworkState(p).value===35;
+  V3Modes.swapHero(p,3,1000);
+  return {round,semHeranca,novas:!!p.pv&&p.max===stats.hp};
+ });
+ ok(troca.round,'rodadas preservam os atributos e as passivas do mesmo campeão');
+ ok(troca.semHeranca&&troca.novas,'trocar de campeão no Trio inicializa o recurso e aplica apenas a progressão do campeão que entrou');
  /* ---------- Ranqueada não leva nada ---------- */
  const L=await p.evaluate(()=>{battleActivity='league';matchMode='1v1';start();const r={nulo:!p.v3stats&&!p.pv,max:p.max};battleActivity='casual';return r});
  ok(L.nulo&&L.max<=1000,'na Ranqueada (liga) nem nível nem passivas valem');
@@ -117,6 +129,8 @@ async function abre(b,q){
  await q.screenshot({path:'/tmp/passiva.png'});
  await q.click('[data-pv="reset"]');
  ok(await q.evaluate(()=>PassivaV87.gasto(3)===0&&document.querySelector('.pv87-pts em').textContent==='6'),'Restaurar tudo devolve os pontos');
+ await q.setViewportSize({width:480,height:270});
+ ok(await q.evaluate(()=>{const grid=document.querySelector('.pv87-cols');return grid.scrollWidth<=grid.clientWidth}),'em 480 × 270, as três colunas cabem na tela');
  const e2=q.errs.filter(x=>!/404/.test(x));ok(e2.length===0,'tela sem erro (404 de ícone ainda sem arte é esperado): '+e2.join(' | '));
  await b.close();
 })();

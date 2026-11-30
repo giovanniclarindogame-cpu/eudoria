@@ -185,7 +185,7 @@ function trackVel(a,dt){
 const pack=a=>({vx:Math.round(a.v47?.vx||0),vy:Math.round(a.v47?.vy||0),x:r1(a.x),y:r1(a.y),a:r3(a.a||0),hp:Math.round(a.hp),mx:a.max,mp:Math.round(a.mp),st:Math.round(a.st),g:a.guard?1:0,mv:a.moving?1:0,cd:a.kit.map(id=>Math.round((a.cd[id]||0)*100)/100)});
 function sendSnap(){if(!M.host||!M.guest)return;(O.sendFast||O.send)({t:'snap',st:state,c:r3(count),tm:r1(time),h:pack(M.host),g:pack(M.guest)})}
 function applySnap(m){
- if(window.Carregamento&&Carregamento.esperando)Carregamento.liberar();   // 1º estado do anfitrião/servidor: a luta de lá começou
+ if(window.Carregamento&&state==='loading'&&(m.st==='count'||m.st==='fight'))Carregamento.liberar();   // 1º estado do anfitrião/servidor: a luta de lá começou
  // enquanto o nocaute da rodada passa na tela, o placar é decidido pela vida que veio no "end": o estado da rodada seguinte
  // (vida cheia nos dois) pode chegar antes do fim da sequência e faria o jogo achar que foi empate
  if(M.freeze){if(state==='count'||state==='end'||performance.now()-M.freezeAt>9000)M.freeze=false;else return}

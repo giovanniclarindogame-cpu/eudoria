@@ -187,6 +187,15 @@ start=function(){
  }catch(e){console.error('[Eldoria] passivas',e)}
  return r;
 };
+// Trio, Torneio e Coroa podem escolher ou trocar o campeão depois de start().
+const prevSwap=V3Modes.swapHero;
+V3Modes.swapHero=function(a,id,hp){
+ const r=prevSwap.apply(this,arguments);
+ if(a===p&&vale()&&(['kof','tour','crown'].includes(V3Modes.special))){
+  aplicaEm(a,lvDe(id),limpa(id),NIVEL_PVP);
+ }
+ return r;
+};
 let emHit=false;
 const prevHit=hit;
 hit=function(t,n,o,k,an,id){
@@ -283,7 +292,7 @@ function html(){
   const n=selNo.i===NP?noFinal(h,selNo.c):no(h,selNo.c,selNo.i,selNo.l);
   if(n){
    const r2=r[selNo.c],feito=r2.length>selNo.i,atual=r2.length===selNo.i,custo=selNo.i===NP?CUSTO_FINAL:1;
-   const acao=feito?(r2[selNo.i]===selNo.l?'<em class="ok">Aprendida</em>':'<em>Outra opção já escolhida</em>'):atual?(liv>=custo?`<button type="button" class="pv87-ok" data-pv="aprender">Aprender · ${custo} ponto${custo>1?'s':''}</button>`:'<em>Faltam pontos</em>'):'<em>Escolha os degraus de cima primeiro</em>';
+   const acao=feito?(r2[selNo.i]===selNo.l?'<em class="ok">Aprendida</em>':'<em>Outra opção já escolhida</em>'):atual?(liv>=custo?`<button type="button" class="pv87-ok" data-pv="aprender">Aprender · ${custo} ponto${custo>1?'s':''}</button>`:'<em>Faltam pontos</em>'):'<em>Escolha os degraus de baixo primeiro</em>';
    info=`<div class="pv87-info" style="--c:${CAMINHOS[selNo.c].cor}"><div><b>${selNo.i===NP?'★ ':''}${esc(n.n)}</b><span>${esc(n.d)}</span></div>${acao}</div>`;
   }
  }
