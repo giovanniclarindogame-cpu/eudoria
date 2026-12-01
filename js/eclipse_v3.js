@@ -27,7 +27,7 @@ hit=function(t,n,o,k,an,id){
  const repulse=on(o)&&id===KIT[0]&&!slamming&&t&&t!==o&&!t.v10Clone&&n>0;
  const x0=t?.x,y0=t?.y,hp=t?.hp,guard=!!t?.guard;
  const r=prevHit.apply(this,arguments);
- if(r&&hp>t.hp&&on(o)&&id===KIT[1]&&!t.v10Clone&&window.PassivaV87?.temFinal(o,'x')){
+ if(r&&hp>t.hp&&on(o)&&id===KIT[1]&&!t.v10Clone&&window.PassivaV87?.temFinal?.(o,'x')){
   const st=reworkState(o);st.barrierEnergy=Math.min(240,st.barrierEnergy+35);
  }
  if(repulse&&r&&!guard&&t.hp>0){
@@ -48,7 +48,7 @@ hit=function(t,n,o,k,an,id){
 
 /* ---------- esfera controlada: tocar de novo detona ---------- */
 const liveSphere=a=>Reforged.projectiles.find(e=>e.owner===a&&e.slot===2&&e.life>0&&!e.hit?.size&&(e.travel||0)>30);
-const esferaRaio=a=>window.PassivaV87?.temFinal(a,'f')?115:SPHERE_R;
+const esferaRaio=a=>window.PassivaV87?.temFinal?.(a,'f')?115:SPHERE_R;
 function detonate(a){
  const e=liveSphere(a);if(!e)return false;
  e.life=0;

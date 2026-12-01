@@ -145,7 +145,7 @@ function rwRelease(a,q){
   if(slot===4)s.turbo=5;
   if(slot===5)rwLaunch(a,slot,an,370+snap*2,450+snap,220+snap*1.5,25,{splash:80+snap*.8,knock:55,size:110+snap*1.4});
  }else if(a.skin===8){
-  if(slot===0){for(let i=0;i<3;i++)rwLater(a,i*(.14/(1+s.combo*.09)),()=>{if(rwArc(a,an,105,20,slot,1.8,2)){s.combo=Math.min(12,s.combo+1);s.comboTime=window.PassivaV87?.temFinal(a,'x')?2.4:1.4;}else{s.combo=0;s.comboTime=0;}});}
+  if(slot===0){for(let i=0;i<3;i++)rwLater(a,i*(.14/(1+s.combo*.09)),()=>{if(rwArc(a,an,105,20,slot,1.8,2)){s.combo=Math.min(12,s.combo+1);s.comboTime=window.PassivaV87?.temFinal?.(a,'x')?2.4:1.4;}else{s.combo=0;s.comboTime=0;}});}
   if(slot===1)rwLaunch(a,slot,an,390,520,100,15);
   if(slot===2)rwArc(a,an,110,65,slot,2,5,{air:.7});
   if(slot===3)rwDash(a,an,230,.26,()=>{}, {slot,pierce:true,damage:55,exposed:2});

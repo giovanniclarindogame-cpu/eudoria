@@ -52,7 +52,7 @@ rwCommit=function(a,q){
 /* ---------- dano: estágios, golpe no ar, marca Exposto ---------- */
 const prevHit=hit;
 hit=function(t,n,o,k,an,id){
- if(n>0&&on(t)&&t.rwCast?.slot===1&&!t.rwCast.released&&window.PassivaV87?.temFinal(t,'m'))n*=.75;
+ if(n>0&&on(t)&&t.rwCast?.slot===1&&!t.rwCast.released&&window.PassivaV87?.temFinal?.(t,'m'))n*=.75;
  let air=false,expo=false;
  if(on(o)&&t&&t!==o&&o.team!==t.team&&n>0){
   const s=reworkState(o),ts=reworkState(t);
@@ -80,7 +80,7 @@ const prevRelease=rwRelease;
 rwRelease=function(a,q){
  if(!(on(a)&&q.slot===5))return prevRelease.apply(this,arguments);
  const stage=stageOf(q.snapshot||0),n=[5,7,9][stage],tgt=enemy(a),fix=q.target||{x:a.x+Math.cos(q.angle)*200,y:a.y+Math.sin(q.angle)*200};
- const radius=window.PassivaV87?.temFinal(a,'f')?122:95;
+ const radius=window.PassivaV87?.temFinal?.(a,'f')?122:95;
  const where=()=>(tgt&&tgt!==a&&tgt.hp>0)?tgt:fix;
  try{rwFx(a,5,a.x,a.y,'cast',q.duration-q.release,{follow:true,angle:q.angle})}catch{}
  const U={a,radius,pts:[],t0:clock,final:null,boom:0,end:clock+.2+n*.1+1.4};ULTS.push(U);

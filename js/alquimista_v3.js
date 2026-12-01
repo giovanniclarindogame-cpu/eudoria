@@ -38,7 +38,7 @@ const prevCreate=rwCreateBlock;
 rwCreateBlock=function(a,x,y,wall=false,angle=a?.a){
  if(on(a)){const list=own(a).sort((u,v)=>(u.created||0)-(v.created||0));while(list.length>=MAX_BLOCKS){const o=list.shift();o.v3expired=true;rwDestroy(o)}}
  const o=prevCreate.apply(this,arguments);
- if(o&&on(a)){o.life=LIFE;o.v3near=0;if(o.wall&&window.PassivaV87?.temFinal(a,'m')){o.max+=120;o.hp+=120}}
+ if(o&&on(a)){o.life=LIFE;o.v3near=0;if(o.wall&&window.PassivaV87?.temFinal?.(a,'m')){o.max+=120;o.hp+=120}}
  return o;
 };
 
@@ -112,7 +112,7 @@ step=function(dt){
   if(alive){
    TRACK.set(o,o.owner);
    // transmutação em aço
-   if(!o.wall&&!o.v3steel){if(dist(o,o.owner)<=STEEL_R&&o.owner.hp>0){o.v3near=(o.v3near||0)+dt;if(o.v3near>=(window.PassivaV87?.temFinal(o.owner,'x')?1.5:STEEL_T)){o.v3steel=true;o.v3steelAt=clock;o.max=STEEL_HP;o.hp=STEEL_HP}}}
+   if(!o.wall&&!o.v3steel){if(dist(o,o.owner)<=STEEL_R&&o.owner.hp>0){o.v3near=(o.v3near||0)+dt;if(o.v3near>=(window.PassivaV87?.temFinal?.(o.owner,'x')?1.5:STEEL_T)){o.v3steel=true;o.v3steelAt=clock;o.max=STEEL_HP;o.hp=STEEL_HP}}}
    // espinhos da muralha
    if(o.wall)for(const t of opponents(o.owner)){
     if(t.hp<=0||t.v10Clone)continue;
@@ -137,7 +137,7 @@ step=function(dt){
   if(e.life>0&&Reforged.projectiles.includes(e)){T.last={x:e.x,y:e.y};continue}
   THROWN.splice(i,1);
   if(!e.hit?.size&&e.travel<e.range-12){
-   const radius=e.v3steel&&window.PassivaV87?.temFinal(T.a,'f')?105:SHATTER_R;
+   const radius=e.v3steel&&window.PassivaV87?.temFinal?.(T.a,'f')?105:SHATTER_R;
    rwArea(T.a,T.last.x,T.last.y,radius,SHATTER_DMG,0,14);
    SHATTERS.push({x:T.last.x,y:T.last.y,t:clock,radius});
   }

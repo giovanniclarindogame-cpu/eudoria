@@ -43,7 +43,7 @@ rwRelease=function(a,q){
  if(on(a)&&q.slot===2){
   for(const t of opponents(a)){
    if(t.hp<=0||t.v10Clone)continue;
-   const d=dist(a,t),limite=window.PassivaV87?.temFinal(a,'x')?300:HOOK_MAX;
+   const d=dist(a,t),limite=window.PassivaV87?.temFinal?.(a,'x')?300:HOOK_MAX;
    if(d<HOOK_MIN+(t.r||0)*.5||d>limite||!rwVisible(a,t))continue;
    const g=Math.atan2(a.y-t.y,a.x-t.x),pull=Math.max(0,d-HOOK_TO);
    const from={x:t.x,y:t.y};
@@ -64,10 +64,10 @@ hit=function(t,n,o,k,an,id){
  if(on(o)&&id===KIT[3]&&n>0&&!isDot())n*=DASH_MUL;
  const holding=on(t)&&t.rwCast?.holding&&t.rwCast.slot===0?t.rwCast:null,cd0=holding?t.cd[KIT[0]]:0;
  const before=t?.hp,r=prevHit.call(this,t,n,o,k,an,id);
- if(holding&&!t.rwCast&&t.hp>0&&before-t.hp<(window.PassivaV87?.temFinal(t,'m')?65:FIRM)){   // golpe fraco: a carga continua
+ if(holding&&!t.rwCast&&t.hp>0&&before-t.hp<(window.PassivaV87?.temFinal?.(t,'m')?65:FIRM)){   // golpe fraco: a carga continua
   t.rwCast=holding;reworkState(t).charge=holding;t.cast=99;t.skillLock=99;t.cd[KIT[0]]=cd0;t.v3firmFx=clock;
  }
- const presa=on(o)&&(id===KIT[3]||(id===KIT[0]&&o.rwCast?.v3level===3&&window.PassivaV87?.temFinal(o,'f')));
+ const presa=on(o)&&(id===KIT[3]||(id===KIT[0]&&o.rwCast?.v3level===3&&window.PassivaV87?.temFinal?.(o,'f')));
  if(r&&presa&&t&&t!==o&&before>t.hp&&t.hp>0&&!t.v10Clone){o.v3f={t,n:3,at:clock};t.v3preyFx=clock;try{float(t.x,t.y-80,'PRESA!','#7be0a8')}catch{}}
  return r;
 };

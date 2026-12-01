@@ -14,7 +14,7 @@ if(!window.COMBAT_V3||!window.V3API||/[?&]ninja=0/.test(location.search))return;
 const {isHero}=V3API,H=1,KIT=CHAMPIONS[H].kit;
 const READ_WIN=.45,BACK_WIN=1.2,BACK_MUL=1.25,BACK_STUN=.35,SYNC_WIN=1.2;
 const on=a=>!!a&&isHero(a)&&a.skin===H&&!a.copySource;
-const janelaLeitura=a=>window.PassivaV87?.temFinal(a,'m') ? .65 : READ_WIN;
+const janelaLeitura=a=>window.PassivaV87?.temFinal?.(a,'m') ? .65 : READ_WIN;
 const isDot=()=>typeof originalDot!=='undefined'&&originalDot;
 
 {const f=(window.V3_DMG_MUL&&V3_DMG_MUL[H])||1;
@@ -56,7 +56,7 @@ hit=function(t,n,o,k,an,id){
  let back=false;
  if(on(o)&&clock<=(o.v3back??-9)&&n>0&&t&&t!==o&&!t.v10Clone&&!isDot()&&id!==KIT[1]&&o.kit.includes(id)){n*=BACK_MUL;back=true}
  const hp=t?.hp,r=prevHit.call(this,t,n,o,k,an,id);
- if(back&&r&&id===KIT[0]&&hp>t.hp&&t.hp>0&&window.PassivaV87?.temFinal(o,'f'))t.slow=Math.max(t.slow||0,1.2);
+ if(back&&r&&id===KIT[0]&&hp>t.hp&&t.hp>0&&window.PassivaV87?.temFinal?.(o,'f'))t.slow=Math.max(t.slow||0,1.2);
  if(back&&r){o.v3back=0;t.root=Math.max(t.root||0,BACK_STUN);try{rwCancelCharge(t)}catch{}try{float(t.x,t.y-78,'PELAS COSTAS!','#bfe8ff')}catch{}}
  return r;
 };

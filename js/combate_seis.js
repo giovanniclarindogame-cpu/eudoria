@@ -117,7 +117,7 @@ rwRelease=function(a,q){if(a.skin>=6)return originalRelease(a,q);const s=reworkS
    }});
   }
   if(slot===2){
-   const range=380+stage*60,ticks=6+stage*2,charge=q.charge||0,total=(90+150*charge)*(1+stage*.2),width=18+stage*8+charge*15+(q.v3perfect&&window.PassivaV87?.temFinal(a,'f')?12:0);
+   const range=380+stage*60,ticks=6+stage*2,charge=q.charge||0,total=(90+150*charge)*(1+stage*.2),width=18+stage*8+charge*15+(q.v3perfect&&window.PassivaV87?.temFinal?.(a,'f')?12:0);
    rwFx(a,slot,a.x,a.y,'concentrated-wave',.7,{follow:true,angle,stage,charge,range,width,cast:q});
    for(let i=0;i<ticks;i++)rwLater(a,.04+i*.54/(ticks-1),()=>{
     if(!a.copySource&&a.rwCast!==q)return;
@@ -210,7 +210,7 @@ step=function(dt){const active=state==='fight',generation=Reforged.generation;or
  for(const a of actors){if(a.hp<=0)continue;const s=reworkState(a);s.domainLock=Math.max(0,(s.domainLock||0)-dt);if(a.skin>=6)continue;
   for(const k of ['spiritForm','breathing','instinct','eye','barrierBroken','pactAdult'])s[k]=Math.max(0,s[k]-dt);
   if(a.skin===0&&s.stage>0&&!(a.rwCast?.holding&&a.rwCast.slot===4)){s.value=Math.max(0,s.value-(s.stage===2?12:7)*dt);if(s.value===0){s.stage--;s.value=s.stage?30:0;}}
-  if(a.skin===3&&clock-s.lastGain>(window.PassivaV87?.temFinal(a,'x')?4:2.5))s.value=Math.max(0,s.value-18*dt);
+  if(a.skin===3&&clock-s.lastGain>(window.PassivaV87?.temFinal?.(a,'x')?4:2.5))s.value=Math.max(0,s.value-18*dt);
   if(a.skin===4&&!s.barrier&&s.barrierBroken<=0&&clock-s.barrierHit>3)s.barrierEnergy=Math.min(240,s.barrierEnergy+24*dt);
  }
  for(const o of objects){if(o.life<=0)continue;
