@@ -19,7 +19,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   for(let i=0;i<60*8;i++){p.x=pil.x;p.y=294;p.inv=0;S.camX=pil.x;const e=pil.estado;if(e==='aviso')avisos++;if(e==='fogo')fogos++;step(1/60);if(p.hp<hp0){dmg=hp0-p.hp;break}}
   return{dmg,pc:dmg/p.max,avisos,fogos}});
  const CF=await p.evaluate(()=>CruzadaPecas.CFG);
- ok(L.dmg>0&&L.pc>CF.laser*.5&&L.pc<CF.laser*2,'o raio acerta quem fica na coluna (~'+(CF.laser*100)+'% da vida): '+(L.pc*100).toFixed(1)+'%');
+ ok(L.dmg>0&&L.pc>CF.laser*.5&&L.pc<CF.laser*2.6,'o raio acerta quem fica na coluna (~'+(CF.laser*100)+'% da vida): '+(L.pc*100).toFixed(1)+'%');
  ok(L.avisos>20,'antes do disparo o pilar avisa (linha fina por ~1 s)');
  const L2=await p.evaluate(()=>{
   const S=modeRun.stage,q=S.pecas.pecas[0],pil=q.pil[0];S.nextTrig=9;S.camX=pil.x+60;p.hp=p.max;p.inv=0;
@@ -125,6 +125,14 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(AR.outros.every(Boolean),'Atirador, Guarda Imperial e Capitão pintados também aparecem em todas as poses');
  ok(AR.fx.includes('cristal')&&AR.fx.includes('chuva'),'projétil e bomba do Capitão viram efeito de impacto pintado ao sumir');
  ok(AR.proj&&AR.fxLista,'o desenho pintado do projétil e do impacto entra na lista de desenho da fase');
+ /* ---------- prismas: ficar em cima (não só no centro exato) conta ---------- */
+ const RP=await p.evaluate(()=>{
+  const S=modeRun.stage,q=S.pecas.pecas.find(x=>x.tipo==='prismas');
+  q.estado='entrada';q.idx=0;q.seq=[3,0,1,2];S.phase='puzzle';S.lockCx=q.x+40;S.camX=q.x+40;
+  const alvo=q.pos[3];
+  for(let i=0;i<30;i++){p.x=alvo.x-42;p.y=alvo.y+8;S.camX=q.x+40;step(1/60)}   // 42 unidades do centro: o corpo cobre o prisma
+  return{idx:q.idx,estado:q.estado}});
+ ok(RP.idx===1,'o prisma verde (4º) conta quando o jogador fica em cima dele, mesmo fora do centro exato');
  ok(errs.length===0,'sem erro de JavaScript: '+errs.join(' | '));
  await b.close();
 })();

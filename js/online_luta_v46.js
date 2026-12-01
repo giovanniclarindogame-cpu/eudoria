@@ -38,7 +38,7 @@ function begin(role,m){
  // Disputa da Coroa (só pelo servidor): 4 jogadores, cada um por si; eu sou sempre o "p" e os outros três são b, c e d
  const ffa=role==='guest'&&m.modo==='coroa'&&Array.isArray(m.hs)&&m.hs.length===4&&m.hs.every(ok)&&m.slot>=0&&m.slot<4;
  const cac=role==='guest'&&m.modo==='cacada'&&Array.isArray(m.hs)&&m.hs.length===2&&m.hs.every(ok)&&(m.slot===0||m.slot===1);   // Caçada do Dia: dois amigos juntos contra o chefe
- const cru=role==='guest'&&m.modo==='cruzada'&&Array.isArray(m.hs)&&m.hs.length===2&&m.hs.every(ok)&&(m.slot===0||m.slot===1);   // Cruzada: dois jogadores juntos pela fase
+ const cru=role==='guest'&&m.modo==='cruzada'&&Array.isArray(m.hs)&&(m.hs.length===2||m.hs.length===1)&&m.hs.every(ok)&&(m.slot===0||(m.slot===1&&m.hs.length===2));   // Cruzada: dois jogadores juntos pela fase
  const trio=role==='guest'&&m.modo==='trio'&&Array.isArray(m.teams)&&m.teams.length===2&&m.teams.every(t=>Array.isArray(t)&&t.length===3&&t.every(ok))&&(m.slot===0||m.slot===1);
   const mine=(x2||ffa||cac||cru)?m.hs[m.slot]:trio?m.teams[m.slot][0]:(role==='host'?m.hh:m.gh),foe=trio?m.teams[1-m.slot][0]:role==='host'?m.gh:m.hh;
  if(!ok(mine)||(!x2&&!ffa&&!cac&&!cru&&!ok(foe)))return;
@@ -52,7 +52,7 @@ function begin(role,m){
  const modo=x2?'2v2':'1v1';
  if(ffa)V3Modes.pending='crown';
  if(trio)V3Modes.pending='kof';   // série de 3 lutas: o duelo em rounds não entra junto
- try{if(cru){ArcadeAPI.setSave({sel:'zorvath',team:'duo',cleared:{}});ArcadeAPI.startStage()}else if(cac)HuntAPI.launch({team:'duo'});else{lobbyPrefs.mode=modo;queueMatch(modo)}}catch(e){console.error('[Eldoria online] início',e)}finally{Math.random=R}
+ try{if(cru){ArcadeAPI.setSave({sel:'zorvath',team:m.hs.length===1?'solo':'duo',cleared:{}});ArcadeAPI.startStage()}else if(cac)HuntAPI.launch({team:'duo'});else{lobbyPrefs.mode=modo;queueMatch(modo)}}catch(e){console.error('[Eldoria online] início',e)}finally{Math.random=R}
  if(!p||!b||state==='select'){M.on=false;document.body.classList.remove('v46-match');try{toast('Não foi possível começar a luta.')}catch{}return backToLobby(false)}
  if(x2)return begin2(m);
  if(cru)return beginCruz(m);
@@ -94,17 +94,16 @@ function beginCaca(m){
 }
 // Cruzada online: o jogo local tem [p, aliado] na fase; eu sou sempre o "p". Os monstros, tiros, peças e câmera vêm do servidor.
 function beginCruz(m){
- const s=m.slot,mate=s^1,ps=Array.isArray(m.ps)?m.ps:[],ally=actors.find(a=>a!==p&&a.team===0&&!a.mob);
- if(!ally||!modeRun||!modeRun.stage){M.on=false;try{toast('Não foi possível começar a Cruzada.')}catch{}return backToLobby(false)}
- if(s===1){const x=p.x,y=p.y,a=p.a;p.x=ally.x;p.y=ally.y;p.a=ally.a;ally.x=x;ally.y=y;ally.a=a}
- try{V3Modes.swapHero(ally,m.hs[mate],1000)}catch{}
- p.label=String(ps[s]?.name||S.me?.name||'Você').slice(0,16);ally.label=String(ps[mate]?.name||'Aliado').slice(0,16);
+ const s=m.slot,mate=s^1,ps=Array.isArray(m.ps)?m.ps:[],solo=m.hs.length===1,ally=solo?null:actors.find(a=>a!==p&&a.team===0&&!a.mob);
+ if((!solo&&!ally)||!modeRun||!modeRun.stage){M.on=false;try{toast('Não foi possível começar a Cruzada.')}catch{}return backToLobby(false)}
+ if(ally&&s===1){const x=p.x,y=p.y,a=p.a;p.x=ally.x;p.y=ally.y;p.a=ally.a;ally.x=x;ally.y=y;ally.a=a}
+ if(ally)try{V3Modes.swapHero(ally,m.hs[mate],1000)}catch{}
+ p.label=String(ps[s]?.name||S.me?.name||'Você').slice(0,16);if(ally)ally.label=String(ps[mate]?.name||'Aliado').slice(0,16);
  modeRun.stage.guest=true;
  M.remote=null;M.host=M.guest=null;
- const Ea={a:ally,slot:mate,target:null,mv:0,pred:[]};
- M.rem.push(Ea);M.bySlot[mate]=Ea;
+ if(ally){const Ea={a:ally,slot:mate,target:null,mv:0,pred:[]};M.rem.push(Ea);M.bySlot[mate]=Ea}
  try{V3Modes.rebuildPlayerUI()}catch{}
- try{V3Modes.banner('CRUZADA',`${p.label} e ${ally.label} · Marcha Cristalina`,2400)}catch{}
+ try{V3Modes.banner('CRUZADA',ally?`${p.label} e ${ally.label} · Marcha Cristalina`:`${p.label} · Marcha Cristalina (solo)`,2400)}catch{}
 }
 function begin2(m){
  const s=m.slot,mate=s^1,en=s<2?[2,3]:[0,1],ps=Array.isArray(m.ps)?m.ps:[];

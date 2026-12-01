@@ -139,7 +139,7 @@ function procurarAgora(modo,op){
  if(modo==='1v1'||modo==='2v2'||modo==='trio'||modo==='coroa'||modo==='cacada'||modo==='cruzada')S.modo=modo;if(!['2v2','trio','coroa','cacada','cruzada'].includes(S.modo))S.modo='1v1';
  cleanup();S.team=null;S.mode='server';S.role='guest';S.err='';S.busy='';S.qt=Date.now();S.online=0;S.fila=0;S.fase='fila';S.procurando=true;S.sala=null;S.me={...profile()};S.them=null;S.ready=S.theirReady=false;
  S.amigo=op&&op.cid?String(op.amigo||'amigo'):'';   // convite de amigo: espera o amigo chegar na sala em vez de procurar rivais
- return !!abrirSocket(()=>send({t:'fila',p:profile(),modo:S.modo,cid:op&&op.cid?op.cid:undefined,pin:S.modo==='cruzada'&&window.CruzadaPin?CruzadaPin.pin():undefined}));
+ return !!abrirSocket(()=>send({t:'fila',p:profile(),modo:S.modo,cid:op&&op.cid?op.cid:undefined,pin:S.modo==='cruzada'&&window.CruzadaPin?CruzadaPin.pin():undefined,solo:S.modo==='cruzada'&&op&&op.solo?1:undefined}));
 }
 // volta para a partida que ficou aberta no servidor (um bot estava no seu lugar)
 function reconectar(){
@@ -421,7 +421,7 @@ function lobbyHtml(){
     <div class="v46-fighter red"><i class="v46-plat"></i>${tc?spr(tc.id,'flip'):'<span class="v46-q">?</span>'}</div>`;
  const bottomHtml=`<div class="v46-bottom"><span class="v45-ping">${svg('wifi')}<b id="v45Ping">${S.rtt==null?'…':S.rtt+' ms'}</b></span><div class="v46-grid" role="listbox" aria-label="Seu campeão">${tiles}</div>
    <button class="v46-go ${S.ready?'cancel':''}" data-v45="ready" ${(trio?S.team.length===3:(srv||th))?'':'disabled'}>${S.ready?'CANCELAR':trio&&S.team.length<3?S.team.length+'/3':'PRONTO'}</button></div>`;
- if(cac&&window.SalaCacada)return SalaCacada.html({cruz:S.modo==='cruzada',mc,me,mate:sa.ps[mateSlot],matePick,ready:S.ready,mateReady:mateBot||!!sa.ready[mateSlot],secs,bottom:bottomHtml,esc,artSrc,faceSrc});
+ if(cac&&window.SalaCacada)return SalaCacada.html({cruz:S.modo==='cruzada',solo:S.modo==='cruzada'&&sa.n===1,mc,me,mate:sa.ps[mateSlot],matePick,ready:S.ready,mateReady:mateBot||!!sa.ready[mateSlot],secs,bottom:bottomHtml,esc,artSrc,faceSrc});
  return `<div class="v46-sel" style="--me:${mc.color};--th:${tc?.color||'#e2264d'}">
   <div class="v46-stage">
    <div class="v46-art left"><img src="${esc(artSrc(mc.id))}" alt=""></div>

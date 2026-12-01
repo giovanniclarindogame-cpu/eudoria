@@ -37,7 +37,9 @@ function aviso(big,small){   // mesmo cartaz da fase (#arcBanner)
  el.className='';void el.offsetWidth;const art=img('faixa');el.innerHTML=art?`<div class="czf" style="background-image:url(assets/cruzada_zorvath_v88/faixa.webp?v=1)"><b>${big}</b>${small?`<small>${small}</small>`:''}</div>`:`<b>${big}</b>${small?`<small>${small}</small>`:''}`;el.className='show go';
 }
 function dano(a,pc,fonte){   // dano de ambiente: o dono é o "fantasma" da fase (equipe 1)
- try{const n=Math.round(a.max*pc);if(fonte&&a.inv>0)return;const P=modeRun.stage.pecas;hit(a,n,(P&&P.dono)||b,0,0)}catch(e){}
+ try{const n=Math.round(a.max*pc);if(fonte&&a.inv>0)return;
+  const ehBot=a.srvBot||(typeof p!=='undefined'&&a!==p&&!(window.__SRV&&window.__SRV.on));   // o aliado bot não entra de propósito nas armadilhas: não leva dano delas
+  if(ehBot)return;const P=modeRun.stage.pecas;hit(a,n,(P&&P.dono)||b,0,0)}catch(e){}
 }
 
 /* ------------------------------ montagem ------------------------------ */
@@ -263,7 +265,7 @@ function prismas(q,P,S,dt){
    a._pris=a._pris||{};a._pt=a._pt||{};
    q.pos.forEach(p=>{
     if(q.estado!=='entrada')return;
-    const on=Math.hypot(a.x-p.x,a.y-p.y)<34;
+    const on=Math.hypot(a.x-p.x,(a.y-p.y)*1.15)<48;   // raio folgado: ficar em cima do prisma (não só no centro exato) basta
     if(on){
      a._pt[p.i]=(a._pt[p.i]||0)+dt;
      p.lit=Math.max(p.lit,Math.min(.7,a._pt[p.i]/.3*.7));   // brilha aos poucos enquanto você fica em cima
@@ -353,7 +355,10 @@ function cristal(x,y,h,w,cor,luz){
 function pintaPilar(q,p){
  const e=p.estado||'ocioso',topo=BAND_TOP-18,fundo=BAND_BOT+14;
  const nome=e==='fogo'?'pilar_2':e==='aviso'?'pilar_1':'pilar_0';
- if(!sprite(nome,p.x,BAND_TOP+8,86)){cristal(p.x,topo+10,34,13,'#c58bff',e==='ocioso'?.2:1);cristal(p.x,fundo+16,34,13,'#c58bff',e==='ocioso'?.2:1)}
+ // emissor virado para baixo: a arte tem o olho do pilar à direita; girada 90° o olho aponta para o chão, de onde sai o feixe
+ const imP=img(nome);
+ if(imP){const k=70/200;ctx.save();ctx.translate(p.x,BAND_TOP+14);ctx.rotate(Math.PI/2);ctx.drawImage(imP,-96*k,-86*k,imP.naturalWidth*k,imP.naturalHeight*k);ctx.restore()}
+ else{cristal(p.x,topo+10,34,13,'#c58bff',e==='ocioso'?.2:1);cristal(p.x,fundo+16,34,13,'#c58bff',e==='ocioso'?.2:1)}
  if(e==='aviso'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='#e8b8ff';ctx.globalAlpha=.35+.3*Math.sin(P_T*30);ctx.lineWidth=3;ctx.setLineDash([9,6]);ctx.beginPath();ctx.moveTo(p.x,topo+14);ctx.lineTo(p.x,fundo);ctx.stroke();ctx.restore()}
  if(e==='fogo'){
   ctx.save();ctx.globalCompositeOperation='lighter';
