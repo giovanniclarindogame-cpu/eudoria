@@ -80,6 +80,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   let fim=false;for(let i=0;i<40&&!fim;i++){await A.waitForTimeout(500);fim=await A.evaluate(()=>state==='end'||!!(modeRun&&modeRun.settled))}
   ok(fim,'ao vencer, o navegador mostra o fim da fase');
   ok(await A.evaluate(()=>modeRun.stage.corpses.length===0),'os corpos somem da fase online após a queda');
+  /* ---------- Cruzada SOLO: começa na hora, só o jogador ---------- */
+  const C=await abre('Caio');
+  await C.evaluate(()=>{localStorage.setItem('eldoria.cruzada.pin','3108');OnlineV45.procurar('cruzada',{solo:true})});
+  await C.waitForTimeout(2500);
+  await C.evaluate(()=>{try{OnlineV45.send({t:'ready',v:1})}catch{}});
+  let onC=false;for(let i=0;i<60&&!onC;i++){await C.waitForTimeout(500);onC=await C.evaluate(()=>typeof modeRun!=='undefined'&&!!(modeRun&&modeRun.stage&&modeRun.stage.guest))}
+  ok(onC,'Cruzada solo: começa sem esperar dupla nem bot');
+  await C.waitForTimeout(2500);
+  const solo=await C.evaluate(()=>({jog:actors.filter(a=>a.team===0).length,duo:modeRun.stage.duo}));
+  ok(solo.jog===1&&!solo.duo,'no solo só há o jogador na fase (sem aliado) e os monstros têm a vida normal');
+  await C.evaluate(()=>{OnlineV45.send({t:'teste',cz:{cam:900,nt:0,x:780}})});await C.waitForTimeout(3500);
+  ok(await C.evaluate(()=>modeRun.stage.mobs.length>0),'no solo os monstros do servidor aparecem');
   ok(errs.length===0,'sem erro de JavaScript: '+errs.slice(0,3).join(' | '));
  }finally{await b.close();sv.kill()}
 })();

@@ -160,6 +160,10 @@ function entrarNaFila(j, modo) {
   j.modo = FILAS[modo] ? modo : '1v1'; j.time = null; j.filaDesde = Date.now();
   const f = filaDe(j); f.push(j);
   j.estado = 'fila'; if (j.contaId) presenca(j.contaId);
+  if (j.solo && j.modo === 'cruzada') {   // Cruzada solo: começa na hora, sem dupla e sem bot
+    const i = f.indexOf(j); if (i >= 0) f.splice(i, 1);
+    return criarPartida([j], 'cruzada', null, { solo: true });
+  }
   f.forEach((x, i) => enviar(x.ws, JSON.stringify({ t: 'fila', pos: i + 1, n: f.length, precisa: TAM[j.modo], online: onlineN() })));
   tentarParear();
 }
@@ -194,8 +198,9 @@ function completarComBots() {
 }
 setInterval(completarComBots, 1000).unref();
 
-function criarPartida(jog, modo, fixos) {
-  const id = proxId++, e = aquecidas.shift() || novoWorker(), n = TAM[modo];
+function criarPartida(jog, modo, fixos, opc) {
+  const solo = !!(opc && opc.solo);
+  const id = proxId++, e = aquecidas.shift() || novoWorker(), n = solo ? 1 : TAM[modo];
   // vagas: os jogadores nas primeiras vagas, bots (IA difícil) nas que faltam
   // (revanche: `fixos` = vaga a vaga, { j } = jogador no mesmo lugar de antes, { perfil } = o mesmo bot de antes)
   const usados = new Set(jog.map(j => j.perfil.hero));
@@ -211,7 +216,7 @@ function criarPartida(jog, modo, fixos) {
   if (ref) stats.partidasComBot++;
   // fase 'sel': os rivais já foram achados e cada um escolhe o campeão (e confirma). Depois vem a fase 'jogo': a thread cria a luta, e ela
   // só começa quando todos terminam de carregar (mensagem 'pronto'); jogos de versão antiga (build < 2) não avisam: contam como prontos
-  const p = { id, e, modo, slots, fase: 'sel', fim: false, criada: Date.now(), pronto_sel: slots.map(s => !s.j), prontos: slots.map(s => !s.j || s.j.build < 2), iniciada: false, liberada: false, timerLiberar: null, timerSel: null, timerVazia: null };
+  const p = { id, e, modo, solo, slots, fase: 'sel', fim: false, criada: Date.now(), pronto_sel: slots.map(s => !s.j), prontos: slots.map(s => !s.j || s.j.build < 2), iniciada: false, liberada: false, timerLiberar: null, timerSel: null, timerVazia: null };
   e.p = p; partidas.set(id, p); stats.partidasCriadas++;
   slots.forEach((s, i) => { if (s.j) { s.j.partida = p; s.j.slot = i; s.j.estado = 'partida'; } else if (modo === 'trio') s.time = [...Array(10).keys()].sort(() => Math.random() - .5).slice(0, 3); });
   jog.forEach(x => { if (x.contaId) presenca(x.contaId); });
@@ -243,7 +248,7 @@ function criarPartida(jog, modo, fixos) {
     });
     slots.forEach((s, i) => { if (s.j) enviar(s.j.ws, JSON.stringify(p.matchObj(i))); });
     const bots = slots.map(s => !s.j), hs = slots.map(s => s.perfil.hero), nomes = slots.map(s => s.perfil.name), its = slots.map(s => s.perfil.item || null);
-    if (modo === '2v2' || modo === 'coroa' || modo === 'cacada' || modo === 'cruzada') e.w.postMessage({ k: 'iniciar', modo, seed, h: hs, n: nomes, it: its, bots, pg, lvRef });
+    if (modo === '2v2' || modo === 'coroa' || modo === 'cacada' || modo === 'cruzada') e.w.postMessage({ k: 'iniciar', modo, seed, h: hs, n: nomes, it: its, bots, pg, lvRef, solo: !!p.solo });
     else if (modo === 'trio') { e.w.postMessage({ k: 'iniciar', modo, seed, h0: teams[0][0], h1: teams[1][0], teams, n0: nomes[0], n1: nomes[1], it: its, bots, pg, lvRef }); }
     else e.w.postMessage({ k: 'iniciar', seed, h0: hs[0], h1: hs[1], n0: nomes[0], n1: nomes[1], it: its, bots, pg, lvRef });
     p.iniciada = true; p.timerLiberar = setTimeout(() => liberar(p), 30000); checarLiberar(p);
@@ -459,7 +464,7 @@ function tratar(j, texto) {
   switch (m.t) {
     case 'ping': return enviar(j.ws, JSON.stringify({ t: 'pong', at: m.at }));
     case 'perfil': j.perfil = perfil(m.p); j.perfil.hero = heroiOk(j, j.perfil.hero); return;
-    case 'fila': if (m.cid) return entrarNoConvite(j, m); if (j.estado === 'fila' || (j.partida && !j.partida.fim)) return; if (m.modo === 'cruzada' && !pinCruzadaOk(m.pin)) return enviar(j.ws, JSON.stringify({ t: 'erro', m: 'pin', texto: 'A Cruzada ainda está em teste.' })); if (m.p) { j.perfil = perfil(m.p); j.perfil.hero = heroiOk(j, j.perfil.hero); } entrarNaFila(j, m.modo); return;
+    case 'fila': if (m.cid) return entrarNoConvite(j, m); if (j.estado === 'fila' || (j.partida && !j.partida.fim)) return; if (m.modo === 'cruzada' && !pinCruzadaOk(m.pin)) return enviar(j.ws, JSON.stringify({ t: 'erro', m: 'pin', texto: 'A Cruzada ainda está em teste.' })); if (m.p) { j.perfil = perfil(m.p); j.perfil.hero = heroiOk(j, j.perfil.hero); } j.solo = m.modo === 'cruzada' && !!m.solo; entrarNaFila(j, m.modo); return;
     case 'reconectar': if (j.estado === 'fila' || j.partida) return; return reconectar(j);
     case 'cancelar': { saiuDoConvite(j); for (const f of todasFilas) { const i = f.indexOf(j); if (i >= 0) f.splice(i, 1); } if (j.estado === 'fila') { j.estado = 'ocioso'; if (j.contaId) presenca(j.contaId); } return enviar(j.ws, JSON.stringify({ t: 'ocioso' })); }
     case 'revanche': return pedirRevanche(j);

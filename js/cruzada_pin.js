@@ -36,13 +36,14 @@ function abrir(){
  let el=document.getElementById('czEntrada');if(el)el.remove();
  el=document.createElement('div');el.id='czEntrada';el.className='czpin';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
  el.innerHTML=`<div class="czpin-box"><b>CRUZADA · A MARCHA CRISTALINA</b><p>Atravesse o corredor do trono: raios de cristal, prismas, piso rachado e o Capitão Cristalino. Só a 1ª vitória do dia dá recompensa.</p>
-  <div class="czpin-btns" style="flex-direction:column"><button type="button" class="czpin-ok" data-cz="fila">🔎 Procurar dupla <small style="display:block;font-weight:700">se ninguém aparecer em 20 s, entra um bot</small></button>
+  <div class="czpin-btns" style="flex-direction:column"><button type="button" class="czpin-ok" data-cz="solo">🧍 Jogar solo <small style="display:block;font-weight:700">começa na hora, só você contra a fase</small></button><button type="button" class="czpin-c" data-cz="fila">🔎 Procurar dupla <small style="display:block;font-weight:700">se ninguém aparecer em 20 s, entra um bot</small></button>
   <button type="button" class="czpin-c" data-cz="amigo">👥 Jogar com um amigo</button><button type="button" class="czpin-c" data-cz="x">Fechar</button></div></div>`;
  document.body.appendChild(el);
  el.addEventListener('click',e=>{
   const b=e.target.closest('[data-cz]');if(e.target===el||(b&&b.dataset.cz==='x')){el.remove();return}
   if(!b)return;el.remove();
-  if(b.dataset.cz==='fila'){try{OnlineV45.procurar('cruzada')}catch(err){console.error(err);try{toast('Online indisponível agora')}catch{}}}
+  if(b.dataset.cz==='solo'){try{OnlineV45.procurar('cruzada',{solo:true})}catch(err){console.error(err);try{toast('Online indisponível agora')}catch{}}}
+  else if(b.dataset.cz==='fila'){try{OnlineV45.procurar('cruzada')}catch(err){console.error(err);try{toast('Online indisponível agora')}catch{}}}
   else if(b.dataset.cz==='amigo'){try{AmigosV68.abrir()}catch{try{toast('Amigos indisponível agora')}catch{}}}
  });
 }
