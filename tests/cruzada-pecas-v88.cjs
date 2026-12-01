@@ -133,6 +133,25 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   for(let i=0;i<30;i++){p.x=alvo.x-42;p.y=alvo.y+8;S.camX=q.x+40;step(1/60)}   // 42 unidades do centro: o corpo cobre o prisma
   return{idx:q.idx,estado:q.estado}});
  ok(RP.idx===1,'o prisma verde (4º) conta quando o jogador fica em cima dele, mesmo fora do centro exato');
+ /* ---------- dupla: o aliado bot leva dano das armadilhas, mas escapa ---------- */
+ await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'duo'});ArcadeAPI.startStage()});await p.waitForTimeout(800);
+ const FB=await p.evaluate(()=>{
+  state='fight';count=0;const S=modeRun.stage,q=S.pecas.pecas[0],pil=q.pil[2];S.nextTrig=9;S.camX=pil.x;
+  const ali=actors.find(a=>a!==p&&a.team===0);ali.hp=ali.max;const out={};
+  // coluna de laser
+  let x0=0;for(let i=0;i<60*8&&pil.estado!=='ocioso';i++){p.x=pil.x-200;p.y=294;ai(1/60,ali);step(1/60)}
+  ali.x=pil.x;ali.y=294;ali.hp=ali.max;ali.inv=0;let env=0;const ph=hit;hit=function(t,n,o){if(t===ali&&o===S.pecas.dono)env++;return ph.apply(this,arguments)};
+  for(let i=0;i<60*9;i++){p.x=pil.x-200;p.y=294;p.inv=99;S.camX=pil.x;ai(1/60,ali);step(1/60)}
+  hit=ph;out.laser={env,hp:Math.round(ali.hp),max:ali.max};
+  // chuva de cristais embaixo do aliado
+  const dono=ArcadeAPI.spawnMob('e',pil.x+900,300);dono.hp=dono.max=99999;dono.mob.chefe=true;dono.mob.cd=99;
+  ali.x=pil.x+55;ali.y=300;ali.hp=ali.max;ali.inv=0;
+  S.bombs.push({x:ali.x,y:ali.y,t:1.15,dur:1.15,r:74,dmg:80,owner:dono});
+  const x1=ali.x;const tl=[];for(let i=0;i<60*2;i++){p.x=pil.x-200;p.inv=99;S.camX=pil.x;ali.inv=0;ai(1/60,ali);step(1/60);if(i%15===0)tl.push([Math.round(ali.x-x1),Math.round(ali.y),Math.round(ali.hp),S.bombs.length])}out.tl=JSON.stringify(tl);
+  out.bomba={saiu:Math.round(Math.abs(ali.x-x1)),levou:ali.hp<ali.max};
+  return out});
+ ok(FB.laser.env<=1,'o aliado bot no meio da coluna de raio escapa na hora do aviso (levou '+FB.laser.env+' golpe(s) em 9 s)');
+ ok(FB.bomba.saiu>40&&!FB.bomba.levou,'o aliado bot sai de baixo da marca da chuva de cristais e não leva a explosão (andou '+FB.bomba.saiu+')');
  ok(errs.length===0,'sem erro de JavaScript: '+errs.join(' | '));
  await b.close();
 })();
