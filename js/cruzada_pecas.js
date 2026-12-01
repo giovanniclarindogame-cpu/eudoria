@@ -37,9 +37,7 @@ function aviso(big,small){   // mesmo cartaz da fase (#arcBanner)
  el.className='';void el.offsetWidth;const art=img('faixa');el.innerHTML=art?`<div class="czf" style="background-image:url(assets/cruzada_zorvath_v88/faixa.webp?v=1)"><b>${big}</b>${small?`<small>${small}</small>`:''}</div>`:`<b>${big}</b>${small?`<small>${small}</small>`:''}`;el.className='show go';
 }
 function dano(a,pc,fonte){   // dano de ambiente: o dono é o "fantasma" da fase (equipe 1)
- try{const n=Math.round(a.max*pc);if(fonte&&a.inv>0)return;
-  const ehBot=a.srvBot||(typeof p!=='undefined'&&a!==p&&!(window.__SRV&&window.__SRV.on));   // o aliado bot não entra de propósito nas armadilhas: não leva dano delas
-  if(ehBot)return;const P=modeRun.stage.pecas;hit(a,n,(P&&P.dono)||b,0,0)}catch(e){}
+ try{const n=Math.round(a.max*pc);if(fonte&&a.inv>0)return;const P=modeRun.stage.pecas;hit(a,n,(P&&P.dono)||b,0,0)}catch(e){}
 }
 
 /* ------------------------------ montagem ------------------------------ */
@@ -299,9 +297,41 @@ function rachaduras(q,P,S,dt){
  q.lajes=q.lajes.filter(l=>!l.boom||l.boom<.35);
 }
 // o aliado bot anda até o prisma que a peça mandar (só enquanto o puzzle pede ajuda)
+
+/* ---------- aliado bot: leva dano das armadilhas como todo mundo, mas sabe escapar ---------- */
+const ehAliadoBot=a=>a&&a.team===0&&!a.mob&&(a.srvBot||(typeof p!=='undefined'&&a!==p&&!(window.__SRV&&window.__SRV.on)));
+function fugaDoBot(a){
+ const S=inStage()?modeRun.stage:null,P=S&&S.pecas;if(!P)return null;
+ // risco de um ponto da faixa: colunas de raio avisando/disparando, lajes marcadas, marcas da chuva e prismas que não são o alvo
+ const risco=(x,y,m=0)=>{
+  let r=0;
+  for(const q of P.pecas){
+   if(q.tipo==='lasers'){for(const pl of q.pil)if(pl.estado&&pl.estado!=='ocioso'&&Math.abs(x-pl.x)<54+m)r+=3}
+   else if(q.tipo==='rachaduras'){for(const l of q.lajes)if(!l.boom&&Math.hypot(x-l.x,(y-l.y)*1.4)<82+m)r+=3}
+   else if(q.tipo==='prismas'&&!a.pecaAlvo&&q.estado&&q.estado!=='espera'&&q.estado!=='ok'){   // sem missão nos prismas: não pisa neles à toa
+    for(const pos of q.pos)if(Math.hypot(x-pos.x,(y-pos.y)*1.15)<62+m)r+=1}
+  }
+  for(const bm of S.bombs||[])if(Math.hypot(x-bm.x,y-bm.y)<bm.r+36+m)r+=3;
+  return r;
+ };
+ if(risco(a.x,a.y,16)===0)return null;   // sai um pouco antes de pisar de fato na zona de perigo
+ // escolhe, entre 16 direções, a que deixa o bot mais longe do perigo nos próximos passos (olha 40, 80 e 130 unidades à frente)
+ let melhor=null,pior=1e9;
+ for(let i=0;i<16;i++){
+  const ang=i/16*TAU,dx=Math.cos(ang),dy=Math.sin(ang);let sc=0;
+  for(const d of [40,80,130]){const x=a.x+dx*d,y=Math.max(BAND_TOP,Math.min(BAND_BOT,a.y+dy*d*.7));sc+=risco(x,y,16)*(d===40?3:d===80?2:1)}
+  sc+=Math.abs(dy)*.05;   // desempate: prefere correr na horizontal
+  if(sc<pior){pior=sc;melhor={x:dx,y:dy}}
+ }
+ return melhor;
+}
 if(typeof modeAI==='function'){
  const prevModeAI=modeAI;
  modeAI=function(dt,a){
+  if(a&&a.hp>0&&inStage()&&ehAliadoBot(a)){
+   const f=fugaDoBot(a);
+   if(f){a.x+=f.x*215*dt;a.y=Math.max(BAND_TOP,Math.min(BAND_BOT,a.y+f.y*215*dt));a.moving=true;return true}
+  }
   if(a&&a.pecaAlvo&&a.hp>0&&inStage()){
    const dx=a.pecaAlvo.x-a.x,dy=a.pecaAlvo.y-a.y,d=Math.hypot(dx,dy);
    if(d>6){const v=Math.min(d,190*dt);a.x+=dx/d*v;a.y+=dy/d*v;a.a=Math.atan2(dy,dx);a.moving=true}else a.moving=false;
