@@ -32,7 +32,7 @@ rwGain=function(a,amount,payHealth=true){
 };
 
 /* ---------- chute de alívio ---------- */
-const duracaoFratura=a=>window.PassivaV87?.temFinal(a,'x')?3.5:ULT_FRACTURE;
+const duracaoFratura=a=>window.PassivaV87?.temFinal?.(a,'x')?3.5:ULT_FRACTURE;
 window.HERDEIRO_V3.duracaoFratura=duracaoFratura;
 const prevCommit=rwCommit;
 rwCommit=function(a,q){
@@ -70,7 +70,7 @@ hit=function(t,n,o,k,an,id){
  let vent=false,bounce=0;
  if(on(o)&&n>0&&t&&t!==o){
   if(id===KIT[1]&&o.rwCast?.v3vent){n*=VENT_MUL;vent=true}
-  if(id===KIT[2]&&o.v3ric&&o.v3ric.b>0&&clock-o.v3ric.t<1.5){bounce=o.v3ric.b;n*=1+(window.PassivaV87?.temFinal(o,'f') ? .65 :BOUNCE_MUL)*bounce}
+  if(id===KIT[2]&&o.v3ric&&o.v3ric.b>0&&clock-o.v3ric.t<1.5){bounce=o.v3ric.b;n*=1+(window.PassivaV87?.temFinal?.(o,'f') ? .65 :BOUNCE_MUL)*bounce}
  }
  const r=prevHit.call(this,t,n,o,k,an,id);
  if(r&&vent&&!o.rwCast.v3ventFloat){o.rwCast.v3ventFloat=true;try{float(t.x,t.y-78,'ALÍVIO!','#5dff9a')}catch{}}
@@ -85,7 +85,7 @@ step=function(dt){
  for(const a of actors){
   if(!on(a)||a.hp<=0)continue;
   const st=reworkState(a);
-  if(st.value>ZONE[1]&&typeof rwSelfDamage==='function')rwSelfDamage(a,Math.min(a.hp-1,(window.PassivaV87?.temFinal(a,'m')?5:BURN_HP)*dt));
+  if(st.value>ZONE[1]&&typeof rwSelfDamage==='function')rwSelfDamage(a,Math.min(a.hp-1,(window.PassivaV87?.temFinal?.(a,'m')?5:BURN_HP)*dt));
   if(st.fractured&&st.arm>ULT_FRACTURE){st.arm=ULT_FRACTURE;st.fractured=false}
  }
 };
