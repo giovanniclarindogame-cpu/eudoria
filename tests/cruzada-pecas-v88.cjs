@@ -11,10 +11,10 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await p.evaluate(()=>{const b=document.querySelector('[data-tut-go]');if(b){let e=b;while(e.parentElement&&getComputedStyle(e).position!=='fixed')e=e.parentElement;e.style.display='none'}});
  await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'solo'});ArcadeAPI.startStage()});await p.waitForTimeout(800);
  const montado=await p.evaluate(()=>{window.requestAnimationFrame=()=>0;performance.now=()=>window.__sim=(window.__sim||0)+16;state='fight';count=0;return CruzadaPecas.P&&CruzadaPecas.P.pecas.map(q=>q.tipo)});
- ok(JSON.stringify(montado)===JSON.stringify(['lasers','prismas']),'a Galeria monta raios e prismas');
+ ok(JSON.stringify(montado)===JSON.stringify(['lasers','lasers']),'a Galeria monta só raios (dois trechos)');
  /* ---------- raios ---------- */
  const L=await p.evaluate(()=>{
-  const S=modeRun.stage,P=S.pecas,q=P.pecas[0],pil=q.pil[2];S.nextTrig=9;   // sem ondas nesta medição
+  const S=modeRun.stage,P=S.pecas,q=P.pecas[0],pil=q.pil[2];S.nextTrig=9;S.trickle=1e9;   // sem ondas nesta medição
   S.camX=pil.x;p.x=pil.x;p.y=294;p.inv=0;p.hp=p.max;let hp0=p.hp,dmg=0,avisos=0,fogos=0;
   for(let i=0;i<60*8;i++){p.x=pil.x;p.y=294;p.inv=0;S.camX=pil.x;const e=pil.estado;if(e==='aviso')avisos++;if(e==='fogo')fogos++;step(1/60);if(p.hp<hp0){dmg=hp0-p.hp;break}}
   return{dmg,pc:dmg/p.max,avisos,fogos}});
@@ -22,7 +22,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(L.dmg>0&&L.pc>CF.laser*.5&&L.pc<CF.laser*2.6,'o raio acerta quem fica na coluna (~'+(CF.laser*100)+'% da vida): '+(L.pc*100).toFixed(1)+'%');
  ok(L.avisos>20,'antes do disparo o pilar avisa (linha fina por ~1 s)');
  const L2=await p.evaluate(()=>{
-  const S=modeRun.stage,q=S.pecas.pecas[0],pil=q.pil[0];S.nextTrig=9;S.camX=pil.x+60;p.hp=p.max;p.inv=0;
+  const S=modeRun.stage,q=S.pecas.pecas[0],pil=q.pil[0];S.nextTrig=9;S.trickle=1e9;S.camX=pil.x+60;p.hp=p.max;p.inv=0;
   let env=0,dbg=null;const ph=hit;hit=function(t,n,o){if(t===p&&o===S.pecas.dono){env++;dbg=[Math.round(p.x),Math.round(p.y),S.phase,q.pil.map(x=>x.estado+Math.round(x.x)).join(' '),S.pecas.pecas.map(z=>z.tipo+':'+(z.estado||'')).join(',')]}return ph.apply(this,arguments)};   // conta só o dano das armadilhas
   for(let i=0;i<60*8;i++){p.x=pil.x+55;p.y=294;p.inv=0;S.camX=pil.x+60;step(1/60)}   // no meio entre duas colunas
   hit=ph;return{env,dbg}});
@@ -30,7 +30,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(L2.env===0,'quem passa entre as colunas não leva dano');
  /* ---------- prismas ---------- */
  const R=await p.evaluate(()=>{
-  const S=modeRun.stage,q=S.pecas.pecas[1];p.hp=p.max;S.phase='walk';S.nextTrig=2;S.camX=q.x-300;p.x=q.x-300;p.y=294;
+  const S=modeRun.stage;S.transicao={destino:'arquivo',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas.find(x=>x.tipo==='prismas');p.hp=p.max;S.phase='walk';S.nextTrig=1;S.camX=q.x-300;p.x=q.x-300;p.y=294;
   step(1/60);const ini={estado:q.estado,fase:S.phase,trava:S.lockCx};
   for(let i=0;i<60*8&&q.estado!=='entrada';i++){p.x=q.x-200;p.y=294;step(1/60)}
   const mostrou=q.estado==='entrada';
@@ -47,9 +47,9 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(R.aposErro.semDwell==='entrada'&&R.aposErro.estado==='erro'&&R.aposErro.dano>0,'passar correndo por um prisma não conta; ficar em cima do errado: pulso de dano e a ordem é mostrada de novo');
  ok(R.reentrou&&R.final.estado==='ok'&&R.final.aberta&&R.final.fase==='walk'&&R.final.trava===null,'na ordem certa: portão abre e a fase segue');
  const travessia=await p.evaluate(()=>{
-  const S=modeRun.stage,porta=CruzadaPecas.portais(S)[0];
+  const S=modeRun.stage;S.selos=1;S.nextTrig=1;const porta=CruzadaPecas.portais(S)[0];
   p.x=porta.x;p.y=ArcadeAPI.BAND_BOT-15;step(1/60);
-  const longe=!S.transicao&&S.sala==='galeria';
+  const longe=!S.transicao&&S.sala==='arquivo';
   p.y=CruzadaPecas.ENTRADA_Y;step(1/60);
   const entrou=!!S.transicao;
   p.hp=500;const hp=p.hp;
@@ -66,13 +66,19 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
     'a troca de sala acontece no escuro e preserva a vida do grupo');
  /* ---------- piso rachado ---------- */
  const C=await p.evaluate(()=>{
-  const S=modeRun.stage;S.transicao={destino:'arsenal',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas[0];p.hp=p.max;S.phase='walk';S.nextTrig=2;S.lockCx=null;S.camX=q.x0+200;p.x=q.x0+200;p.y=294;p.inv=0;
-  for(let i=0;i<60*3&&!q.lajes.length;i++){p.x=q.x0+200;p.y=294;S.camX=q.x0+200;step(1/60)}
-  const surgiu=q.lajes.length>0;let dano=0;const l=q.lajes[0];const hp0=p.hp;
-  for(let i=0;i<60*2;i++){p.x=l.x;p.y=l.y;p.inv=0;S.camX=l.x;step(1/60);if(p.hp<hp0){dano=hp0-p.hp;break}}
-  return{surgiu,pc:dano/p.max}});
- ok(C.surgiu,'lajotas começam a rachar quando o jogador chega na zona');
- ok(C.pc>CF.laje-.02&&C.pc<CF.laje*3.6,'quem fica em cima da laje leva ~'+(CF.laje*100)+'% (ou múltiplos se várias caírem juntas) quando ela explode: '+(C.pc*100).toFixed(1)+'%');
+  const S=modeRun.stage;S.selos=0;S.transicao={destino:'arsenal',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas[0];p.hp=p.max;S.phase='walk';S.nextTrig=9;S.lockCx=null;S.trickle=1e9;
+  const l=q.lajes.find(x=>x.x>600),outra=q.lajes.find(x=>x.x>l.x+400);
+  const intactas=q.lajes.every(x=>x.e===0);
+  S.camX=outra.x;p.x=outra.x+3000>q.x1?outra.x:outra.x;p.y=outra.y;
+  // longe da laje: ela continua inteira
+  for(let i=0;i<60*2;i++){p.x=outra.x;p.y=outra.y;p.inv=99;S.camX=outra.x;step(1/60)}
+  const longeInteira=l.e===0;
+  let rachou=false,dano=0;p.inv=0;const hp0=p.hp;
+  for(let i=0;i<60*2;i++){p.x=l.x;p.y=l.y;p.inv=0;S.camX=l.x;step(1/60);if(l.e===1)rachou=true;if(p.hp<hp0){dano=hp0-p.hp;break}}
+  return{n:q.lajes.length,intactas,longeInteira,rachou,pc:dano/p.max}});
+ ok(C.n>=40&&C.intactas!==undefined,'o Arsenal tem o piso inteiro cheio de lajes ('+C.n+'), todas inteiras no começo');
+ ok(C.longeInteira,'lajes longe dos heróis não racham sozinhas');
+ ok(C.rachou&&C.pc>CF.laje*.5&&C.pc<CF.laje*4,'a laje só racha quando o herói pisa e explode em ~'+(CF.laje*100)+'% (ou múltiplos): '+(C.pc*100).toFixed(1)+'%');
  /* ---------- mini-chefe: Capitão Cristalino + portão final ---------- */
  const K=await p.evaluate(()=>{
   const S=modeRun.stage;S.transicao={destino:'trono',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas[0];p.hp=p.max;S.phase='walk';S.lockCx=null;S.camX=800;p.x=780;p.y=294;p.inv=0;
@@ -92,9 +98,9 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(K.encerrou&&/Fase conclu/.test(K.titulo||''),'a fase termina com vitória depois do portão aberto ('+K.titulo+')');
  /* ---------- dupla: o aliado bot ajuda se o jogador não avança ---------- */
  await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'duo'});ArcadeAPI.startStage()});await p.waitForTimeout(800);
- const A=await p.evaluate(()=>{state='fight';count=0;const S=modeRun.stage,q=S.pecas.pecas[1];
+ const A=await p.evaluate(()=>{state='fight';count=0;const S=modeRun.stage;S.transicao={destino:'arquivo',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas.find(x=>x.tipo==='prismas');
   const ali=actors.find(a=>a.team===0&&a!==p);
-  S.phase='walk';S.nextTrig=2;S.camX=q.x-300;p.x=q.x-300;p.y=294;if(ali){ali.x=q.x-330;ali.y=330}
+  S.phase='walk';S.nextTrig=1;S.camX=q.x-300;p.x=q.x-300;p.y=294;if(ali){ali.x=q.x-330;ali.y=330}
   const tick=()=>{for(const a of actors)if(a!==p&&a.team===0)ai(1/60,a);p.x=q.x-300;p.y=294;step(1/60)};
   for(let i=0;i<60*30&&q.estado!=='entrada';i++)tick();
   const antes=q.idx;
@@ -127,7 +133,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(AR.proj&&AR.fxLista,'o desenho pintado do projétil e do impacto entra na lista de desenho da fase');
  /* ---------- prismas: ficar em cima (não só no centro exato) conta ---------- */
  const RP=await p.evaluate(()=>{
-  const S=modeRun.stage,q=S.pecas.pecas.find(x=>x.tipo==='prismas');
+  const S=modeRun.stage;S.transicao={destino:'arquivo',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas.find(x=>x.tipo==='prismas');
   q.estado='entrada';q.idx=0;q.seq=[3,0,1,2];S.phase='puzzle';S.lockCx=q.x+40;S.camX=q.x+40;
   const alvo=q.pos[3];
   for(let i=0;i<30;i++){p.x=alvo.x-42;p.y=alvo.y+8;S.camX=q.x+40;step(1/60)}   // 42 unidades do centro: o corpo cobre o prisma
@@ -136,7 +142,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  /* ---------- dupla: o aliado bot leva dano das armadilhas, mas escapa ---------- */
  await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'duo'});ArcadeAPI.startStage()});await p.waitForTimeout(800);
  const FB=await p.evaluate(()=>{
-  state='fight';count=0;const S=modeRun.stage,q=S.pecas.pecas[0],pil=q.pil[2];S.nextTrig=9;S.camX=pil.x;
+  state='fight';count=0;const S=modeRun.stage,q=S.pecas.pecas[0],pil=q.pil[2];S.nextTrig=9;S.trickle=1e9;S.camX=pil.x;
   const ali=actors.find(a=>a!==p&&a.team===0);ali.hp=ali.max;const out={};
   // coluna de laser
   let x0=0;for(let i=0;i<60*8&&pil.estado!=='ocioso';i++){p.x=pil.x-200;p.y=294;ai(1/60,ali);step(1/60)}

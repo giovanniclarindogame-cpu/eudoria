@@ -5,7 +5,7 @@
 async function atravessar({ enviar, aguardar, ordem }) {
   const portal = (x, cz = {}) => enviar({ cz: { ...cz, x }, tp: [0, x, 226] });
   const sala = id => aguardar({ sala: id, fade: null });
-  await portal(2230, { cam: 1900, nt: 2, phase: 'walk', matar: true, prismas: true });
+  await portal(2230, { cam: 1900, nt: 3, phase: 'walk', matar: true });
   await sala('encruzilhada');
   await portal(660);
   await aguardar({ sala: 'encruzilhada', selos: 0, fade: null });
@@ -20,7 +20,7 @@ async function atravessar({ enviar, aguardar, ordem }) {
     await portal(ala.porta);
     await sala(id);
     await enviar({
-      cz: { x: ala.altar, cam: ala.altar - 170, nt: ala.encontros, phase: 'walk', matar: true },
+      cz: { x: ala.altar, cam: ala.altar - 170, nt: ala.encontros, phase: 'walk', matar: true, prismas: id === 'arquivo' },
       tp: [0, ala.altar, 318]
     });
     selos |= ala.selo;
