@@ -12,6 +12,44 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'solo'});ArcadeAPI.startStage()});await p.waitForTimeout(800);
  const montado=await p.evaluate(()=>{window.requestAnimationFrame=()=>0;performance.now=()=>window.__sim=(window.__sim||0)+16;state='fight';count=0;return CruzadaPecas.P&&CruzadaPecas.P.pecas.map(q=>q.tipo)});
  ok(JSON.stringify(montado)===JSON.stringify(['lasers','lasers']),'a Galeria monta só raios (dois trechos)');
+ const selos=await p.evaluate(async()=>{
+  const imagens=CruzadaPecas.imagens().filter(im=>/selo_(arquivo|arsenal)\.webp/.test(im.src));
+  await Promise.all(imagens.map(im=>im.decode()));
+  const S=modeRun.stage,original=ctx.drawImage;
+  const cenas=[];
+  let desenhos=[];
+  ctx.drawImage=function(im,...args){
+   if(imagens.includes(im))desenhos.push([imagens.indexOf(im),this.globalAlpha]);
+   return original.call(this,im,...args);
+  };
+  try{
+   for(const sala of ['arquivo','arsenal']){
+    CruzadaPecas.irPara(sala);S.nextTrig=CruzadaPecas.SALAS[sala].ondas.length;
+    desenhos=[];
+    integratedDepth().find(it=>it.kind==='cz-selo').paint();
+    cenas.push(desenhos);
+   }
+   CruzadaPecas.irPara('encruzilhada');
+   for(const obtidos of [0,1,2,3]){
+    S.selos=obtidos;desenhos=[];
+    for(const it of integratedDepth().filter(it=>it.kind==='cz-porta'))it.paint();
+    const portal=CruzadaPecas.portais(S).find(porta=>porta.destino==='trono');
+    cenas.push({desenhos,aberta:portal.aberta});
+   }
+  }finally{
+   ctx.drawImage=original;S.selos=0;CruzadaPecas.irPara('galeria');
+  }
+  return {cenas,tamanhos:imagens.map(im=>[im.naturalWidth,im.naturalHeight])};
+ });
+ ok(JSON.stringify(selos.tamanhos)===JSON.stringify([[256,256],[256,256]]),'os dois selos pintados carregam em 256 × 256');
+ ok(JSON.stringify(selos.cenas)===JSON.stringify([
+  [[0,1]],[[1,1]],
+  {desenhos:[[0,.28],[1,.28]],aberta:false},
+  {desenhos:[[0,1],[1,.28]],aberta:false},
+  {desenhos:[[0,.28],[1,1]],aberta:false},
+  {desenhos:[[0,1],[1,1]],aberta:true}
+ ]),'cada altar desenha o selo certo e os emblemas do portão acendem conforme a coleta');
+
  /* ---------- raios ---------- */
  const L=await p.evaluate(()=>{
   const S=modeRun.stage,P=S.pecas,q=P.pecas[0],pil=q.pil[2];S.nextTrig=9;S.trickle=1e9;   // sem ondas nesta medição
