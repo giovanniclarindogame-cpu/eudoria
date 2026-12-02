@@ -57,6 +57,6 @@ parentPort.on('message', (msg) => {
     else if (msg.k === 'estado') parentPort.postMessage({ k: 'estado', slot: msg.slot, est: w.__SRV.estado() });
     else if (msg.k === 'teste' && process.env.TESTE === '1') w.__SRV.debug(msg.m);
     else if (msg.k === 'parar') { rodando = false; clearTimeout(timer); try { w.close(); } catch {} parentPort.postMessage({ k: 'parou' }); }
-  } catch (e) { parentPort.postMessage({ k: 'erro', m: String(e && e.message).slice(0, 160) }); }
+  } catch (e) { parentPort.postMessage({ k: msg.k === 'iniciar' ? 'falhaInicio' : 'erro', m: String(e && e.message).slice(0, 160) }); }
 });
 preparar().catch(e => parentPort.postMessage({ k: 'erro', m: 'preparar: ' + String(e && e.message).slice(0, 160) }));

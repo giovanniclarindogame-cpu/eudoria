@@ -82,7 +82,10 @@ function tratarWorker(e, m) {
   else if (m.k === 'fim') { const p = e.p; if (!p || p.fim) return; p.fim = true; try { premiar(p, m.w, m.ad); } catch (err) { log('erro ao premiar:', err.message); } stats.partidasTerminadas++; limparReconexoes(p); setTimeout(() => encerrar(p, true), 20000).unref(); }
   else if (m.k === 'estado') { const p = e.p; if (!p) return; const s = p.slots[m.slot]; if (s && s.j) enviar(s.j.ws, JSON.stringify({ ...p.matchObj(m.slot), t: 'volta', est: m.est })); }
   else if (m.k === 'stats') { stats.ticks += m.ticks; stats.ticksTarde += m.tarde; stats.tickMedio = stats.tickMedio * .8 + m.media * .2; stats.tickMax = Math.max(stats.tickMax * .9, m.max); }
-  else if (m.k === 'erro') { stats.erros++; stats.ultimoErro = m.m; }
+  else if (m.k === 'erro' || m.k === 'falhaInicio') {
+    stats.erros++; stats.ultimoErro = m.m;
+    if (m.k === 'falhaInicio') encerrarPorErro(e);
+  }
 }
 
 /* ---------- envio ---------- */
@@ -293,7 +296,7 @@ function encerrar(p, manterRevanche) {
 }
 function encerrarPorErro(e) {
   const p = e.p; if (!p || !partidas.has(p.id)) return;
-  for (const j of humanos(p)) enviar(j.ws, JSON.stringify({ t: 'bye' }));
+  for (const j of humanos(p)) enviar(j.ws, JSON.stringify({ t: 'partida_indisponivel' }));
   encerrar(p);
 }
 // jogador volta para a partida em andamento: o bot sai e a thread manda o estado atual (placar dos rounds, time do Trio...)
@@ -306,6 +309,7 @@ function reconectar(j) {
   s.j = j; s.bot = false; j.partida = p; j.slot = slot; j.estado = 'partida'; j.modo = p.modo; p.prontos[slot] = true;
   stats.voltas++;
   try { p.e.w.postMessage({ k: 'bot', slot, on: false }); p.e.w.postMessage({ k: 'estado', slot }); } catch {}
+  checarLiberar(p);
   avisarOutros(p, slot, { t: 'bot', s: slot, on: 0 });
   log(`partida ${p.id}: ${s.perfil.name} voltou`);
 }
@@ -466,7 +470,7 @@ function tratar(j, texto) {
     case 'perfil': j.perfil = perfil(m.p); j.perfil.hero = heroiOk(j, j.perfil.hero); return;
     case 'fila': if (m.cid) return entrarNoConvite(j, m); if (j.estado === 'fila' || (j.partida && !j.partida.fim)) return; if (m.modo === 'cruzada' && !pinCruzadaOk(m.pin)) return enviar(j.ws, JSON.stringify({ t: 'erro', m: 'pin', texto: 'A Cruzada ainda está em teste.' })); if (m.p) { j.perfil = perfil(m.p); j.perfil.hero = heroiOk(j, j.perfil.hero); } j.solo = m.modo === 'cruzada' && !!m.solo; entrarNaFila(j, m.modo); return;
     case 'reconectar': if (j.estado === 'fila' || j.partida) return; return reconectar(j);
-    case 'cancelar': { saiuDoConvite(j); for (const f of todasFilas) { const i = f.indexOf(j); if (i >= 0) f.splice(i, 1); } if (j.estado === 'fila') { j.estado = 'ocioso'; if (j.contaId) presenca(j.contaId); } return enviar(j.ws, JSON.stringify({ t: 'ocioso' })); }
+    case 'cancelar': { if (j.partida?.solo && !j.partida.fim) encerrar(j.partida); saiuDoConvite(j); for (const f of todasFilas) { const i = f.indexOf(j); if (i >= 0) f.splice(i, 1); } if (j.estado === 'fila') { j.estado = 'ocioso'; if (j.contaId) presenca(j.contaId); } return enviar(j.ws, JSON.stringify({ t: 'ocioso' })); }
     case 'revanche': return pedirRevanche(j);
     case 'pronto': if (j.partida && !j.partida.fim) { j.partida.prontos[j.slot] = true; checarLiberar(j.partida); } return;
     case 'pick': { const p = j.partida; if (!p || p.fase !== 'sel') return; const s = p.slots[j.slot];
