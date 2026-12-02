@@ -28,6 +28,7 @@ const acc=()=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned
   ok(X.match&&Y.match&&X.match.modo==='cruzada','duas pessoas formam a dupla da Cruzada');
   await sleep(5500);
   ok(X.snap&&X.snap.cz&&Array.isArray(X.snap.a)&&X.snap.a.length===2,'o servidor manda o estado da fase (dois jogadores + dados da Cruzada)');
+  ok(X.snap.tm<=300&&X.snap.tm>=280,'o servidor começa a fase com cinco minutos');
   ok(X.snap.cz&&X.snap.cz.pc&&X.snap.cz.sala==='galeria'&&X.snap.cz.pc.q.length===2,'o estado traz a Galeria e suas peças (raios e prismas)');
   /* ---------- pula para a 1ª onda e depois para o Capitão ---------- */
   X.ws.send(JSON.stringify({t:'teste',cz:{cam:900,nt:0,x:780}}));await sleep(2500);
@@ -46,6 +47,7 @@ const acc=()=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned
   });
   ok(X.snap.cz.selos===3&&X.snap.cz.visita===6,'só os dois selos liberam a antecâmara no servidor');
   ok(X.snap.cz.mo.some(m=>m[11]===1),'o Capitão Cristalino surge no estado ('+JSON.stringify(X.snap.cz.mo.map(m=>m[5]+(m[11]?'*':''))));
+  ok(X.snap.cz.mo.some(m=>m[11]===1&&m[4]===2268),'o servidor aplica os 2.268 PV do Capitão em dupla');
   X.ws.send(JSON.stringify({t:'teste',cz:{matar:true}}));await sleep(500);   // derruba o Capitão
   for(let i=0;i<60&&!X.msgs.some(m=>m.t==='over');i++)await sleep(250);
   const ov=X.msgs.find(m=>m.t==='over');

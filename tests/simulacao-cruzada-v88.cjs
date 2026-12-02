@@ -23,7 +23,7 @@ const TEAM=process.argv[2]||'solo',LV=+process.argv[3]||1,MODO=process.argv[4]||
    const pecas=()=>S.pecas&&S.pecas.pecas;
    const mover=(tx,ty,dt,sp=150)=>{const a=Math.atan2(ty-p.y,tx-p.x);move(p,Math.cos(a)*sp*dt,Math.sin(a)*sp*dt);p.a=a};
    const aliados=dt=>{for(const al of actors)if(al!==p&&al.team===0){const aa=Math.atan2(p.y-al.y,p.x-al.x);if(Math.hypot(p.x-al.x,p.y-al.y)>80)move(al,Math.cos(aa)*150*dt,Math.sin(aa)*150*dt)}};
-   while(state==='fight'&&steps<60*900){
+   while(state==='fight'&&steps<60*ARENA_MODES.stage.seconds){
     const dt=1/60,ph=S.phase;
     if(TEAM==='duo')for(const al of actors)if(al!==p&&al.team===0)ai(dt,al);
     if(ph==='walk'){

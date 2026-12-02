@@ -624,17 +624,40 @@ updateArenaCamera=function(){
  const feet=clamp((S.feetY||ch*.68)+(BAND_BOT-BAND_REF)*scale,top+bandH+24,ch-24);
  oy=Math.min(top,feet-BAND_BOT*scale);
  try{const bt=document.getElementById('battle');if(bt){
-  bt.style.setProperty('--cz-hud-top',Math.round(Math.min(oy+(BAND_BOT+16)*scale+10,ch-62))+'px');   // a barra do personagem vai para a área escura, abaixo do chão
-  // a barra nunca encosta no analógico nem nos botões de skill: se faltar espaço, encolhe proporcionalmente
+  const topo=Math.min(oy+(BAND_BOT+16)*scale+10,ch-62);
+  bt.style.setProperty('--cz-hud-top',Math.round((topo-(S.hudSubida||0))/(S.hudZoom||1))+'px');
+  // Use o retângulo real, incluindo o zoom da interface, e reserve espaço para o item.
+  const item=document.getElementById('itemBtn85');
+  const comItem=!!item&&!item.hidden;
   const agora=performance.now();
-  if(key!==S.hudKey||agora-(S.hudT||0)>1000){S.hudKey=key;S.hudT=agora;
-   const cx=cw/2,st=document.querySelector('#stick'),bs=[...document.querySelectorAll('#controls .action,#controls #equipped *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>8&&r.height>8&&r.top>ch*.45});
-   let esq=st?st.getBoundingClientRect().right:0,dir=cw;
-   for(const e of bs){const r=e.getBoundingClientRect();if(r.left>cx)dir=Math.min(dir,r.left);else esq=Math.max(esq,r.right)}
-   const livre=2*Math.min(cx-esq,dir-cx)-18;   // largura disponível, simétrica ao centro da tela
-   S.hudEsc=clamp(livre/Math.min(300,cw*.36),.45,1);
+  if(key!==S.hudKey||comItem!==S.hudItem||agora-(S.hudT||0)>1000){
+   S.hudKey=key;S.hudItem=comItem;S.hudT=agora;
+   const barra=bt.querySelector('.hud .fighterhud:not(.enemy)');
+   const geometria=barra?.getBoundingClientRect();
+   if(geometria?.width&&barra.offsetHeight){
+    const anterior=Number(bt.style.getPropertyValue('--cz-hud-esc'))||1;
+    const largura=geometria.width/anterior,altura=geometria.height/anterior;
+    S.hudZoom=altura/barra.offsetHeight;
+    bt.style.setProperty('--cz-hud-top',Math.round(topo/S.hudZoom)+'px');
+    const caixa=barra.getBoundingClientRect();
+    const centro=(caixa.left+caixa.right)/2,folga=8,minimo=.4;
+    const controles=[];
+    let topoLivre=caixa.top;
+    for(const controle of bt.querySelectorAll('#stick,#controls .action,#controls #equipped button,#itemBtn85:not([hidden])')){
+     const r=controle.getBoundingClientRect();
+     if(r.width<8||r.height<8||r.bottom+folga<=caixa.top)continue;
+     const horizontal=2*(Math.max(r.left-centro,centro-r.right)-folga)/largura;
+     controles.push({top:r.top,horizontal});
+     // Em telas muito baixas, suba só o necessário para manter uma escala legível.
+     if(horizontal<minimo)topoLivre=Math.min(topoLivre,r.top-folga-altura*minimo);
+    }
+    let esc=.88;
+    for(const r of controles)esc=Math.min(esc,Math.max((r.top-topoLivre-folga)/altura,r.horizontal));
+    S.hudSubida=caixa.top-topoLivre;
+    bt.style.setProperty('--cz-hud-top',Math.floor((topo-S.hudSubida)/S.hudZoom)+'px');
+    bt.style.setProperty('--cz-hud-esc',String(clamp(esc,minimo,.88)));
+   }
   }
-  bt.style.setProperty('--cz-hud-esc',String(S.hudEsc||1));
  }}catch{}
 };
 const prevHUD=modeHUD;
