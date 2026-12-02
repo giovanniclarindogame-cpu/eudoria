@@ -65,7 +65,7 @@ body #battle[data-arena=stage] #modeObjective {
 
 /* Cruzada: a barra do personagem desce para a área escura abaixo do chão, centralizada */
 body.v3 #battle[data-arena=stage] .hud .fighterhud:not(.enemy){
-  top:var(--cz-hud-top,70%)!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+  top:var(--cz-hud-top,70%)!important;left:50%!important;right:auto!important;transform:translateX(-50%) scale(var(--cz-hud-esc,1))!important;transform-origin:center top!important;
   width:min(300px,36vw)!important;height:52px!important;border:1px solid var(--fc)!important;border-radius:10px!important;
   box-shadow:0 2px 10px #000a!important;overflow:hidden;
 }
