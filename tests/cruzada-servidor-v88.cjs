@@ -11,11 +11,16 @@ const acc=()=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned
 (async()=>{
  const DADOS=fs.mkdtempSync(path.join(os.tmpdir(),'cz-'));
  const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_COOP:'15000'},stdio:'ignore'});
- for(let i=0;i<40;i++){try{await fetch(B+'/saude');break}catch{await sleep(250)}}
+ let aquecido=false;
+ for(let i=0;i<160&&!aquecido;i++){
+  try{const saude=await (await fetch(B+'/saude')).json();aquecido=saude.aquecidas>0}catch{}
+  if(!aquecido)await sleep(250);
+ }
  const cli=(nome,hero,conta,pin)=>new Promise(res=>{const ws=new WebSocket('ws://localhost:'+PORT);const c={ws,msgs:[],match:null,snap:null};
   ws.on('open',()=>{ws.send(JSON.stringify({t:'hello',v:3,p:{name:nome,hero,lv:3,tier:1,league:'Prata'},conta}));ws.send(JSON.stringify({t:'fila',modo:'cruzada',pin}))});
   ws.on('message',d=>{const m=JSON.parse(d);if(m.t==='snap')c.snap=m;else c.msgs.push(m);if(m.t==='match')c.match=m});res(c)});
  try{
+  if(!aquecido)throw new Error('Nenhuma thread de partida ficou pronta a tempo');
   /* ---------- senha ---------- */
   ok((await post('/conta/cruzada_pin',{pin:'0000'})).status===403,'senha errada é recusada pelo servidor');
   ok((await post('/conta/cruzada_pin',{pin:'3108'})).ok===true,'senha 3108 é aceita');
@@ -24,12 +29,14 @@ const acc=()=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned
   /* ---------- fila com 2 contas ---------- */
   const A=await post('/conta/criar',{chaves:{[K]:acc()}}),Bc=await post('/conta/criar',{chaves:{[K]:acc()}});
   const X=await cli('Ana',2,A.codigo,'3108'),Y=await cli('Beto',4,Bc.codigo,'3108');
-  for(let i=0;i<60&&!(X.match&&Y.match);i++)await sleep(150);
+  for(let i=0;i<160&&!(X.match&&Y.match);i++)await sleep(150);
   ok(X.match&&Y.match&&X.match.modo==='cruzada','duas pessoas formam a dupla da Cruzada');
-  await sleep(5500);
+  for(let i=0;i<100&&!(X.snap?.cz&&Y.snap?.cz);i++)await sleep(100);
+  if(!X.snap?.cz||!Y.snap?.cz)throw new Error('A dupla não recebeu o estado da Cruzada');
   ok(X.snap&&X.snap.cz&&Array.isArray(X.snap.a)&&X.snap.a.length===2,'o servidor manda o estado da fase (dois jogadores + dados da Cruzada)');
   ok(X.snap.cz&&X.snap.cz.pc&&X.snap.cz.sala==='galeria'&&X.snap.cz.pc.q.length===2,'o estado traz a Galeria e suas peças (raios e prismas)');
   /* ---------- pula para a 1ª onda e depois para o Capitão ---------- */
+  for(let i=0;i<100&&X.snap.st!=='fight';i++)await sleep(100);
   X.ws.send(JSON.stringify({t:'teste',cz:{cam:900,nt:0,x:780}}));await sleep(2500);
   ok(X.snap.cz.ph==='fight'&&X.snap.cz.mo.length>0,'ao chegar na 1ª onda, os monstros aparecem no estado ('+X.snap.cz.mo.length+')');
   const m0=X.snap.cz.mo[0];ok(m0.length>=14&&typeof m0[8]==='string','cada monstro traz posição, vida, tipo e pose');
