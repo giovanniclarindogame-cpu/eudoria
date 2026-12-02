@@ -15,6 +15,10 @@ const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=414,BAND_MID=(BAND_TOP+BAND_BOT)/2;
 // números de equilíbrio (simulação: tests/simulacao-cruzada-v88.cjs)
 const CFG={laser:.17,laje:.10,erro:.06,ondas:1.7,capHp:2.5,capDmg:1.45,bomba:1.3,cura:0,curaPrisma:.04,curaSelo:.03,duo:1.6,trickle:7.5,trickleMax:5};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
 const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
+const SELOS=[
+ {bit:1,arte:'selo_arquivo',nome:'Selo do Arquivo',cor:'#78d7ff'},
+ {bit:2,arte:'selo_arsenal',nome:'Selo do Arsenal',cor:'#ffb983'}
+];
 const SALAS={
  galeria:{nome:'Galeria dos Raios',limite:2310,porta:2230,ondas:[[520,['g','g','r','g','g','r']],[1130,['g','r','g','b','r','g','g']],[1800,['b','g','r','g','r','b','g','g']]]},
  encruzilhada:{nome:'Encruzilhada Imperial',limite:1100,foco:660,ondas:[]},
@@ -493,7 +497,7 @@ function pintaVaoDoPortal(x,base,altura){
  ctx.lineTo(71,359);ctx.closePath();
  ctx.fill();ctx.restore();
 }
-function pintaPortal(q){
+function pintaPortal(q,selos){
  const base=BAND_TOP-12,altura=148;
  if(q.aberta&&img('porta_aberta'))pintaVaoDoPortal(q.x,base,altura);
  if(!sprite(q.aberta?'porta_aberta':'porta_fechada',q.x,base,altura))
@@ -510,13 +514,18 @@ function pintaPortal(q){
   ctx.beginPath();ctx.ellipse(q.x,ENTRADA_Y,31,11,0,0,TAU);ctx.stroke();
  }
  ctx.restore();
+ if(q.destino==='trono'){
+  SELOS.forEach((s,i)=>sprite(s.arte,q.x+(i===0?-62:62),base-14,38,selos&s.bit?1:.28));
+ }
 }
 function pintaSelo(R){
- const cor=R.selo===1?'#78d7ff':'#ffb983';
- cristal(R.altar,ALTAR_Y,47+Math.sin(P_T*4)*4,23,cor,1);
+ const {arte,nome,cor}=SELOS.find(s=>s.bit===R.selo);
+ const flutua=Math.sin(P_T*4)*4;
+ if(!sprite(arte,R.altar,ALTAR_Y+5-flutua,60))
+  cristal(R.altar,ALTAR_Y,47+flutua,23,cor,1);
  ctx.save();ctx.textAlign='center';ctx.font='bold 14px system-ui';
- ctx.strokeStyle='#180d2b';ctx.lineWidth=4;ctx.strokeText('SELO IMPERIAL',R.altar,ALTAR_Y-58);
- ctx.fillStyle=cor;ctx.fillText('SELO IMPERIAL',R.altar,ALTAR_Y-58);ctx.restore();
+ ctx.strokeStyle='#180d2b';ctx.lineWidth=4;ctx.strokeText(nome,R.altar,ALTAR_Y-58);
+ ctx.fillStyle=cor;ctx.fillText(nome,R.altar,ALTAR_Y-58);ctx.restore();
 }
 function pintaLaje(l){
  const cx=l.x,cy=l.y;
@@ -574,7 +583,7 @@ integratedDepth=function(){
    else if(q.tipo==='rachaduras')for(const l of q.lajes)list.push({kind:'cz-laje',y:l.y-30,priority:0,paint(){pintaLaje(l)}});
   }
   if(S.sala){
-   for(const q of portais(S))list.push({kind:'cz-porta',y:BAND_TOP-14,priority:0,paint(){pintaPortal(q)}});
+   for(const q of portais(S))list.push({kind:'cz-porta',y:BAND_TOP-14,priority:0,paint(){pintaPortal(q,S.selos)}});
    const R=SALAS[S.sala];
    if(R.selo&&S.nextTrig>=R.ondas.length&&!(S.selos&R.selo))list.push({kind:'cz-selo',y:ALTAR_Y,priority:1,paint(){pintaSelo(R)}});
   }
@@ -582,7 +591,7 @@ integratedDepth=function(){
  }catch(e){return list}
 };
 
-const NOMES_ARTE=['avatar_capitao','mob_soldado','mob_atirador','mob_guarda','mob_capitao','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])];
+const NOMES_ARTE=['avatar_capitao','mob_soldado','mob_atirador','mob_guarda','mob_capitao','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...SELOS.map(s=>s.arte),...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])];
 
 /* ---------- convidado (Cruzada online): o navegador só espelha o que o servidor manda ---------- */
 const NET={ids:new Map(),cam:null};
