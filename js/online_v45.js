@@ -215,7 +215,11 @@ function onSrv(m){
    avisar();break;
   case'premio':try{window.ProgSrv&&ProgSrv.premio(m)}catch(e){console.error('[Eldoria] prêmio',e)}break;
   case'pick':if(S.sala){S.sala.picks[m.s|0]=validHero(m.hero);render()}break;
-  case'ready':if(S.sala){S.sala.ready[m.s|0]=!!m.v;if(S.sala.n===2)S.theirReady=!!m.v;render()}break;
+  case'ready':if(S.sala){
+   const slot=m.s|0;S.sala.ready[slot]=!!m.v;
+   if(slot!==S.sala.slot&&S.sala.n===2)S.theirReady=!!m.v;
+   render();
+  }break;
   case'match':
    S.me={...profile()};S.them=sanitize(m.them||(Array.isArray(m.ps)?m.ps[m.slot<2?2:0]:null));S.busy='';S.err='';S.procurando=false;S.fase='jogo';clearInterval(S.qTimer);
    try{window.OnlineV46.beginServer(m)}catch(e){console.error('[Eldoria online] partida',e);falhaSrv('Não foi possível começar a partida.')}
@@ -377,7 +381,13 @@ function pick(id){if(!owned().includes(id)||S.ready)return;
   if(k>=0){if(t.length>1)t.splice(k,1)}else if(t.length<3)t.push(id);else t[2]=id;
   S.me.hero=t[0];send({t:'pick',team:t});render();return}S.me.hero=id;if(S.me.photo?.[0]==='h'&&(window.ContaV42?.photoKey?.()||'auto')==='auto')S.me.photo='h'+id;send({t:'pick',hero:id,photo:S.me.photo,item:itemDe(id)});render()}
 function moveTeam(i,d){const t=S.team,j=i+d;if(S.ready||!t||j<0||j>=t.length)return;[t[i],t[j]]=[t[j],t[i]];S.me.hero=t[0];send({t:'pick',team:t});render()}
-function toggleReady(){if(!S.conn||!S.them)return;S.ready=!S.ready;send({t:'ready',v:S.ready});render();if(S.role==='host')maybeStart()}
+function toggleReady(){
+ if(!S.conn||(S.mode==='server'?(S.fase!=='sala'||!S.sala):!S.them))return;
+ const pronto=!S.ready;
+ if(!send({t:'ready',v:pronto}))return;
+ S.ready=pronto;render();
+ if(S.role==='host')maybeStart();
+}
 function maybeStart(){if(S.ready&&S.theirReady&&S.role==='host'){send({t:'start'});countdown()}}
 function countdown(){
  clearInterval(S.count);let n=3;go('count');const el=()=>$q('#v45Count');if(el())el().textContent=n;
