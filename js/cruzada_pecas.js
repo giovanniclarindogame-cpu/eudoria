@@ -11,7 +11,7 @@
  */
 (function(){
 if(typeof prepareArenaMode==='undefined'||typeof stepArenaMode==='undefined'||typeof integratedDepth==='undefined')return;
-const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=446,BAND_MID=(BAND_TOP+BAND_BOT)/2;
+const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=414,BAND_MID=(BAND_TOP+BAND_BOT)/2;
 // números de equilíbrio (simulação: tests/simulacao-cruzada-v88.cjs)
 const CFG={laser:.17,laje:.10,erro:.06,ondas:1.7,capHp:2.5,capDmg:1.45,bomba:1.3,cura:0,curaPrisma:.04,curaSelo:.03,duo:1.6,trickle:7.5,trickleMax:5};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
 const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
