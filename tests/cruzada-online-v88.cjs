@@ -32,7 +32,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   for(const page of [A,B])await page.locator('.c81-chips').waitFor({timeout:12000});
   ok(await A.evaluate(()=>document.querySelector('.v45-tag')?.textContent==='DUPLA'&&/5 salas.*15:00/.test(document.querySelector('.c81-chips')?.textContent||'')),
      'a seleção mostra dupla e o tempo da Cruzada');
-  for(const p of [A,B]){await p.evaluate(()=>{try{OnlineV45.send({t:'ready',v:1})}catch{}})}
+  for(const page of [A,B])await page.getByRole('button',{name:'PRONTO',exact:true}).tap();
   let on=false;for(let i=0;i<60&&!on;i++){await A.waitForTimeout(500);on=await A.evaluate(()=>typeof modeRun!=='undefined'&&!!(modeRun&&modeRun.stage&&modeRun.stage.guest))}
   ok(on,'a Cruzada começa nos dois navegadores como convidados (o servidor roda a fase)');
   await A.waitForTimeout(3500);
@@ -83,10 +83,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   /* ---------- Cruzada SOLO: começa na hora, só o jogador ---------- */
   const C=await abre('Caio');
   await C.evaluate(()=>{localStorage.setItem('eldoria.cruzada.pin','3108');OnlineV45.procurar('cruzada',{solo:true})});
-  await C.waitForTimeout(2500);
-  await C.evaluate(()=>{try{OnlineV45.send({t:'ready',v:1})}catch{}});
-  let onC=false;for(let i=0;i<60&&!onC;i++){await C.waitForTimeout(500);onC=await C.evaluate(()=>typeof modeRun!=='undefined'&&!!(modeRun&&modeRun.stage&&modeRun.stage.guest))}
-  ok(onC,'Cruzada solo: começa sem esperar dupla nem bot');
+  await C.locator('.c81-chips').waitFor({timeout:12000});
+  const restam=await C.evaluate(()=>OnlineV45.state.sala.fim-Date.now());
+  ok(restam>15000,'o teste solo confirma Pronto com mais de 15 s no contador');
+  await C.getByRole('button',{name:'PRONTO',exact:true}).tap();
+  await C.waitForFunction(()=>!!ArcadeAPI.S?.guest,null,{timeout:10000});
+  ok(true,'tocar em Pronto na Cruzada solo começa a partida antes do fim do contador');
   await C.waitForTimeout(2500);
   const solo=await C.evaluate(()=>({jog:actors.filter(a=>a.team===0).length,duo:modeRun.stage.duo}));
   ok(solo.jog===1&&!solo.duo,'no solo só há o jogador na fase (sem aliado) e os monstros têm a vida normal');
