@@ -649,7 +649,13 @@ function netAplica(cz){
  const dono={hp:1,max:1,mob:null};
  S.proj=cz.pr.map(d=>({x:d[0],y:d[1],vx:d[2],vy:d[3],r:d[4],t:d[5],life:9,dmg:0,owner:dono,homing:d[6]}));
  S.bombs=cz.bm.map(d=>({x:d[0],y:d[1],t:d[2],dur:d[3],r:d[4],dmg:0,owner:{mob:{chefe:!!d[5]}}}));
- S.food=cz.fd.map(d=>({kind:d[0],x:d[1],y:d[2],t:(S.t||0)}));
+ {   // convidado: comida que sumiu perto de um herói = foi pega; mostra o efeito de cura aqui também
+  const novos=cz.fd.map(d=>({kind:d[0],x:d[1],y:d[2],t:(S.t||0)}));
+  try{for(const f of S.food||[]){if(novos.some(n=>Math.abs(n.x-f.x)<2&&Math.abs(n.y-f.y)<2))continue;
+   const q=actors.filter(z=>z.team===0&&z.hp>0).sort((x,y)=>Math.hypot(x.x-f.x,x.y-f.y)-Math.hypot(y.x-f.x,y.y-f.y))[0];
+   if(q&&Math.hypot(q.x-f.x,q.y-f.y)<70)ArcadeAPI.curaFx(q,Math.round(q.max*(f.kind==='apple'?.22:f.kind==='meat'?.38:.65)),f.kind==='apple'?'Poção':f.kind==='meat'?'Carne':'Banquete')}}catch{}
+  S.food=novos;
+ }
  if(cz.pc)aplica(cz.pc);
  if(Array.isArray(cz.fx)&&S.pecas)S.pecas.fx=cz.fx;
  if(cz.ba)for(const h of cz.ba)avisoHtml(h);
