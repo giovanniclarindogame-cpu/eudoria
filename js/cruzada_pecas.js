@@ -13,18 +13,19 @@
 if(typeof prepareArenaMode==='undefined'||typeof stepArenaMode==='undefined'||typeof integratedDepth==='undefined')return;
 const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=374,BAND_MID=(BAND_TOP+BAND_BOT)/2;
 // números de equilíbrio (simulação: tests/simulacao-cruzada-v88.cjs)
-const CFG={laser:.05,laje:.05,erro:.04,ondas:1,capHp:2.5,capDmg:1,bomba:1,cura:.12,duo:1.6};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
+const CFG={laser:.09,laje:.10,erro:.06,ondas:1.7,capHp:2.5,capDmg:1.45,bomba:1.3,cura:0,curaPrisma:.04,curaSelo:.03,duo:1.6,trickle:7.5,trickleMax:5};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
 const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
 const SALAS={
- galeria:{nome:'Galeria dos Prismas',limite:2310,ondas:[[760,['g','g','g']],[1460,['g','g','r','e']]]},
+ galeria:{nome:'Galeria dos Raios',limite:2310,porta:2230,ondas:[[520,['g','g','r','g','g','r']],[1130,['g','r','g','b','r','g','g']],[1800,['b','g','r','g','r','b','g','g']]]},
  encruzilhada:{nome:'Encruzilhada Imperial',limite:1100,foco:660,ondas:[]},
- arquivo:{nome:'Arquivo Cristalino',limite:1640,selo:1,altar:1180,saida:1500,ondas:[[620,['r','g','r','e']]]},
- arsenal:{nome:'Arsenal Imperial',limite:1970,selo:2,altar:1510,saida:1810,ondas:[[620,['b','g','g']],[1130,['r','b','e']]]},
+ arquivo:{nome:'Arquivo Cristalino',limite:1640,selo:1,altar:1180,saida:1500,ondas:[[520,['r','g','r','g','g','b','r']]]},
+ arsenal:{nome:'Arsenal Imperial',limite:1970,selo:2,altar:1510,saida:1810,ondas:[[560,['b','g','g','r','g','g']],[1100,['r','b','g','r','b','g','g','r']]]},
  trono:{nome:'Antecâmara do Trono',limite:1460,ondas:[]}
 };
 const PLANOS={
- galeria:[{tipo:'lasers',x0:930,x1:1370,n:5},{tipo:'prismas',x:1900,depois:2}],
- arsenal:[{tipo:'rachaduras',x0:850,x1:1230}],
+ galeria:[{tipo:'lasers',x0:930,x1:1370,n:5},{tipo:'lasers',x0:1560,x1:2000,n:5}],
+ arquivo:[{tipo:'prismas',x:760,depois:1}],
+ arsenal:[{tipo:'rachaduras',x0:200,x1:1900,passo:90,evita:[1510,1810]}],
  trono:[{tipo:'capitao',x:680,portaX:1300}]
 };
 const ENTRADA_Y=BAND_TOP+12, ALTAR_Y=BAND_MID+24;
@@ -55,7 +56,13 @@ function montar(def,sala='galeria'){
    const seq=[0,1,2,3].sort(()=>Math.random()-.5);
    P.pecas.push({...q,pos,seq,estado:'espera',idx:0,tm:0,mostra:0,portaX:q.x+330,aberta:false,erros:0});
   }else if(q.tipo==='rachaduras'){
-   P.pecas.push({...q,lajes:[],prox:0});
+   const lajes=[];   // grade fixa por toda a sala: cada laje só racha quando alguém pisa nela
+   const ev=q.evita||[];
+   for(let x=q.x0;x<=q.x1;x+=q.passo||90){
+    if(ev.some(v=>Math.abs(x-v)<110))continue;   // pedestal do selo e porta de saída ficam livres
+    for(let r=0;r<3;r++)lajes.push({x,y:BAND_TOP+(r+.5)*(BAND_BOT-BAND_TOP)/3,e:0,t:0,boom:0,rest:0,i:lajes.length});
+   }
+   P.pecas.push({...q,lajes});
   }else if(q.tipo==='capitao'){
    P.pecas.push({...q,estado:'espera',chefe:null,tm:0,bombT:4,aberta:false});
   }
@@ -64,10 +71,7 @@ function montar(def,sala='galeria'){
 }
 function portais(S){
  const {sala,selos}=S,R=SALAS[sala];
- if(sala==='galeria'){
-  const q=S.pecas.pecas.find(q=>q.tipo==='prismas');
-  return [{x:q.portaX,destino:'encruzilhada',aberta:q.aberta}];
- }
+ if(sala==='galeria')return [{x:R.porta,destino:'encruzilhada',aberta:S.nextTrig>=R.ondas.length}];
  if(sala==='encruzilhada')return [
   {x:400,destino:'arquivo',aberta:true,feito:!!(selos&1)},
   {x:660,destino:'trono',aberta:selos===3},
@@ -122,7 +126,7 @@ function explorar(S,dt,vivos){
  if(S.phase==='fight'){
   if(S.mobs.length||S.queue.length)return;
   S.phase='walk';S.nextTrig++;S.lockCx=null;
-  for(const a of vivos)a.hp=Math.min(a.max,a.hp+a.max*.04);
+  
  }
  if(S.phase!=='walk')return;
  const frente=Math.max(...vivos.map(a=>a.x));
@@ -141,19 +145,29 @@ function explorar(S,dt,vivos){
   const alvo=porta?{x:porta.x,y:ENTRADA_Y}:
    encontro?{x:encontro[0]+10,y:BAND_MID}:
    R.selo?{x:R.altar,y:ALTAR_Y}:
-   S.sala==='galeria'?{x:1900-400,y:BAND_MID}:
    S.sala==='trono'?{x:peca.x+10,y:BAND_MID}:null;
   if(alvo)condutores[0].pecaAlvo=alvo;
  }
  if(encontro&&frente>=encontro[0]){
   for(const a of vivos)a.pecaAlvo=null;
   ArcadeAPI.startWave(S.nextTrig,encontro[1],'GUARDAS DA SALA');
+  S.queue.forEach((q,i)=>{q.t=.3+i*1.5});   // chegam um a um, não todos de uma vez
   return;
  }
  if(R.selo&&S.nextTrig>=R.ondas.length&&!(S.selos&R.selo)&&vivos.some(a=>Math.hypot(a.x-R.altar,a.y-ALTAR_Y)<37)){
   S.selos|=R.selo;
-  for(const a of vivos)a.hp=Math.min(a.max,a.hp+a.max*.12);
+  for(const a of vivos)a.hp=Math.min(a.max,a.hp+a.max*CFG.curaSelo);
   aviso('SELO ENCONTRADO',S.selos===3?'A antecâmara está aberta':'Volte à encruzilhada');
+ }
+ // patrulhas: enquanto explora, vão aparecendo monstros pelas bordas (não só nas ondas)
+ if(R.ondas.length&&R.foco==null&&!S.guest){
+  S.trickle=(S.trickle??CFG.trickle)-dt;
+  if(S.trickle<=0&&S.mobs.length<CFG.trickleMax&&window.ArcadeAPI){
+   S.trickle=CFG.trickle*(.7+Math.random()*.6);
+   const dir=Math.random()<.65?1:-1,bordaX=dir>0?S.camX+S.viewW/2+50:S.camX-S.viewW/2-50;
+   const tipo=['g','g','r','g','b'][Math.floor(Math.random()*5)];
+   ArcadeAPI.spawnMob(tipo,Math.max(60,Math.min(R.limite,bordaX)),BAND_TOP+10+Math.random()*(BAND_BOT-BAND_TOP-20));
+  }
  }
  const porta=abertas.find(q=>condutores.some(a=>Math.abs(a.x-q.x)<32&&Math.abs(a.y-ENTRADA_Y)<22));
  if(porta)S.transicao={destino:porta.destino,t:0};
@@ -269,7 +283,7 @@ function prismas(q,P,S,dt){
      p.lit=Math.max(p.lit,Math.min(.7,a._pt[p.i]/.3*.7));   // brilha aos poucos enquanto você fica em cima
      if(a._pt[p.i]>=.3&&!a._pris[p.i]){   // precisa ficar ~0,3 s em cima: passar por cima correndo não conta
       a._pris[p.i]=true;
-      if(p.i===q.seq[q.idx]){q.idx++;q.parado=0;p.lit=1.4;if(q.idx>=q.seq.length){q.estado='ok';for(const z of actors)z.pecaAlvo=null;q.aberta=true;S.phase='walk';S.lockCx=null;for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*.15);aviso('PORTÃO ABERTO','Entre pela passagem na parede do fundo')}}
+      if(p.i===q.seq[q.idx]){q.idx++;q.parado=0;p.lit=1.4;if(q.idx>=q.seq.length){q.estado='ok';for(const z of actors)z.pecaAlvo=null;q.aberta=true;S.phase='walk';S.lockCx=null;for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*CFG.curaPrisma);aviso('PORTÃO ABERTO','Entre pela passagem na parede do fundo')}}
       else{q.erros++;q.estado='erro';q.tm=0;q.parado=0;for(const z of actors)z.pecaAlvo=null;for(const x of alvos())dano(x,CFG.erro,false);aviso('PRISMA ERRADO','Observe a ordem de novo')}
      }
     }else{a._pt[p.i]=0;a._pris[p.i]=false}
@@ -283,18 +297,22 @@ function prismas(q,P,S,dt){
  if(!q.aberta)for(const a of alvos())if(a.x>q.portaX-26)a.x=q.portaX-26;
 }
 function rachaduras(q,P,S,dt){
- zonaSuperada(q,S);
- const lead=Math.max(...alvos().map(a=>a.x),0);
- if(lead>q.x0-260&&lead<q.x1+260){
-  q.prox-=dt;
-  if(q.prox<=0){q.prox=1.15;for(let k=0;k<3;k++){const col=Math.floor(Math.random()*7),row=Math.floor(Math.random()*3);q.lajes.push({x:q.x0+(q.x1-q.x0)*col/6,y:BAND_TOP+(row+.5)*(BAND_BOT-BAND_TOP)/3,t:0,boom:0})}}
- }
+ const vivos=alvos();
  for(const l of q.lajes){
-  l.t+=dt;
-  if(l.t>=1&&!l.boom){l.boom=.001;for(const a of alvos())if(Math.hypot(a.x-l.x,(a.y-l.y)*1.4)<46)dano(a,CFG.laje,true);try{ring(l.x,l.y,50,'#c58bff',.4)}catch{}}
-  if(l.boom)l.boom+=dt;
+  if(l.e===0){   // inteira: racha quando um herói pisa nela
+   for(const a of vivos)if(Math.abs(a.x-l.x)<42&&Math.abs(a.y-l.y)*1.4<50){l.e=1;l.t=0;break}
+  }else if(l.e===1){
+   l.t+=dt;
+   if(l.t>=.85){   // explode: quem ainda estiver em cima leva dano
+    l.e=2;l.boom=.001;l.rest=0;
+    for(const a of vivos)if(Math.hypot(a.x-l.x,(a.y-l.y)*1.4)<52)dano(a,CFG.laje,true);
+    try{ring(l.x,l.y,52,'#c58bff',.4)}catch{}
+   }
+  }else{
+   l.boom+=dt;l.rest+=dt;
+   if(l.rest>=8){l.e=0;l.t=0;l.boom=0;l.rest=0}   // o piso se refaz depois de um tempo
+  }
  }
- q.lajes=q.lajes.filter(l=>!l.boom||l.boom<.35);
 }
 // o aliado bot anda até o prisma que a peça mandar (só enquanto o puzzle pede ajuda)
 
@@ -307,7 +325,7 @@ function fugaDoBot(a){
   let r=0;
   for(const q of P.pecas){
    if(q.tipo==='lasers'){for(const pl of q.pil)if(pl.estado&&pl.estado!=='ocioso'&&Math.abs(x-pl.x)<54+m)r+=3}
-   else if(q.tipo==='rachaduras'){for(const l of q.lajes)if(!l.boom&&Math.hypot(x-l.x,(y-l.y)*1.4)<82+m)r+=3}
+   else if(q.tipo==='rachaduras'){for(const l of q.lajes)if(l.e===1&&Math.hypot(x-l.x,(y-l.y)*1.4)<82+m)r+=3}
    else if(q.tipo==='prismas'&&!a.pecaAlvo&&q.estado&&q.estado!=='espera'&&q.estado!=='ok'){   // sem missão nos prismas: não pisa neles à toa
     for(const pos of q.pos)if(Math.hypot(x-pos.x,(y-pos.y)*1.15)<62+m)r+=1}
   }
@@ -518,24 +536,25 @@ function pintaSelo(R){
  ctx.fillStyle=cor;ctx.fillText('SELO IMPERIAL',R.altar,ALTAR_Y-58);ctx.restore();
 }
 function pintaLaje(l){
- const k=Math.min(1,l.t),cx=l.x,cy=l.y;
- if(img('laje_0')){
-  const nome=l.boom?'laje_2':k>.35?'laje_1':'laje_0';
-  const h=l.boom?72:58;
-  if(l.boom){brilho(cx,cy,70,'#f4e4ff',Math.max(0,1-l.boom/.3)*.7)}
-  sprite(nome,cx,cy+h*.5,h,l.boom?Math.max(0,1-l.boom/.35):1);
+ const cx=l.x,cy=l.y;
+ if(l.e===0){   // inteira: marca discreta no piso (o jogador vê onde pode quebrar)
+  if(img('laje_0')){ctx.save();ctx.globalAlpha=.42;sprite('laje_0',cx,cy+22,44);ctx.restore()}
+  else{ctx.save();ctx.globalAlpha=.25;ctx.strokeStyle='#c58bff';ctx.lineWidth=1.5;ctx.strokeRect(cx-24,cy-10,48,20);ctx.restore()}
   return;
  }
- ctx.save();ctx.translate(cx,cy);ctx.scale(1,.7);
- if(!l.boom){
-  ctx.globalAlpha=.4+.5*k;ctx.strokeStyle=k>.7?'#ff9ae0':'#c58bff';ctx.lineWidth=2.5;
-  ctx.beginPath();ctx.moveTo(-26,-6);ctx.lineTo(-6,2);ctx.lineTo(4,-12);ctx.lineTo(24,4);ctx.moveTo(-8,18);ctx.lineTo(2,2);ctx.lineTo(14,22);ctx.stroke();
-  ctx.globalCompositeOperation='lighter';ctx.fillStyle='#c58bff';ctx.globalAlpha=.15+.25*k;ctx.beginPath();ctx.arc(0,0,40,0,TAU);ctx.fill();
- }else{
-  const e=Math.min(1,l.boom/.3);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-e;ctx.fillStyle='#f4e4ff';ctx.beginPath();ctx.arc(0,0,30+40*e,0,TAU);ctx.fill();
-  ctx.strokeStyle='#c58bff';ctx.lineWidth=4;ctx.stroke();
+ if(l.e===1){   // rachando: avisa antes de explodir
+  const k=Math.min(1,l.t/.85);
+  if(img('laje_1')){brilho(cx,cy,56,'#ff9ae0',.15+.3*k);sprite(k>.4?'laje_1':'laje_0',cx,cy+26,50)}
+  else{ctx.save();ctx.translate(cx,cy);ctx.scale(1,.7);ctx.globalAlpha=.4+.5*k;ctx.strokeStyle=k>.7?'#ff9ae0':'#c58bff';ctx.lineWidth=2.5;
+   ctx.beginPath();ctx.moveTo(-26,-6);ctx.lineTo(-6,2);ctx.lineTo(4,-12);ctx.lineTo(24,4);ctx.moveTo(-8,18);ctx.lineTo(2,2);ctx.lineTo(14,22);ctx.stroke();ctx.restore()}
+  return;
  }
- ctx.restore();
+ if(l.boom<.35){   // explodindo
+  brilho(cx,cy,70,'#f4e4ff',Math.max(0,1-l.boom/.3)*.7);
+  if(img('laje_2'))sprite('laje_2',cx,cy+34,68,Math.max(0,1-l.boom/.35));
+  return;
+ }
+ ctx.save();ctx.translate(cx,cy+4);ctx.scale(1,.45);ctx.fillStyle='#1a0b2e';ctx.globalAlpha=.65;ctx.beginPath();ctx.arc(0,0,26,0,TAU);ctx.fill();ctx.restore();   // buraco (volta depois)
 }
 // Zorvath à vista atrás do portão final: silhueta com olhos acesos (o covil de verdade é a Caçada)
 function pintaTrono(x,t){
@@ -654,7 +673,7 @@ function pack(){
  return{t:Math.round(P.t*100)/100,q:P.pecas.map(q=>{
   if(q.tipo==='lasers')return{e:q.pil.map(p=>p.estado==='fogo'?2:p.estado==='aviso'?1:0)};
   if(q.tipo==='prismas')return{es:q.estado,i:q.idx,l:q.pos.map(p=>Math.round(p.lit*100)/100),a:q.aberta?1:0};
-  if(q.tipo==='rachaduras')return{l:q.lajes.map(l=>[Math.round(l.x),Math.round(l.y),Math.round(l.t*100)/100,l.boom?Math.round(l.boom*100)/100:0])};
+  if(q.tipo==='rachaduras')return{l:q.lajes.filter(l=>l.e>0).map(l=>[l.i,l.e,Math.round(l.t*100)/100,Math.round(l.boom*100)/100])};
   if(q.tipo==='capitao')return{es:q.estado,a:q.aberta?1:0};
   return{}})};
 }
@@ -664,9 +683,9 @@ function aplica(d){
  d.q.forEach((x,i)=>{const q=P.pecas[i];if(!q||!x)return;
   if(q.tipo==='lasers'){q.pil.forEach((p,k)=>{p.estado=['ocioso','aviso','fogo'][x.e[k]|0]})}
   else if(q.tipo==='prismas'){q.estado=x.es;q.idx=x.i;q.pos.forEach((p,k)=>{p.lit=x.l[k]||0});q.aberta=!!x.a}
-  else if(q.tipo==='rachaduras'){q.lajes=x.l.map(l=>({x:l[0],y:l[1],t:l[2],boom:l[3]}))}
+  else if(q.tipo==='rachaduras'){for(const l of q.lajes){l.e=0;l.t=0;l.boom=0}for(const d of x.l){const l=q.lajes[d[0]];if(l){l.e=d[1];l.t=d[2];l.boom=d[3]}}}
   else if(q.tipo==='capitao'){q.estado=x.es;q.aberta=!!x.a}
  });
 }
-window.CruzadaPecas={SALAS,ENTRADA_Y,ALTAR_Y,portais,netSala,imagens:()=>NOMES_ARTE.map(arte),netAplica,pack,aplica,CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
+window.CruzadaPecas={irPara:id=>{const S=inStage();if(S)mudarSala(S,id)},SALAS,ENTRADA_Y,ALTAR_Y,portais,netSala,imagens:()=>NOMES_ARTE.map(arte),netAplica,pack,aplica,CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
 })();

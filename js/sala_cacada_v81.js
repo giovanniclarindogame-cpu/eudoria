@@ -43,7 +43,7 @@ function inicia(){
   g.restore();
   if(cv.hasAttribute('data-cruz')){
    capitao??=Object.assign(new Image(),{src:'assets/cruzada_zorvath_v88/mob_capitao.webp?v=1'});
-   if(capitao.naturalWidth)g.drawImage(capitao,Math.floor(t*2)%2*256,0,256,256,17,14,286,286);
+   if(capitao.naturalWidth){g.save();g.translate(320,0);g.scale(-1,1);g.drawImage(capitao,Math.floor(t*2)%2*256,0,256,256,17,14,286,286);g.restore()}   // olha para a dupla (esquerda)
   }else try{ZorvathSprite.paint(g,'idle',Math.floor(t*4)%4,{x:160,y:288,scale:5.3,form:1,flip:true,filter:'drop-shadow(0 0 10px #b86bff88)'})}catch{}
   raf=requestAnimationFrame(lace);
  };
