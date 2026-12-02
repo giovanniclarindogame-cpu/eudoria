@@ -139,7 +139,19 @@ function procurarAgora(modo,op){
  if(modo==='1v1'||modo==='2v2'||modo==='trio'||modo==='coroa'||modo==='cacada'||modo==='cruzada')S.modo=modo;if(!['2v2','trio','coroa','cacada','cruzada'].includes(S.modo))S.modo='1v1';
  cleanup();S.team=null;S.mode='server';S.role='guest';S.err='';S.busy='';S.qt=Date.now();S.online=0;S.fila=0;S.fase='fila';S.procurando=true;S.sala=null;S.me={...profile()};S.them=null;S.ready=S.theirReady=false;
  S.amigo=op&&op.cid?String(op.amigo||'amigo'):'';   // convite de amigo: espera o amigo chegar na sala em vez de procurar rivais
- return !!abrirSocket(()=>send({t:'fila',p:profile(),modo:S.modo,cid:op&&op.cid?op.cid:undefined,pin:S.modo==='cruzada'&&window.CruzadaPin?CruzadaPin.pin():undefined,solo:S.modo==='cruzada'&&op&&op.solo?1:undefined}));
+ const solo=S.modo==='cruzada'&&op&&op.solo;
+ clearTimeout(S.soloT);S.soloLocal=!!solo;
+ // solo não depende do servidor: se ele demorar (ou ainda não conhecer o solo), joga a mesma fase offline
+ if(solo)S.soloT=setTimeout(()=>{if(S.soloLocal&&S.procurando&&!S.sala)soloLocal()},7000);
+ return !!abrirSocket(()=>send({t:'fila',p:profile(),modo:S.modo,cid:op&&op.cid?op.cid:undefined,pin:S.modo==='cruzada'&&window.CruzadaPin?CruzadaPin.pin():undefined,solo:solo?1:undefined}));
+}
+function soloLocal(){
+ clearTimeout(S.soloT);S.soloLocal=false;
+ try{send({t:'cancelar'})}catch{}
+ const el=$q('#onlineV45');cleanup();S.procurando=false;S.fase=null;S.sala=null;S.err='';
+ if(el){el.hidden=true;document.body.classList.remove('v45-open')}
+ avisar();
+ try{ArcadeAPI.setSave({sel:'zorvath',team:'solo'});ArcadeAPI.startStage();toast('Cruzada solo (offline)')}catch(e){console.error('[Eldoria] solo local',e)}
 }
 // volta para a partida que ficou aberta no servidor (um bot estava no seu lugar)
 function reconectar(){
@@ -158,6 +170,7 @@ function cancelar(){
 }
 const stats0=()=>{};
 function falhaSrv(msg){
+ if(S.soloLocal&&S.procurando){soloLocal();return}   // Cruzada solo cai para o modo offline
  const srv=S.mode==='server';
  cleanup();S.procurando=false;S.fase=null;S.sala=null;S.err=msg;
  try{toast(msg)}catch{}
