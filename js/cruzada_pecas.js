@@ -80,22 +80,6 @@ function portais(S){
  if(R.saida)return [{x:R.saida,destino:'encruzilhada',aberta:!!(selos&R.selo),nome:'Voltar à encruzilhada'}];
  return [];
 }
-function statusSala(S){
- const R=SALAS[S.sala], q=S.pecas.pecas.find(q=>q.tipo==='prismas');
- const selos=(S.selos&1?1:0)+(S.selos&2?1:0);
- let objetivo;
- if(S.transicao)objetivo='Atravessando o portão';
- else if(S.sala==='encruzilhada')objetivo=selos===2?'Entre na Antecâmara do Trono':`Explore as alas · Selos ${selos}/2`;
- else if(S.phase==='capitao')objetivo=S.pecas.pecas[0]?.aberta?'Portão do trono aberto':'Derrote o Capitão Cristalino';
- else if(S.phase==='puzzle'){
-  const instrucoes={mostra:'Observe a ordem dos prismas',entrada:'Pise nos prismas na ordem',erro:'Prisma errado · observe novamente'};
-  objetivo=`${instrucoes[q.estado]} · ${q.idx}/4`;
- }else if(S.phase==='fight')objetivo=`Derrote os guardas · Restam ${S.restam??(S.mobs.length+S.queue.length)}`;
- else if(portais(S).some(p=>p.aberta))objetivo='Caminhe até a base do portão aberto';
- else if(R.selo&&S.nextTrig>=R.ondas.length)objetivo='Recolha o selo no pedestal';
- else objetivo='Explore a sala →';
- return `${R.nome} · ${objetivo}`;
-}
 function limparSala(S){
  actors=actors.filter(a=>a.team===0);
  S.mobs=[];S.queue=[];S.proj=[];S.bombs=[];S.food=[];S.corpses=[];
@@ -181,7 +165,6 @@ prepareArenaMode=function(){
  if(!S||S.def.id!=='zorvath')return;
  Object.assign(S,{sala:'galeria',selos:0,visita:0,transicao:null,pecas:montar(S.def)});
  S.explorar=(dt,vivos)=>explorar(S,dt,vivos);
- S.statusSala=()=>statusSala(S);
  if(S.duo)S.mul=CFG.duo;
 };
 
@@ -599,7 +582,7 @@ integratedDepth=function(){
  }catch(e){return list}
 };
 
-const NOMES_ARTE=['mob_soldado','mob_atirador','mob_guarda','mob_capitao','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])];
+const NOMES_ARTE=['avatar_capitao','mob_soldado','mob_atirador','mob_guarda','mob_capitao','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])];
 
 /* ---------- convidado (Cruzada online): o navegador só espelha o que o servidor manda ---------- */
 const NET={ids:new Map(),cam:null};

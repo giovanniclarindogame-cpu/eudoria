@@ -131,6 +131,22 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(AR.outros.every(Boolean),'Atirador, Guarda Imperial e Capitão pintados também aparecem em todas as poses');
  ok(AR.fx.includes('cristal')&&AR.fx.includes('chuva'),'projétil e bomba do Capitão viram efeito de impacto pintado ao sumir');
  ok(AR.proj&&AR.fxLista,'o desenho pintado do projétil e do impacto entra na lista de desenho da fase');
+ const hpMob=await p.evaluate(()=>{
+  const a=ArcadeAPI.spawnMob('g',550,294),larguras=[];
+  const preencher=ctx.fillRect;
+  ctx.fillRect=function(x,y,w,h){
+   if(this.fillStyle==='#ff718c'&&y===2&&h===3)larguras.push(w);
+   return preencher.apply(this,arguments);
+  };
+  try{
+   drawGuardian(a);
+   a.hp=a.max*.5;drawGuardian(a);
+   a.mob.chefe=true;drawGuardian(a);
+  }finally{ctx.fillRect=preencher; a.hp=0}
+  return larguras;
+ });
+ ok(hpMob.length===2&&hpMob[0]>0&&hpMob[1]===hpMob[0]/2,
+   'a barra sobre o monstro aparece cheia, cai à metade com dano e some no chefe');
  /* ---------- prismas: ficar em cima (não só no centro exato) conta ---------- */
  const RP=await p.evaluate(()=>{
   const S=modeRun.stage;S.transicao={destino:'arquivo',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas.find(x=>x.tipo==='prismas');
