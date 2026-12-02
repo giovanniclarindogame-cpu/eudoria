@@ -30,22 +30,69 @@ function janela(){
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')tenta();if(e.key==='Escape')fim(false)});
  });
 }
-/* ---------- entrada da Cruzada: procurar dupla (20 s e entra um bot) ou chamar um amigo ---------- */
+const MODOS={
+ solo:{nome:'Solo',detalhe:'Só você',acao:'Iniciar Cruzada',entrar:()=>OnlineV45.procurar('cruzada',{solo:true})},
+ fila:{nome:'Procurar dupla',detalhe:'Online · bot após 20 s',acao:'Buscar parceiro',entrar:()=>OnlineV45.procurar('cruzada')},
+ amigo:{nome:'Com amigo',detalhe:'Online · por convite',acao:'Abrir amigos',entrar:()=>AmigosV68.abrir()}
+};
+const ARTE='assets/cruzada_zorvath_v88/';
+function telaCruzada(){
+ const escolhas=Object.entries(MODOS).map(([id,modo])=>`
+  <label class="czl-mode"><input type="radio" name="tipoCruzada" value="${id}" ${id==='solo'?'checked':''}>
+   <span><b>${modo.nome}</b><small>${modo.detalhe}</small></span></label>`).join('');
+ return `<div class="czl-page">
+  <header class="czl-head">
+   <button class="czl-back" type="button" data-cz-voltar autofocus><span aria-hidden="true">←</span> Lobby</button>
+   <div class="czl-title"><span>CRUZADA ARCADE</span><h1 id="czlTitle">A Marcha Cristalina</h1></div>
+  </header>
+  <div class="czl-content">
+   <figure class="czl-cover">
+    <img src="${ARTE}capa_lobby.webp?v=1" width="864" height="648" alt="">
+    <figcaption><span>CHEFE DA FASE</span><b>Capitão Cristalino</b></figcaption>
+   </figure>
+   <section class="czl-info" aria-labelledby="czlRouteTitle">
+    <div class="czl-intro">
+     <h2 id="czlRouteTitle">O caminho até o trono</h2>
+     <p>Escolha uma ala na Encruzilhada e reúna os dois Selos Imperiais para abrir a Antecâmara.</p>
+     <div class="czl-facts"><span>5 salas</span><span>${Math.floor(ARENA_MODES.stage.seconds/60)} min de limite</span><small>Prêmio na <strong>1ª vitória do dia</strong></small></div>
+    </div>
+    <ol class="czl-route">
+     <li><img src="${ARTE}pilar_2.webp?v=2" alt=""><div><b>Galeria dos Raios</b><small>Desvie dos feixes de cristal.</small></div></li>
+     <li><img src="${ARTE}selo_arquivo.webp?v=2" alt=""><div><b>Arquivo Cristalino</b><small>Decifre a ordem dos prismas.</small></div></li>
+     <li><img src="${ARTE}selo_arsenal.webp?v=2" alt=""><div><b>Arsenal Imperial</b><small>Cuidado com o piso rachado.</small></div></li>
+     <li><img src="${ARTE}avatar_capitao.webp?v=1" alt="" class="czl-avatar"><div><b>Antecâmara do Trono</b><small>Enfrente o Capitão Cristalino.</small></div></li>
+    </ol>
+   </section>
+  </div>
+  <form class="czl-footer">
+   <fieldset class="czl-modes"><legend class="czl-sr">Modo de entrada</legend>${escolhas}</fieldset>
+   <button class="czl-start" type="submit">${MODOS.solo.acao}</button>
+  </form>
+ </div>`;
+}
 function abrir(){
  if(!liberada()){janela().then(ok=>{if(ok)abrir()});return}
- let el=document.getElementById('czEntrada');if(el)el.remove();
- el=document.createElement('div');el.id='czEntrada';el.className='czpin';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
- el.innerHTML=`<div class="czpin-box"><b>CRUZADA · A MARCHA CRISTALINA</b><p>Atravesse o corredor do trono: raios de cristal, prismas, piso rachado e o Capitão Cristalino. Só a 1ª vitória do dia dá recompensa.</p>
-  <div class="czpin-btns" style="flex-direction:column"><button type="button" class="czpin-ok" data-cz="solo">🧍 Jogar solo <small style="display:block;font-weight:700">começa na hora, só você contra a fase</small></button><button type="button" class="czpin-c" data-cz="fila">🔎 Procurar dupla <small style="display:block;font-weight:700">se ninguém aparecer em 20 s, entra um bot</small></button>
-  <button type="button" class="czpin-c" data-cz="amigo">👥 Jogar com um amigo</button><button type="button" class="czpin-c" data-cz="x">Fechar</button></div></div>`;
- document.body.appendChild(el);
- el.addEventListener('click',e=>{
-  const b=e.target.closest('[data-cz]');if(e.target===el||(b&&b.dataset.cz==='x')){el.remove();return}
-  if(!b)return;el.remove();
-  if(b.dataset.cz==='solo'){try{OnlineV45.procurar('cruzada',{solo:true})}catch(err){console.error(err);try{toast('Online indisponível agora')}catch{}}}
-  else if(b.dataset.cz==='fila'){try{OnlineV45.procurar('cruzada')}catch(err){console.error(err);try{toast('Online indisponível agora')}catch{}}}
-  else if(b.dataset.cz==='amigo'){try{AmigosV68.abrir()}catch{try{toast('Amigos indisponível agora')}catch{}}}
+ if(document.getElementById('czEntrada'))return;
+ const tela=document.createElement('dialog');
+ tela.id='czEntrada';
+ tela.setAttribute('aria-labelledby','czlTitle');
+ tela.innerHTML=telaCruzada();
+ const form=tela.querySelector('form');
+ const botao=tela.querySelector('.czl-start');
+ tela.querySelector('[data-cz-voltar]').addEventListener('click',()=>tela.close());
+ tela.addEventListener('close',()=>tela.remove());
+ form.addEventListener('change',()=>{botao.textContent=MODOS[form.elements.tipoCruzada.value].acao});
+ form.addEventListener('submit',e=>{
+  e.preventDefault();
+  const id=form.elements.tipoCruzada.value;
+  tela.close();
+  try{MODOS[id].entrar()}catch(err){
+   console.error(err);
+   try{toast(id==='amigo'?'Amigos indisponível agora':'Online indisponível agora')}catch{}
+  }
  });
+ document.body.appendChild(tela);
+ tela.showModal();
 }
 window.CruzadaOnline={abrir};
 window.CruzadaPin={liberada,pin:ler,pedir:janela,sair(){gravar('')}};

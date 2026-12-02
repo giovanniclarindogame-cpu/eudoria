@@ -8,7 +8,39 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await p.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'))});
  await p.goto('http://localhost:8000/index.html?semsala=1&progoff=1&servidor=ws://localhost:1');await p.waitForTimeout(900);
  await p.getByText('ENTRAR',{exact:true}).click();await p.fill('#profileName','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1800);
- await p.evaluate(()=>{localStorage.setItem('eldoria.cruzada.pin','3108');OnlineV45.procurar('cruzada',{solo:true})});
+ await p.evaluate(()=>{
+  localStorage.setItem('eldoria.cruzada.pin','3108');
+  account.tutorialDone=true;
+  document.querySelector('#ljModal:has([data-tut-go])')?.remove();
+  account.v40Mode='cruzada';
+  showScreen('home');
+ });
+ const fecharTemporada=p.locator('#ljModal [data-lj-close]');
+ if(await fecharTemporada.isVisible())await fecharTemporada.click();
+ const jogar=p.locator('#homeScreen [data-v40-play]').filter({visible:true}).first();
+ await jogar.click();
+ const tela=p.getByRole('dialog',{name:'A Marcha Cristalina'});
+ await tela.waitFor();
+ ok(await tela.locator('.czl-cover img').evaluate(async im=>{await im.decode();return im.naturalWidth===864}),'a capa do Capitão carrega no lobby da Cruzada');
+ for(const [width,height] of [[915,412],[568,320],[1280,576]]){
+  await p.setViewportSize({width,height});
+  ok(await tela.evaluate(el=>{
+   const capa=el.querySelector('.czl-cover').getBoundingClientRect();
+   const rota=el.querySelector('.czl-route').getBoundingClientRect();
+   const botao=el.querySelector('.czl-start').getBoundingClientRect();
+   return capa.height>130&&capa.right<=rota.left&&botao.bottom<=innerHeight&&el.scrollWidth<=innerWidth;
+  }),'tela ocupa a paisagem e mantém o botão visível em '+width+'×'+height);
+ }
+ await tela.getByRole('button',{name:'Lobby'}).click();
+ await tela.waitFor({state:'detached'});
+ await jogar.click();
+ await tela.getByText('Com amigo',{exact:true}).click();
+ await tela.getByRole('button',{name:'Abrir amigos'}).click();
+ await p.locator('#amigosV68').waitFor();
+ ok(await tela.count()===0,'Com amigo abre a lista de amigos sem encobrir a tela');
+ await p.locator('#amigosV68 [data-a68-fechar]').click();
+ await jogar.click();
+ await tela.getByRole('button',{name:'Iniciar Cruzada'}).click();
  let on=false;for(let i=0;i<40&&!on;i++){await p.waitForTimeout(500);on=await p.evaluate(()=>typeof modeRun!=='undefined'&&!!modeRun&&modeRun.id==='stage'&&!!modeRun.stage)}
  ok(on,'servidor fora do ar: Cruzada solo abre a fase offline');
  const r=await p.evaluate(()=>({jog:actors.filter(a=>a.team===0).length,duo:!!(modeRun.stage&&modeRun.stage.duo),online:document.getElementById('onlineV45')?.hidden!==false}));
