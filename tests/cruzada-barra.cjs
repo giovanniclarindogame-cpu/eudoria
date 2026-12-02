@@ -9,7 +9,8 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   await p.goto('http://localhost:8000/index.html?allheroes=1&semsala=1&progoff=1');await p.waitForTimeout(900);
   await p.getByText('ENTRAR',{exact:true}).click();await p.fill('#profileName','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1800);
   await p.evaluate(()=>{const b=document.querySelector('[data-tut-go]');if(b){let e=b;while(e.parentElement&&getComputedStyle(e).position!=='fixed')e=e.parentElement;e.style.display='none'}});
-  await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'solo'});ArcadeAPI.startStage()});await p.waitForTimeout(2500);
+  await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'solo'});ArcadeAPI.startStage()});
+  await p.waitForFunction(()=>state==='fight'&&document.querySelector('#battle .hud .fighterhud:not(.enemy)').getBoundingClientRect().width>0);
   const r=await p.evaluate(()=>{
    const c=document.querySelector('#battle .hud .fighterhud:not(.enemy)').getBoundingClientRect();
    const caixas=[document.querySelector('#stick'),...document.querySelectorAll('#controls .action,#controls #equipped *')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>8&&r.height>8&&r.top>innerHeight*.45);

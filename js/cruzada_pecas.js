@@ -615,7 +615,7 @@ modeHUD=function(){
 };
 function netAplica(cz){
  const S=inStage()?modeRun.stage:null;if(!S||!cz)return;
- S.guest=true;S.phase=cz.ph;S.wave=cz.w;S.nextTrig=cz.nt;S.bossOn=!!cz.bo;S.kills=cz.k;S.restam=cz.restam;NET.cam=cz.cam;S.lockCx=null;
+ S.guest=true;S.phase=cz.ph;S.wave=cz.w;S.nextTrig=cz.nt;S.bossOn=!!cz.bo;S.kills=cz.k;NET.cam=cz.cam;S.lockCx=null;
  if(NET.cam!=null&&NET.first!==true){S.camX=NET.cam;NET.first=true}
  const vistos=new Set();
  for(const d of cz.mo){
