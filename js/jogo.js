@@ -1403,7 +1403,7 @@ function refreshIncomeUI(){
 const ARENA_MODES={
  zone:{name:'Controle de Zona',w:1400,h:1300,seconds:240,prize:200,copy:'2×2 · ocupe a zona sem rivais dentro. Primeiro a 90 pontos. A zona muda a cada 40s; reaparecimento em 5s.'},
  guardian:{name:'Caçada ao Guardião',w:1500,h:1400,seconds:300,prize:200,copy:'Você e um aliado bot contra o Guardião. Saia das áreas vermelhas antes do impacto. Duas fases; sem reaparecimento.'},
- stage:{name:'Cruzada Arcade',w:4400,h:430,seconds:900,prize:150,copy:'Fase de rolagem horizontal, como nos fliperamas: derrote as ondas de monstros, pegue comida no caminho e enfrente o chefe no fim. Solo ou em dupla.'},
+ stage:{name:'Cruzada Arcade',w:4400,h:430,seconds:300,prize:150,copy:'Fase de rolagem horizontal, como nos fliperamas: derrote as ondas de monstros, pegue comida no caminho e enfrente o chefe no fim. Solo ou em dupla.'},
  tournament:{name:'Torneio dos Campeões',w:1100,h:1100,seconds:540,prize:250,copy:'Três adversários em sequência. Recupere 25% do HP máximo entre duelos. Recompensa ao concluir a disputa.'},
  ffa:{name:'Todos contra Todos',w:1600,h:1500,seconds:180,prize:150,copy:'Quatro lutadores, cada um por si. Eliminações valem um ponto; reaparecimento em 5s. Maior pontuação vence.'}
 };

@@ -114,7 +114,7 @@ const run=(p,fn,arg)=>p.evaluate(fn,arg);
   const bd=await p.evaluate(()=>{const S=ArcadeAPI.S;S.transicao={destino:'trono',t:.43};
    for(let i=0;i<60;i++)step(1/60);p.x=780;p.inv=99;step(1/60);
    return S.mobs.find(a=>a.mob?.chefe)?.max});
-  ok(bd===1620,`dupla: o Capitão Cristalino tem 2,5× a vida de um elite (${bd})`);
+  ok(bd===2268,`dupla: o Capitão Cristalino tem 3,5× a vida de um elite (${bd})`);
   ok(errs.length===0,'dupla: sem erros de JavaScript '+errs.join('|'));
   await ctx.close();
  }
