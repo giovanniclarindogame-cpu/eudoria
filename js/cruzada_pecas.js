@@ -389,7 +389,7 @@ const img=n=>{const i=arte(n);return i&&i.complete&&i.naturalWidth?i:null};
 function sprite(n,x,yBase,h,alpha){const i=img(n);if(!i)return false;const w=h*i.naturalWidth/i.naturalHeight;ctx.save();if(alpha!=null)ctx.globalAlpha=alpha;ctx.drawImage(i,x-w/2,yBase-h,w,h);ctx.restore();return true}   // arte pintada (opcional): assets/cruzada_zorvath_v88/<nome>.webp
 function arte(nome){
  if(ARTE[nome]!==undefined)return ARTE[nome];
- const im=ARTE[nome]=new Image();im.src='assets/cruzada_zorvath_v88/'+nome+'.webp?v=1';
+ const im=ARTE[nome]=new Image();im.src='assets/cruzada_zorvath_v88/'+nome+'.webp?v=2';
  return im;
 }
 function brilho(x,y,r,cor,a){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,cor+Math.round(a*255).toString(16).padStart(2,'0'));g.addColorStop(1,cor+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore()}
@@ -403,16 +403,16 @@ function cristal(x,y,h,w,cor,luz){
 function pintaPilar(q,p){
  const e=p.estado||'ocioso',topo=BAND_TOP-18,fundo=BAND_BOT+14;
  const nome=e==='fogo'?'pilar_2':e==='aviso'?'pilar_1':'pilar_0';
- // emissor virado para baixo: a arte tem o olho do pilar à direita; girada 90° o olho aponta para o chão, de onde sai o feixe
- const imP=img(nome);
- if(imP){const k=70/200;ctx.save();ctx.translate(p.x,BAND_TOP+14);ctx.rotate(Math.PI/2);ctx.drawImage(imP,-96*k,-86*k,imP.naturalWidth*k,imP.naturalHeight*k);ctx.restore()}
+ // emissor pendurado no teto, ponta para baixo (arte nova, sem girar); o feixe sai da ponta do cristal
+ const imP=img(nome),K=.68,topY=BAND_TOP-50,pontaY=topY+189*K;
+ if(imP)ctx.drawImage(imP,p.x-imP.naturalWidth*K/2,topY,imP.naturalWidth*K,imP.naturalHeight*K);
  else{cristal(p.x,topo+10,34,13,'#c58bff',e==='ocioso'?.2:1);cristal(p.x,fundo+16,34,13,'#c58bff',e==='ocioso'?.2:1)}
- if(e==='aviso'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='#e8b8ff';ctx.globalAlpha=.35+.3*Math.sin(P_T*30);ctx.lineWidth=3;ctx.setLineDash([9,6]);ctx.beginPath();ctx.moveTo(p.x,topo+14);ctx.lineTo(p.x,fundo);ctx.stroke();ctx.restore()}
+ if(e==='aviso'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='#e8b8ff';ctx.globalAlpha=.35+.3*Math.sin(P_T*30);ctx.lineWidth=3;ctx.setLineDash([9,6]);ctx.beginPath();ctx.moveTo(p.x,pontaY);ctx.lineTo(p.x,fundo);ctx.stroke();ctx.restore()}
  if(e==='fogo'){
   ctx.save();ctx.globalCompositeOperation='lighter';
   const g=ctx.createLinearGradient(p.x-22,0,p.x+22,0);g.addColorStop(0,'#c58bff00');g.addColorStop(.5,'#f4e4ff');g.addColorStop(1,'#c58bff00');
-  ctx.fillStyle=g;ctx.fillRect(p.x-22,topo+14,44,fundo-topo-14);
-  ctx.fillStyle='#ffffffcc';ctx.fillRect(p.x-4,topo+14,8,fundo-topo-14);ctx.restore();
+  ctx.fillStyle=g;ctx.fillRect(p.x-22,pontaY,44,fundo-pontaY);
+  ctx.fillStyle='#ffffffcc';ctx.fillRect(p.x-4,pontaY,8,fundo-pontaY);ctx.restore();
   brilho(p.x,BAND_MID,70,'#d9a8ff',.45);
  }
 }
