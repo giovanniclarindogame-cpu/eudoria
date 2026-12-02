@@ -404,7 +404,7 @@ function pintaPilar(q,p){
  const e=p.estado||'ocioso',topo=BAND_TOP-18,fundo=BAND_BOT+14;
  const nome=e==='fogo'?'pilar_2':e==='aviso'?'pilar_1':'pilar_0';
  // pilar em pé no chão: a mesma arte de cristal, de cabeça para baixo (ponta para cima, base apoiada no piso); o feixe sobe da ponta
- const imP=img(nome),K=.52,B=fundo+4,pontaY=B-185*K;
+ const imP=img(nome),K=.4,B=fundo+4,pontaY=B-185*K;
  if(imP){const w=imP.naturalWidth*K,h=imP.naturalHeight*K;ctx.save();ctx.translate(p.x,B);ctx.scale(1,-1);ctx.drawImage(imP,-w/2,-4*K,w,h);ctx.restore()}
  else{cristal(p.x,fundo+16,34,13,'#c58bff',e==='ocioso'?.2:1)}
  if(e==='aviso'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='#e8b8ff';ctx.globalAlpha=.35+.3*Math.sin(P_T*30);ctx.lineWidth=3;ctx.setLineDash([9,6]);ctx.beginPath();ctx.moveTo(p.x,pontaY);ctx.lineTo(p.x,topo);ctx.stroke();ctx.restore()}

@@ -623,6 +623,7 @@ updateArenaCamera=function(){
  const bandH=(BAND_BOT-BAND_TOP)*scale;
  const feet=clamp((S.feetY||ch*.68)+(BAND_BOT-BAND_REF)*scale,top+bandH+24,ch-24);
  oy=Math.min(top,feet-BAND_BOT*scale);
+ try{const bt=document.getElementById('battle');if(bt)bt.style.setProperty('--cz-hud-top',Math.round(Math.min(oy+(BAND_BOT+16)*scale+10,ch-62))+'px')}catch{}   // a barra do personagem vai para a área escura, abaixo do chão
 };
 const prevHUD=modeHUD;
 modeHUD=function(){
