@@ -49,16 +49,6 @@ body[data-screen=arcade] #modeScreen{padding:0!important;overflow:hidden!importa
 }
 @media (max-height:370px){.arc-mobs canvas{max-width:44px}.arc-chips{display:none}}
 
-/* O status da expedição fica entre os cartões, livre da vida do aliado. */
-body #battle[data-arena=stage] #modeObjective {
- left: 27%;
- right: 27%;
- min-height: 24px;
- padding: 4px 8px;
- color: #fbebff;
- background: #211438ed;
- border-color: #b385d6;
-}
 #battle[data-arena=stage] .mid-hud::before { content: 'CRUZADA'; }
 #battle[data-arena=stage] .fighterhud.enemy.arc-sem-alvo { visibility: hidden; }
 #battle[data-arena=stage] .fighterhud.enemy[data-arc-alvo] .resources { visibility: hidden; }

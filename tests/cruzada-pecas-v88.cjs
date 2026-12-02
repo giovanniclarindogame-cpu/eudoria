@@ -131,6 +131,22 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(AR.outros.every(Boolean),'Atirador, Guarda Imperial e Capitão pintados também aparecem em todas as poses');
  ok(AR.fx.includes('cristal')&&AR.fx.includes('chuva'),'projétil e bomba do Capitão viram efeito de impacto pintado ao sumir');
  ok(AR.proj&&AR.fxLista,'o desenho pintado do projétil e do impacto entra na lista de desenho da fase');
+ const hpMob=await p.evaluate(()=>{
+  const a=ArcadeAPI.spawnMob('g',550,294),larguras=[];
+  const preencher=ctx.fillRect;
+  ctx.fillRect=function(x,y,w,h){
+   if(this.fillStyle==='#ff718c'&&y===2&&h===3)larguras.push(w);
+   return preencher.apply(this,arguments);
+  };
+  try{
+   drawGuardian(a);
+   a.hp=a.max*.5;drawGuardian(a);
+   a.mob.chefe=true;drawGuardian(a);
+  }finally{ctx.fillRect=preencher; a.hp=0}
+  return larguras;
+ });
+ ok(hpMob.length===2&&hpMob[0]>0&&hpMob[1]===hpMob[0]/2,
+   'a barra sobre o monstro aparece cheia, cai à metade com dano e some no chefe');
  /* ---------- prismas: ficar em cima (não só no centro exato) conta ---------- */
  const RP=await p.evaluate(()=>{
   const S=modeRun.stage;S.transicao={destino:'arquivo',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas.find(x=>x.tipo==='prismas');
@@ -153,8 +169,11 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   const dono=ArcadeAPI.spawnMob('e',pil.x+900,300);dono.hp=dono.max=99999;dono.mob.chefe=true;dono.mob.cd=99;
   ali.x=pil.x+55;ali.y=300;ali.hp=ali.max;ali.inv=0;
   S.bombs.push({x:ali.x,y:ali.y,t:1.15,dur:1.15,r:74,dmg:80,owner:dono});
+  let levouBomba=false;
+  hit=function(t,n,o){const hp=t.hp,r=ph.apply(this,arguments);if(t===ali&&o===dono&&t.hp<hp)levouBomba=true;return r};
   const x1=ali.x;const tl=[];for(let i=0;i<60*2;i++){p.x=pil.x-200;p.inv=99;S.camX=pil.x;ali.inv=0;ai(1/60,ali);step(1/60);if(i%15===0)tl.push([Math.round(ali.x-x1),Math.round(ali.y),Math.round(ali.hp),S.bombs.length])}out.tl=JSON.stringify(tl);
-  out.bomba={saiu:Math.round(Math.abs(ali.x-x1)),levou:ali.hp<ali.max};
+  hit=ph;
+  out.bomba={saiu:Math.round(Math.abs(ali.x-x1)),levou:levouBomba};
   return out});
  ok(FB.laser.env<=1,'o aliado bot no meio da coluna de raio escapa na hora do aviso (levou '+FB.laser.env+' golpe(s) em 9 s)');
  ok(FB.bomba.saiu>40&&!FB.bomba.levou,'o aliado bot sai de baixo da marca da chuva de cristais e não leva a explosão (andou '+FB.bomba.saiu+')');

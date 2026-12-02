@@ -43,7 +43,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(await A.evaluate(()=>{const y=p.y;move(p,0,-300);const limitado=p.y===ArcadeAPI.BAND_TOP;p.y=y;return limitado}),
      'o movimento previsto no navegador respeita o limite superior do piso');
   // pula para a primeira onda pelo comando de teste do servidor
-  await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{cam:900,nt:0,x:780}})});await A.waitForTimeout(3500);
+  await A.waitForFunction(()=>state==='fight');
+  await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{cam:900,nt:0,x:780}})});
+  for(const page of [A,B])await page.waitForFunction(()=>modeRun.stage.mobs.length>0&&modeRun.stage.camX>=800);
+  ok(await A.evaluate(()=>document.getElementById('modeObjective').hidden&&
+    document.querySelector('.fighterhud.enemy').classList.contains('arc-sem-alvo')),
+    'na onda, as dicas e a barra superior dos inimigos comuns ficam ocultas');
   const w=await A.evaluate(()=>({fase:modeRun.stage.phase,mobs:modeRun.stage.mobs.length,pose:modeRun.stage.mobs[0]&&modeRun.stage.mobs[0].mob.netPose&&modeRun.stage.mobs[0].mob.netPose.name,cam:Math.round(modeRun.stage.camX)}));
   ok(w.mobs>0&&!!w.pose,'os monstros do servidor aparecem no navegador com a pose do servidor ('+w.mobs+' monstros, pose '+w.pose+')');
   const w2=await B.evaluate(()=>({mobs:modeRun.stage.mobs.length}));
@@ -51,12 +56,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(w.cam>=800,'a câmera segue o servidor (cam '+w.cam+')');
   ok(await A.evaluate(()=>modeRun.stage.mobs.every(a=>a.max>=350)),
      'os soldados em dupla têm vida suficiente para resistir à abertura');
-  await A.evaluate(()=>{
+  await A.waitForFunction(()=>{
    const a=modeRun.stage.mobs[0];
+   if(!a)return false;
    OnlineV45.send({t:'teste',tp:[OnlineV45.state.sala?.slot??0,a.x-35,a.y]});
    window.__cruzImpact=0;
    const anterior=window.combatImpact;
    window.combatImpact=function(){window.__cruzImpact++;return anterior.apply(this,arguments)};
+   return true;
   });
   // Posiciona o jogador diante da onda para receber um golpe real do servidor.
   try{await A.waitForFunction(()=>window.__cruzImpact>0,{},{timeout:5000})}catch{}
@@ -76,6 +83,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
      'os clientes sincronizam seis travessias, a ordem escolhida e os dois selos');
   const cap=await A.evaluate(()=>modeRun.stage.mobs.some(a=>a.mob.chefe));
   ok(cap,'o Capitão Cristalino aparece no navegador');
+  for(const page of [A,B])await page.waitForFunction(()=>{
+   const painel=document.querySelector('.fighterhud.enemy');
+   const img=painel.querySelector('.arena-portrait');
+   return getComputedStyle(painel).visibility==='visible'&&
+    painel.querySelector('.title b').textContent==='Capitão Cristalino'&&
+    img.src.includes('avatar_capitao.webp')&&img.complete&&img.naturalWidth===192;
+  });
+  ok(true,'o Capitão mostra sua barra superior e o avatar novo nos dois navegadores');
   await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{matar:true}})});
   let fim=false;for(let i=0;i<40&&!fim;i++){await A.waitForTimeout(500);fim=await A.evaluate(()=>state==='end'||!!(modeRun&&modeRun.settled))}
   ok(fim,'ao vencer, o navegador mostra o fim da fase');
@@ -89,10 +104,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await C.getByRole('button',{name:'PRONTO',exact:true}).tap();
   await C.waitForFunction(()=>!!ArcadeAPI.S?.guest,null,{timeout:10000});
   ok(true,'tocar em Pronto na Cruzada solo começa a partida antes do fim do contador');
-  await C.waitForTimeout(2500);
+  await C.waitForFunction(()=>state==='fight');
   const solo=await C.evaluate(()=>({jog:actors.filter(a=>a.team===0).length,duo:modeRun.stage.duo}));
   ok(solo.jog===1&&!solo.duo,'no solo só há o jogador na fase (sem aliado) e os monstros têm a vida normal');
-  await C.evaluate(()=>{OnlineV45.send({t:'teste',cz:{cam:900,nt:0,x:780}})});await C.waitForTimeout(3500);
+  await C.evaluate(()=>{OnlineV45.send({t:'teste',cz:{cam:900,nt:0,x:780}})});
+  await C.waitForFunction(()=>modeRun.stage.mobs.length>0,null,{timeout:10000});
   ok(await C.evaluate(()=>modeRun.stage.mobs.length>0),'no solo os monstros do servidor aparecem');
   ok(errs.length===0,'sem erro de JavaScript: '+errs.slice(0,3).join(' | '));
  }finally{await b.close();sv.kill()}

@@ -313,7 +313,15 @@ function drawMob(a){
  if(m.art)MobArt.paint(ctx,m.art,pose.name,pose.i,{x:0,y:0,scale:m.cfg.scale,flip:Math.cos(m.face)<0,filter:f});
  else BossSprite.paint(ctx,m.look,pose.name,pose.i,{x:0,y:0,scale:m.cfg.scale,flip:Math.cos(m.face)<0,side:pose.side||0,filter:f});
  ctx.restore();
- if(a.hp<a.max||m.type==='e'){const w=m.type==='b'?40:m.type==='e'?34:m.small?18:28,h=4;ctx.save();ctx.translate(a.x,a.y-(m.type==='b'?86:m.type==='e'?70:m.small?44:60));ctx.fillStyle='#10061be0';ctx.fillRect(-w/2,0,w,h+2);ctx.fillStyle=m.type==='b'?'#ff9a5a':m.type==='e'?theme(S.def).bg.line:'#e86a6a';ctx.fillRect(-w/2+1,1,(w-2)*clamp(a.hp/a.max,0,1),h);ctx.restore()}
+ if(a.hp>0&&a.max>0&&!m.chefe){
+  const w=m.small?24:m.type==='b'?42:34;
+  const y=a.y+2-52*m.cfg.scale*(S.def.id==='zorvath'&&m.type==='b'?.8:1);
+  ctx.save();ctx.translate(a.x,y);
+  ctx.fillStyle='#160d2c';ctx.fillRect(-w/2,0,w,7);
+  ctx.strokeStyle='#f4c6cd';ctx.lineWidth=1;ctx.strokeRect(-w/2+.5,.5,w-1,6);
+  ctx.fillStyle='#ff718c';ctx.fillRect(-w/2+2,2,(w-4)*clamp(a.hp/a.max,0,1),3);
+  ctx.restore();
+ }
 }
 function paintProj(o){
  const th=theme(S.def).bg;
@@ -655,34 +663,34 @@ const prevHUD=modeHUD;
 modeHUD=function(){
  if(!inStage())return prevHUD();
  const el=$('#modeObjective');
- let txt;
- const status=S.statusSala?.();
- if(status)txt=status; else if(S.phase==='boss'||S.phase==='boss-intro')txt='Cruzada Arcade · CHEFE · '+S.def.name.split(',')[0];
- else if(S.phase==='fight')txt=`Cruzada Arcade · Onda ${S.wave+1}/${WAVES.length} · restam ${S.restam??(S.mobs.length+S.queue.length)}`;
- else if(S.wave<0)txt='Cruzada Arcade · avance para a direita';
- else txt=`Cruzada Arcade · Onda ${Math.min(WAVES.length,S.wave+1)}/${WAVES.length} superada`;
- el.hidden=false;if(el.textContent!==txt)el.textContent=txt;
+ if(el)el.hidden=true;
  const mid=$('.mid-hud small');if(mid)mid.textContent='ARCADE';
  if(S.guest||S.sala)goArrow(!S.sala&&S.phase==='walk'&&!S.bossOn);
 };
-const RETRATOS_LEGIAO={g:'soldado',r:'atirador',b:'guarda',e:'capitao'};
+const AVATAR_CAPITAO='assets/cruzada_zorvath_v88/avatar_capitao.webp?v=1';
 const prevUI=updateUI;
 updateUI=function(){
  prevUI();
  if(!inStage()||!p)return;
- const t=opponents(p).includes(b)?b:null;
+ const capitao=S.mobs.find(a=>a.hp>0&&a.mob?.chefe);
+ const chefe=capitao||(S.bossA?.hp>0?S.bossA:null);
  const painel=$('.fighterhud.enemy');
- painel?.classList.toggle('arc-sem-alvo',!t);
- if(painel&&painel.dataset.arcAlvo!==(t?.mob?.chefe?'capitao':t?.mob?.type||''))painel.dataset.arcAlvo=t?.mob?.chefe?'capitao':t?.mob?.type||'';
- if(t?.mob&&S.def.id==='zorvath'&&painel){
-  const nome=t.mob.chefe?'capitao':RETRATOS_LEGIAO[t.mob.type];
-  const img=painel.querySelector('.arena-portrait');
-  const src='assets/cruzada_zorvath_v88/retrato_'+nome+'.webp';
-  if(img&&img.getAttribute('src')!==src)img.src=src;
- }
- const el=$('#enemyResource');
- if(el&&t?.mob)el.textContent=theme(S.def).tag.toUpperCase();
- if(t){const hp=$('#bhp');if(hp)hp.textContent=Math.ceil(100*t.hp/t.max)+'%'}
+ if(!painel)return;
+ painel.classList.toggle('arc-sem-alvo',!chefe);
+ if(!chefe)return;
+ painel.dataset.arcAlvo=capitao?'capitao':'boss';
+ const nome=painel.querySelector('.title b');
+ if(nome)hudText(nome,chefe.label);
+ const hp=painel.querySelector('#bhp');
+ const fracao=clamp(chefe.hp/chefe.max,0,1);
+ if(hp)hudText(hp,Math.ceil(100*fracao)+'%');
+ const barra=painel.querySelector('#bhbar');
+ if(barra)barra.style.width=100*fracao+'%';
+ const img=painel.querySelector('.arena-portrait');
+ const src=capitao?AVATAR_CAPITAO:HuntAPI.bust(S.def);
+ if(img&&img.getAttribute('src')!==src)img.src=src;
+ const recurso=$('#enemyResource');
+ if(recurso&&capitao)hudText(recurso,theme(S.def).tag.toUpperCase());
 };
 const prevEnd=endArenaMode;
 endArenaMode=function(win,draw){
