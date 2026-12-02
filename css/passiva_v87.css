@@ -35,3 +35,9 @@
 .pv87-arv{font-size:18px}
 
 @media (max-width:520px){.pv87-linha{gap:4px;max-width:100%}.pv87-no{width:clamp(26px,8vw,42px);height:clamp(26px,8vw,42px)}.pv87-box header{gap:6px;padding-inline:8px}.pv87-box header b{font-size:13px}.pv87-x{flex-shrink:0}}
+
+.pv87-slots{display:flex;gap:4px}
+.pv87-sl{font:900 12px system-ui;letter-spacing:.04em;padding:6px 11px;border-radius:8px;border:2px solid rgba(255,212,90,.35);background:rgba(5,12,50,.5);color:#ffe7a3;white-space:nowrap}
+.pv87-sl.on{background:#ffd45a;color:#1a1200;border-color:#ffd45a}
+.pv87-sl[data-lock]{opacity:.65}
+@media (max-width:520px){.pv87-sl{padding:5px 7px;font-size:11px}}

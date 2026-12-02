@@ -158,6 +158,22 @@ function escolher(h,c,letra){
  r[c]+=letra;try{saveAccount()}catch{}return true;
 }
 function desfazer(h,c){h=+h;const r=limpa(h);if(!r[c])return false;r[c]=r[c].slice(0,-1);try{saveAccount()}catch{}return true}
+/* ---------- 2 slots de build por campeão ----------
+ * account.passiva[h] é sempre a build ATIVA (é ela que o servidor confere e usa nas lutas online).
+ * A outra build fica guardada em account.passivaReserva[h]; trocar de slot só troca as duas de lugar. */
+const SLOT2_MOEDAS=0;   // futuramente: custo em moedas para destravar o 2º slot (0 = liberado para todos por enquanto)
+const slotAtivo=h=>((account.passivaSlot||{})[h])===1?1:0;
+const slot2Livre=h=>SLOT2_MOEDAS<=0||!!(account.passivaSlot2&&account.passivaSlot2[h]);
+function trocarSlot(h,n){
+ h=+h;n=n===1?1:0;if(n===slotAtivo(h))return true;
+ if(n===1&&!slot2Livre(h))return false;
+ const A=account.passiva||(account.passiva={}),R=account.passivaReserva||(account.passivaReserva={}),S=account.passivaSlot||(account.passivaSlot={});
+ const atual=reg(h),outro=R[h]||{f:'',m:'',x:''};
+ R[h]={f:atual.f,m:atual.m,x:atual.x};
+ A[h]={f:String(outro.f||''),m:String(outro.m||''),x:String(outro.x||'')};
+ S[h]=n;limpa(h);
+ try{saveAccount()}catch{}return true;
+}
 function restaurar(h){h=+h;const r=reg(h);r.f=r.m=r.x='';try{saveAccount()}catch{}return true}   // grátis por enquanto
 
 /* ---------------- soma dos efeitos ---------------- */
@@ -324,9 +340,9 @@ function html(){
    info=`<div class="pv87-info" style="--c:${CAMINHOS[selNo.c].cor}"><div><b>${selNo.i===NP?'★ ':''}${esc(n.n)}</b><span>${esc(n.d)}</span></div>${acao}</div>`;
   }
  }
- return `<div class="pv87-box"><header><b>PASSIVAS · ${esc(nomeH(h))}</b><span class="pv87-pts">Pontos livres: <em>${liv}</em> / ${pontos(h)}</span><button type="button" class="pv87-x" data-pv="fechar" aria-label="Fechar">✕</button></header>
+ return `<div class="pv87-box"><header><b>PASSIVAS · ${esc(nomeH(h))}</b><span class="pv87-slots" role="tablist" aria-label="Build">${[0,1].map(n=>{const lk=n===1&&!slot2Livre(h);return `<button type="button" class="pv87-sl ${slotAtivo(h)===n?'on':''}" data-pv-slot="${n}" role="tab" aria-selected="${slotAtivo(h)===n}" ${lk?'data-lock="1"':''}>${lk?'🔒 ':''}Build ${n+1}</button>`}).join('')}</span><span class="pv87-pts">Pontos livres: <em>${liv}</em> / ${pontos(h)}</span><button type="button" class="pv87-x" data-pv="fechar" aria-label="Fechar">✕</button></header>
   <div class="pv87-cols">${ORDEM.map(col).join('')}</div>${info}
-  <footer><button type="button" class="pv87-rs" data-pv="reset">Restaurar tudo (grátis)</button><small>1 ponto por nível · vale em todos os modos, menos Ranqueada.</small></footer></div>`;
+  <footer><button type="button" class="pv87-rs" data-pv="reset">Restaurar esta build (grátis)</button><small>Cada build tem os seus pontos · a build ativa vale em todos os modos, menos Ranqueada.</small></footer></div>`;
 }
 const slotHtml=h=>{const l=livres(h);return `Passivas${l>0?`<em class="pv87-badge">${l}</em>`:''}`};
 function atualizaSlot(){const b=document.querySelector('#heroDetail .pv87-slot');if(b&&heroSel!=null)b.innerHTML=slotHtml(heroSel)}
@@ -348,6 +364,8 @@ document.addEventListener('click',e=>{
  if(!M||!M.contains(e.target))return;
  const no_=e.target.closest('[data-pv-l]');
  if(no_){selNo={c:no_.dataset.pvC,i:+no_.dataset.pvI,l:no_.dataset.pvL};desenha(M);return}
+ const sl=e.target.closest('[data-pv-slot]');
+ if(sl){if(sl.dataset.lock){try{toast(SLOT2_MOEDAS>0?`Build 2 se desbloqueia com ${SLOT2_MOEDAS} moedas.`:'Build 2 ainda bloqueada.')}catch{}}else{trocarSlot(heroSel,+sl.dataset.pvSlot);selNo=null;desenha(M,true)}return}
  const un=e.target.closest('[data-pv-un]');
  if(un&&!un.disabled){desfazer(heroSel,un.dataset.pvUn);desenha(M);return}
  const a=e.target.closest('[data-pv]');
@@ -373,5 +391,5 @@ if(LIBERADA){
  };
 }
 
-window.PassivaV87={buildBot,aplicaBot,NP,OPC,NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,temFinal,equiparFinais,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
+window.PassivaV87={trocarSlot,slotAtivo,slot2Livre,buildBot,aplicaBot,NP,OPC,NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,temFinal,equiparFinais,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
 })();

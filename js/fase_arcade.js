@@ -623,7 +623,19 @@ updateArenaCamera=function(){
  const bandH=(BAND_BOT-BAND_TOP)*scale;
  const feet=clamp((S.feetY||ch*.68)+(BAND_BOT-BAND_REF)*scale,top+bandH+24,ch-24);
  oy=Math.min(top,feet-BAND_BOT*scale);
- try{const bt=document.getElementById('battle');if(bt)bt.style.setProperty('--cz-hud-top',Math.round(Math.min(oy+(BAND_BOT+16)*scale+10,ch-62))+'px')}catch{}   // a barra do personagem vai para a área escura, abaixo do chão
+ try{const bt=document.getElementById('battle');if(bt){
+  bt.style.setProperty('--cz-hud-top',Math.round(Math.min(oy+(BAND_BOT+16)*scale+10,ch-62))+'px');   // a barra do personagem vai para a área escura, abaixo do chão
+  // a barra nunca encosta no analógico nem nos botões de skill: se faltar espaço, encolhe proporcionalmente
+  const agora=performance.now();
+  if(key!==S.hudKey||agora-(S.hudT||0)>1000){S.hudKey=key;S.hudT=agora;
+   const cx=cw/2,st=document.querySelector('#stick'),bs=[...document.querySelectorAll('#controls .action,#controls #equipped *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>8&&r.height>8&&r.top>ch*.45});
+   let esq=st?st.getBoundingClientRect().right:0,dir=cw;
+   for(const e of bs){const r=e.getBoundingClientRect();if(r.left>cx)dir=Math.min(dir,r.left);else esq=Math.max(esq,r.right)}
+   const livre=2*Math.min(cx-esq,dir-cx)-18;   // largura disponível, simétrica ao centro da tela
+   S.hudEsc=clamp(livre/Math.min(300,cw*.36),.45,1);
+  }
+  bt.style.setProperty('--cz-hud-esc',String(S.hudEsc||1));
+ }}catch{}
 };
 const prevHUD=modeHUD;
 modeHUD=function(){
