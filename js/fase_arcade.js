@@ -146,7 +146,14 @@ function goArrow(on){
 }
 
 /* ------------------------------ comida ------------------------------ */
-const FOODS={apple:{heal:.22,name:'Maçã'},meat:{heal:.38,name:'Carne'},feast:{heal:.65,name:'Banquete'}};
+const FOODS={apple:{heal:.22,name:'Poção'},meat:{heal:.38,name:'Carne'},feast:{heal:.65,name:'Banquete'}};
+// efeito ao recuperar vida: anéis verdes, faíscas subindo, cruzinhas e o valor curado
+function curaFx(a,amt,nome){
+ float(a.x,a.y-64,'+'+amt+(nome?' '+nome.toUpperCase():' HP'),'#9dffb0');
+ ring(a.x,a.y,64,'#9dffb0',.55);ring(a.x,a.y,34,'#eaffef',.4);spark(a.x,a.y,'#9dffb0',22);
+ for(let i=0;i<7;i++)fx.push({kind:'spark',x:a.x+(Math.random()-.5)*34,y:a.y-6,vx:(Math.random()-.5)*26,vy:-(55+Math.random()*70),r:3,color:i%2?'#eaffef':'#7dffa0',life:.8,max:.8});
+ try{if(typeof combatSound==='function')combatSound('heal',1)}catch{}
+}
 function dropFood(kind,x,y){S.food.push({kind,x,y,t:Math.random()*6})}
 function updateFood(dt){
  for(const f of S.food){
@@ -154,8 +161,7 @@ function updateFood(dt){
   for(const a of foes()){
    if(Math.hypot(a.x-f.x,a.y-f.y)<30&&a.hp<a.max){
     f.taken=true;const fd=FOODS[f.kind],amt=Math.round(a.max*fd.heal);a.hp=Math.min(a.max,a.hp+amt);
-    float(a.x,a.y-60,'+'+amt+' '+fd.name.toUpperCase(),'#9dffb0');ring(a.x,a.y,60,'#9dffb0',.5);spark(a.x,a.y,'#9dffb0',16);
-    if(typeof combatSound==='function')combatSound('heal',1);
+    curaFx(a,amt,fd.name);
     break;
    }
   }
@@ -167,7 +173,15 @@ function paintFood(f){
  ctx.save();ctx.translate(f.x,f.y);
  ctx.fillStyle='#06100c88';ctx.beginPath();ctx.ellipse(0,5,13,4.5,0,0,TAU);ctx.fill();
  ctx.translate(0,-9+bob);const px=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
- if(f.kind==='apple'){px(-6,-6,12,12,'#c8322a');px(-7,-4,14,8,'#c8322a');px(-4,-5,4,3,'#ff7a6a');px(-1,-10,2,5,'#5a3a1a');px(1,-10,5,3,'#4fb04a')}
+ if(f.kind==='apple'){   // poção verde: frasco redondo com líquido, gargalo e rolha
+  ctx.scale(1.45,1.45);ctx.translate(0,-2);
+  px(-3,-14,6,3,'#8a5a2a');px(-2,-15,4,2,'#b07a3a');             // rolha
+  px(-3,-11,6,5,'#cfe9e4');                                        // gargalo de vidro
+  px(-8,-6,16,12,'#2f8f4a');px(-6,-8,12,16,'#2f8f4a');px(-5,-9,10,2,'#2f8f4a');   // corpo
+  px(-6,-3,12,8,'#4fe07a');px(-4,0,8,6,'#35c862');                 // líquido
+  px(-6,-6,3,5,'#e8fff0');px(-5,-7,2,2,'#ffffff');                // brilho no vidro
+  px(2,-2,2,2,'#c8ffd6');px(-1,2,2,2,'#c8ffd6');                   // bolhas
+ }
  else if(f.kind==='meat'){px(-9,-7,16,14,'#a85a2a');px(-7,-9,12,18,'#a85a2a');px(-5,-8,5,4,'#e09a5a');px(7,-4,8,3,'#f2ead0');px(14,-6,3,7,'#f2ead0')}
  else{px(-13,-8,26,16,'#c88a3a');px(-10,-11,20,22,'#c88a3a');px(-8,-10,8,5,'#ffd38a');px(-3,-4,6,4,'#8a5520');px(13,-3,10,4,'#f2ead0');px(21,-6,4,10,'#f2ead0');px(-14,-3,-6,4,'#f2ead0')}
  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+.25*Math.sin(f.t*5);ctx.fillStyle='#9dffb0';ctx.fillRect(-1,-22,2,5);ctx.fillRect(-9,-18,2,2);ctx.fillRect(7,-17,2,2);
@@ -795,7 +809,7 @@ document.addEventListener('click',e=>{
 
 /* ------------------------------ ganchos de teste ------------------------------ */
 window.ArcadeAPI={
- get S(){return S},THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
+ get S(){return S},curaFx,THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
  get save(){return load()},setSave(s){save={...load(),...s};write(save)},
  openLobby,startStage,startWave,roster,unlocked,imagemFase(id){stageArt(id);return ART49[id].im},
  mobLooks,mobPose,spawnMob:(t,x,y,o)=>S&&spawnMob(t,x,y,o)
