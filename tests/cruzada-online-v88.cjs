@@ -35,7 +35,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  }
   // sala de escolha → pronto
   for(const page of [A,B])await page.locator('.c81-chips').waitFor({timeout:12000});
-  ok(await A.evaluate(()=>document.querySelector('.v45-tag')?.textContent==='DUPLA'&&/5 salas.*15:00/.test(document.querySelector('.c81-chips')?.textContent||'')),
+  ok(await A.evaluate(()=>document.querySelector('.v45-tag')?.textContent==='DUPLA'&&/5 salas.*6:00/.test(document.querySelector('.c81-chips')?.textContent||'')),
      'a seleção mostra dupla e o tempo da Cruzada');
   for(const page of [A,B])await page.getByRole('button',{name:'PRONTO',exact:true}).tap();
   let on=false;for(let i=0;i<60&&!on;i++){await A.waitForTimeout(500);on=await A.evaluate(()=>typeof modeRun!=='undefined'&&!!(modeRun&&modeRun.stage&&modeRun.stage.guest))}
@@ -50,7 +50,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   // pula para a primeira onda pelo comando de teste do servidor
   await A.waitForFunction(()=>state==='fight');
   await A.evaluate(()=>{OnlineV45.send({t:'teste',cz:{cam:900,nt:0,x:780}})});
-  for(const page of [A,B])await page.waitForFunction(()=>modeRun.stage.mobs.length>0&&modeRun.stage.camX>=800);
+  for(const page of [A,B]){
+   await page.waitForFunction(()=>{
+    const S=modeRun.stage,a=S.mobs.find(a=>a.mob.netEntrada?.[1]<.12);
+    if(!a)return false;
+    const translate=ctx.translate;
+    let desenhado;
+    ctx.translate=function(x,y){desenhado??=x;return translate.call(this,x,y)};
+    try{drawGuardian(a)}finally{ctx.translate=translate}
+    return a.mob.netPose.name==='walk'&&desenhado>=S.camX+S.viewW/2-6;
+   });
+  }
+  ok(true,'os dois clientes desenham os primeiros passos pela borda da própria tela');
   ok(await A.evaluate(()=>document.getElementById('modeObjective').hidden&&
     document.querySelector('.fighterhud.enemy').classList.contains('arc-sem-alvo')),
     'na onda, as dicas e a barra superior dos inimigos comuns ficam ocultas');

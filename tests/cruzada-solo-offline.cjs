@@ -21,6 +21,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await jogar.click();
  const tela=p.getByRole('dialog',{name:'A Marcha Cristalina'});
  await tela.waitFor();
+ ok(await tela.getByText('6 min de limite').isVisible(),'o lobby informa o limite de 6 minutos');
  ok(await tela.locator('.czl-cover img').evaluate(async im=>{await im.decode();return im.naturalWidth===864}),'a capa do Capitão carrega no lobby da Cruzada');
  for(const [width,height] of [[915,412],[568,320],[1280,576]]){
   await p.setViewportSize({width,height});
@@ -43,8 +44,10 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await tela.getByRole('button',{name:'Iniciar Cruzada'}).click();
  let on=false;for(let i=0;i<40&&!on;i++){await p.waitForTimeout(500);on=await p.evaluate(()=>typeof modeRun!=='undefined'&&!!modeRun&&modeRun.id==='stage'&&!!modeRun.stage)}
  ok(on,'servidor fora do ar: Cruzada solo abre a fase offline');
+ ok(await p.evaluate(()=>time>357&&time<=360),'o cronômetro offline começa em 6 minutos');
  const r=await p.evaluate(()=>({jog:actors.filter(a=>a.team===0).length,duo:!!(modeRun.stage&&modeRun.stage.duo),online:document.getElementById('onlineV45')?.hidden!==false}));
  ok(r.jog===1&&!r.duo&&r.online,'só o jogador, sem aliado, tela online fechada');
+ ok(await p.evaluate(()=>{state='fight';time=.01;step(1/60);return state==='end'}),'a fase termina quando o cronômetro zera');
  ok(errs.length===0,'sem erro de JavaScript: '+errs.join('|'));
  await b.close();
 })();
