@@ -27,7 +27,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   /* ---------- entra com a senha ---------- */
   for(const p of [A,B])await p.evaluate(()=>{localStorage.setItem('eldoria.cruzada.pin','3108')});
   ok(await A.evaluate(()=>CruzadaPin.liberada()),'com a senha guardada, a Cruzada fica liberada');
-  await A.evaluate(()=>{OnlineV45.procurar('cruzada')});await B.evaluate(()=>{OnlineV45.procurar('cruzada')});
+  for(const page of [A,B]){
+  await page.evaluate(()=>CruzadaOnline.abrir());
+  const tela=page.getByRole('dialog',{name:'A Marcha Cristalina'});
+  await tela.getByText('Procurar dupla',{exact:true}).tap();
+  await tela.getByRole('button',{name:'Buscar parceiro'}).tap();
+ }
   // sala de escolha → pronto
   for(const page of [A,B])await page.locator('.c81-chips').waitFor({timeout:12000});
   ok(await A.evaluate(()=>document.querySelector('.v45-tag')?.textContent==='DUPLA'&&/5 salas.*15:00/.test(document.querySelector('.c81-chips')?.textContent||'')),
