@@ -43,11 +43,11 @@ function begin(role,m){
   const mine=(x2||ffa||cac||cru)?m.hs[m.slot]:trio?m.teams[m.slot][0]:(role==='host'?m.hh:m.gh),foe=trio?m.teams[1-m.slot][0]:role==='host'?m.gh:m.hh;
  if(!ok(mine)||(!x2&&!ffa&&!cac&&!cru&&!ok(foe)))return;
  const ov=$q('#onlineV45');if(ov)ov.hidden=true;document.body.classList.remove('v45-open');
- Object.assign(M,{rev:{eu:false,ele:false,no:false},endFlag:false,rem:[],bySlot:{},x2,ffa,caca:cac,cruz:cru,multi:x2||ffa||cac||cru,freeze:false,mv:0,slot:(x2||ffa||cac||cru)?m.slot:role==='guest'?(m.slot===0?0:1):0,on:true,role,roundDone:false,force:false,target:null,snapT:0,inT:0,input:{x:0,y:0,l:0,a:0,g:0},acts:0});
+ Object.assign(M,{rev:{eu:false,ele:false,no:false},endFlag:false,rem:[],bySlot:{},x2,ffa,caca:cac,cruz:cru,cruzSolo:cru&&m.hs.length===1,cruzConfirmada:false,multi:x2||ffa||cac||cru,freeze:false,mv:0,slot:(x2||ffa||cac||cru)?m.slot:role==='guest'?(m.slot===0?0:1):0,on:true,role,roundDone:false,force:false,target:null,snapT:0,inT:0,input:{x:0,y:0,l:0,a:0,g:0},acts:0});
  document.body.classList.add('v46-match');
  try{equipChampion(mine,false)}catch{}
  // tela de carregamento: baixa e aquece os dois campeões; cada lado avisa "pronto" e a luta só começa quando os dois estão prontos
- if(window.Carregamento){Carregamento.opcoes={esperar:true};Carregamento.aoPreparar=()=>{O.send({t:'pronto'})}}
+ if(window.Carregamento){Carregamento.opcoes={esperar:true,soloOnline:M.cruzSolo,sair:sairSolo};Carregamento.aoPreparar=()=>{O.send({t:'pronto'})}}
  const R=Math.random;Math.random=rng(m.seed);
  const modo=x2?'2v2':'1v1';
  if(ffa)V3Modes.pending='crown';
@@ -188,6 +188,7 @@ function trackVel(a,dt){
 const pack=a=>({vx:Math.round(a.v47?.vx||0),vy:Math.round(a.v47?.vy||0),x:r1(a.x),y:r1(a.y),a:r3(a.a||0),hp:Math.round(a.hp),mx:a.max,mp:Math.round(a.mp),st:Math.round(a.st),g:a.guard?1:0,mv:a.moving?1:0,cd:a.kit.map(id=>Math.round((a.cd[id]||0)*100)/100)});
 function sendSnap(){if(!M.host||!M.guest)return;(O.sendFast||O.send)({t:'snap',st:state,c:r3(count),tm:r1(time),h:pack(M.host),g:pack(M.guest)})}
 function applySnap(m){
+ if(M.cruzSolo&&!M.cruzConfirmada&&(m.st==='count'||m.st==='fight')){M.cruzConfirmada=true;guardarPartida()}
  if(window.Carregamento&&state==='loading'&&(m.st==='count'||m.st==='fight'))Carregamento.liberar();   // 1º estado do anfitrião/servidor: a luta de lá começou
  // enquanto o nocaute da rodada passa na tela, o placar é decidido pela vida que veio no "end": o estado da rodada seguinte
  // (vida cheia nos dois) pode chegar antes do fim da sequência e faria o jogo achar que foi empate
@@ -376,6 +377,10 @@ function stopMatch(){
  try{$q('#outcome').style.display='none'}catch{}
  try{leave()}catch{try{state='select';$q('#battle').style.display='none'}catch{}}
 }
+function sairSolo(msg){
+ matchEnded();O.cancelar();stopMatch();
+ try{toast(msg)}catch{}
+}
 function backToLobby(quit){
  matchEnded();stopMatch();
  if(S.mode==='server'&&!quit){try{O.procurar(S.modo)}catch{}return}   // "jogar de novo": volta ao início já procurando outros rivais
@@ -404,7 +409,7 @@ function onMsg(m){
 // e, se ele está voltando no meio dela, recoloca o placar dos rounds / o time do Trio vindos do servidor
 function afterBegin(m){
  if(!M.on)return;
- try{localStorage.setItem(O.flag,JSON.stringify({modo:S.modo,t:Date.now(),tok:O.tok}))}catch{}
+ if(!M.cruzSolo)guardarPartida();
  const e=m.est;if(!e)return;
  try{
   const s=m.slot|0;
@@ -413,6 +418,7 @@ function afterBegin(m){
   if(Number.isFinite(e.tm))time=e.tm;
  }catch(err){console.warn('[Eldoria online] estado da volta',err)}
 }
+function guardarPartida(){try{localStorage.setItem(O.flag,JSON.stringify({modo:S.modo,t:Date.now(),tok:O.tok}))}catch{}}
 const matchEnded=()=>{try{localStorage.removeItem(O.flag)}catch{}};
 function sairParaSala(){if(M.on){matchEnded();stopMatch()}}   // a revanche começa: fecha o resultado e deixa a sala de escolha aparecer
 window.OnlineV46={sairParaSala,beginServer:m=>{begin('guest',m);afterBegin(m)},onMsg,hostGo,abort,backToLobby,hostDelay,get match(){return M}};

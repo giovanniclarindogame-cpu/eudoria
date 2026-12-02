@@ -101,7 +101,7 @@ const FLAG='eldoria.partida';
 // partida em andamento que o jogador deixou (fechou o jogo, caiu a conexão): o botão JOGAR vira RECONECTAR por até 20 min
 function partidaAberta(){try{const f=JSON.parse(localStorage.getItem(FLAG)||'null');if(f&&Date.now()-f.t<20*60*1000&&f.tok===TOK)return f}catch{}return null}
 const podeReconectar=()=>!!SERVIDOR&&!S.procurando&&!(window.OnlineV46&&OnlineV46.match.on)&&!!partidaAberta();
-function abrirSocket(aoHello){
+function abrirSocket(aoHello,{sincronizar=true}={}){
  let sock;try{sock=new WebSocket(SERVIDOR)}catch{falhaSrv('Endereço do servidor inválido.');return null}
  S.ws=sock;avisar();
  const timer=setTimeout(()=>{if(S.ws===sock&&sock.readyState!==1)falhaSrv('Servidor indisponível no momento. Tente de novo em instantes.')},9000);
@@ -109,7 +109,7 @@ function abrirSocket(aoHello){
   clearTimeout(timer);if(S.ws!==sock)return;
   S.conn={pc:()=>null,send:o=>sock.send(JSON.stringify(o)),close:()=>sock.close()};
   // conta: cria na primeira vez e envia o progresso atual, para o servidor conferir os campeões liberados
-  try{await window.ContaSrv?.garantir?.()}catch{}
+  if(sincronizar)try{await window.ContaSrv?.garantir?.()}catch{}
   if(S.ws!==sock||sock.readyState!==1)return;
   sock.send(JSON.stringify({t:'hello',v:PROTO_SRV,build:window.ELDORIA_BUILD||1,sala:1,tok:TOK,conta:window.ContaSrv?.codigo?.()||undefined,p:profile()}));
   S.rtts=[];S.pingT=setInterval(()=>send({t:'ping',at:performance.now()}),1000);
@@ -158,11 +158,11 @@ function reconectar(){
  const f=partidaAberta();
  if(!SERVIDOR||!f){S.reconectando=false;avisar();return false}
  cleanup();S.team=null;S.mode='server';S.role='guest';S.err='';S.modo=f.modo||S.modo;S.fase='reconectando';S.procurando=false;S.reconectando=true;S.sala=null;S.me={...profile()};S.them=null;
- return !!abrirSocket(()=>send({t:'reconectar'}));
+ return !!abrirSocket(()=>send({t:'reconectar'}),{sincronizar:false});
 }
 // desistir da busca (ou sair da sala de escolha)
 function cancelar(){
- try{send({t:'cancelar'})}catch{}
+ try{if(S.ws?.readyState===1)S.ws.send(JSON.stringify({t:'cancelar'}));else send({t:'cancelar'})}catch{}
  const srv=S.mode==='server';   // cleanup() zera S.mode: guarda antes (senão a tela da sala nunca fechava)
  cleanup();S.amigo='';S.procurando=false;S.fase=null;S.sala=null;S.err='';
  const el=$q('#onlineV45');if(el&&srv){el.hidden=true;document.body.classList.remove('v45-open')}
@@ -200,6 +200,11 @@ function onSrv(m){
    S.them=S.sala.ps[S.modo==='coroa'?(slot+1)%4:n>2?(slot<2?2:0):1-slot]||null;
    if(S.modo==='trio'){S.team=defaultTeam();S.me={...S.me,hero:S.team[0]}}
    S.me={...profile()};avisar();abrirSala();if(S.modo==='trio')send({t:'pick',team:S.team});else if(S.modo==='2v2'||S.modo==='cacada'||S.modo==='cruzada')send({t:'pick',hero:S.me.hero,photo:S.me.photo,item:itemDe(S.me.hero)});break}   // o parceiro já vê o seu campeão ao entrar na sala
+  case'partida_indisponivel':
+   try{localStorage.removeItem(FLAG)}catch{}
+   S.reconectando=false;
+   if(window.OnlineV46?.match.on)OnlineV46.backToLobby(true);
+   falhaSrv('A partida não pôde iniciar no servidor. Tente entrar novamente.');break;
   case'nada':   // a partida que ficou aberta já terminou
    try{localStorage.removeItem(FLAG)}catch{}
    S.reconectando=false;falhaSrv('Essa partida já terminou.');break;

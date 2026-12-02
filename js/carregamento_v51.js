@@ -175,7 +175,8 @@ async function preparar(ids,imgs,mostrarTela,atual){
  }
  return true;
 }
-async function iniciarPreparo(mostrarTela,esperar,vez){
+async function iniciarPreparo(mostrarTela,op,vez){
+ let {esperar,soloOnline,sair}=op;
  if(vez!==sequencia)return;
  if(state!=='loading'){mostrarTela=false;esperar=false}   // alguém já mudou o estado (luta que começa direto, tutorial): só prepara por baixo, sem tela por cima
  const ids=heroisDaLuta(),imgs=imagensDe(ids).concat(extrasModo());
@@ -193,19 +194,30 @@ async function iniciarPreparo(mostrarTela,esperar,vez){
  }
  // online: espera o outro lado
  if(esperar&&!C.liberado){
-  C.esperando=true;if(mostrarTela){if(!C.on)mostrar(ids);progresso(1,ehCruzada()?'Esperando a dupla…':'Esperando o rival…')}
-  await new Promise(res=>{
-   const timer=setTimeout(()=>C.resolver?.(),MAX_MS);
-   C.resolver=()=>{clearTimeout(timer);C.resolver=null;res()};
+  C.esperando=true;
+  if(mostrarTela){
+   if(!C.on)mostrar(ids);
+   progresso(1,soloOnline?'Aguardando o servidor…':ehCruzada()?'Esperando a dupla…':'Esperando o rival…');
+   if(soloOnline){
+    const botao=document.createElement('button');
+    botao.type='button';botao.className='ghost c51-sair';botao.textContent='Sair da partida';
+    botao.addEventListener('click',()=>sair('Você saiu da Cruzada.'),{once:true});
+    tela().appendChild(botao);
+   }
+  }
+  const liberado=await new Promise(res=>{
+   const timer=setTimeout(()=>C.resolver?.(false),MAX_MS);
+   C.resolver=ok=>{clearTimeout(timer);C.resolver=null;res(ok)};
   });
   if(vez!==sequencia)return;
+  if(soloOnline&&!liberado){sair('A Cruzada não recebeu resposta do servidor. Tente entrar novamente.');return}
   C.esperando=false;
  }
  C.liberado=false;C.opcoes=null;
  retomar();esconder();
 }
 // chamado pelo online quando o outro lado está pronto (ou quando chega o primeiro estado do servidor)
-C.liberar=function(){C.liberado=true;C.resolver?.()};
+C.liberar=function(){C.liberado=true;C.resolver?.(true)};
 C.cancelar=function(){sequencia++;C.resolver?.();C.opcoes=null;C.liberado=false;C.esperando=false;esconder()};
 
 /* ---------- baixar antes, no clique (v67) ---------- */
@@ -257,8 +269,8 @@ if(!OFF){
    if(C.on||C.resolver)C.cancelar();
    C.liberado=false;
    const vez=++sequencia;
-   if(state==='count'){segurar();setTimeout(()=>iniciarPreparo(true,!!op.esperar,vez),0)}   // adia: quem chamou ainda troca os campeões (swapHero) depois do start
-   else if(state==='paused')setTimeout(()=>iniciarPreparo(false,false,vez),0);               // tutorial na frente: só prepara por baixo
+   if(state==='count'){segurar();setTimeout(()=>iniciarPreparo(true,op,vez),0)}   // adia: quem chamou ainda troca os campeões (swapHero) depois do start
+   else if(state==='paused')setTimeout(()=>iniciarPreparo(false,{},vez),0);               // tutorial na frente: só prepara por baixo
   }catch(e){console.error('[Eldoria] tela de carregamento',e)}
   return r;
  };
