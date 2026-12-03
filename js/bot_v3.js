@@ -27,7 +27,11 @@ const PLAN={
 const RANGED=new Set([0,4,7,9]);   // preferem manter distância média
 const PREF={0:230,4:240,7:240,9:130};   // distância preferida dos que lutam de longe/média
 
-const nowC=()=>clock;
+function ritmo(a){
+ const nivel=Math.max(1,Math.min(10,a.pvBot?.lv??a.v3lv??10));
+ const t=(nivel-1)/9;
+ return {pensar:.25-.18*t,reagir:.30-.22*t,antecipar:.4+.6*t};
+}
 function threatRange(f){const q=f.rwCast;const sk=q&&skills[q.id];return Math.max(110,(sk?.range||140)+50)}
 function windup(f){const q=f.rwCast;return q?(q.age<q.release+.05&&!q.holding):(f.cast>0&&f.punchTime<=0&&false)}
 function opening(f){const q=f.rwCast;return !!((q&&q.age>=q.release)||f.actionRecovery>0||f.root>0||f.guardBreak>0||f.hitReact>0||f.skillLock>0&&!q)}
@@ -46,8 +50,8 @@ function trackFoe(b,f,dt){
  if(b.fx!==null&&dt>0){const vx=(f.x-b.fx)/dt,vy=(f.y-b.fy)/dt;b.vx=b.vx*.7+vx*.3;b.vy=b.vy*.7+vy*.3}
  b.fx=f.x;b.fy=f.y;
 }
-function aimAt(a,f,b,speed=460){
- const d=dist(a,f),t=Math.min(.55,d/speed);
+function aimAt(a,f,b,antecipar){
+ const d=dist(a,f),t=Math.min(.55,d/460)*antecipar;
  const px=f.x+b.vx*t,py=f.y+b.vy*t;
  return Math.atan2(py-a.y,px-a.x);
 }
@@ -87,9 +91,10 @@ function chooseSkill(a,f,b,d,open,danger){
 
 function hardAI(dt,a){
  const f=enemy(a);if(!f||f===a||f.hp<=0)return;
- const b=bk(a);trackFoe(b,f,dt);
+ const b=bk(a),r=ritmo(a);trackFoe(b,f,dt);
  b.think-=dt;b.strafeT-=dt;b.threat=windup(f)&&dist(a,f)<threatRange(f)?b.threat+dt:Math.max(0,b.threat-dt*3);
- const d=dist(a,f),ang=aimAt(a,f,b),base=Math.atan2(f.y-a.y,f.x-a.x),open=opening(f),danger=incoming(a);
+ const d=dist(a,f),ang=aimAt(a,f,b,r.antecipar),base=Math.atan2(f.y-a.y,f.x-a.x),open=opening(f),danger=incoming(a);
+ b.perigo=danger?(b.perigo||0)+dt:0;
  const holding=!!(a.rwCast&&a.rwCast.holding);
  if(b.strafeT<=0){b.strafe*=-1;b.strafeT=2.6+Math.random()*2.6}
  a.a=holding?ang:base;
@@ -102,7 +107,7 @@ function hardAI(dt,a){
  }
  b.hold=0;
  /* esquiva (dash) quando o rival prepara um golpe ou vem projétil */
- if(!a.rwCast&&a.cast<=0&&dashReady(a)&&(b.threat>.08||danger)&&Math.random()<.9){
+ if(!a.rwCast&&a.cast<=0&&dashReady(a)&&(b.threat>=r.reagir||b.perigo>=r.reagir*.5)&&Math.random()<.9){
   const side=b.strafe,away=Math.random()<.35;
   a.a=base+(away?Math.PI:side*Math.PI/2+side*.25);
   if(V3API.doDash(a)){b.threat=0;a.a=base;return}
@@ -110,7 +115,7 @@ function hardAI(dt,a){
  }
  /* escolha de habilidade */
  if(b.think<=0&&a.cast<=0&&!a.rwCast&&a.root<=0&&!a.guard){
-  b.think=.07+Math.random()*.05;
+  b.think=r.pensar+Math.random()*.05;
   // Kakashi: troca de lugar para escapar quando a vida está baixa
   if(a.skin===1&&originalClone(a)&&a.hp<a.max*.4&&d<200&&clock-b.lastSwap>3&&V3API.kakashiSwap(a)){b.lastSwap=clock;return}
   const e=chooseSkill(a,f,b,d,open,danger);
@@ -152,5 +157,5 @@ ai=function(dt,a=b){
  if(!opponents(a).length)return;
  try{hardAI(dt,a)}catch(e){console.error('[Eldoria] bot difícil',e);return prevAI(dt,a)}
 };
-window.BotV3={PLAN,chooseSkill,hardAI,opening,windup};
+window.BotV3={PLAN,chooseSkill,hardAI,ritmo,opening,windup};
 })();

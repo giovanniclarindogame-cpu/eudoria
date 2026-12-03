@@ -6,7 +6,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await pg.goto('http://localhost:8000/index.html?allheroes=1');await pg.waitForTimeout(900);await pg.getByText('ENTRAR',{exact:true}).click();await pg.fill('input','Giovanni');await pg.getByText('Continuar',{exact:true}).click();await pg.waitForTimeout(1500);
  const SETUP=(me,foe,mode='1v1')=>pg.evaluate(({me,foe,mode})=>{matchMode=mode;battleActivity='casual';account.champions=[0,1,2,3,4,5,6,7,8,9];account.activeChampion=foe;selected=[...CHAMPIONS[foe].kit];selected.forEach(i=>{if(!account.owned.includes(i))account.owned.push(i)});account.build=[...selected];start();state='fight';count=0;document.getElementById('countdown').style.display='none';window.requestAnimationFrame=()=>0;
   // p = alvo do bot (rival humano parado); b = bot difícil
-  b.skin=me;b.kit=[...CHAMPIONS[me].kit];b.hp=b.max=5000;b.cd=b.cd.map(()=>0);b.root=0;b.cast=0;b.actionRecovery=0;b.skillLock=0;b.rwCast=null;b.v3dashCD=0;b.oldBot=false;
+  b.skin=me;b.kit=[...CHAMPIONS[me].kit];b.pvBot=null;b.v3lv=10;b.hp=b.max=5000;b.cd=b.cd.map(()=>0);b.root=0;b.cast=0;b.actionRecovery=0;b.skillLock=0;b.rwCast=null;b.v3dashCD=0;b.oldBot=false;
   p.hp=p.max=90000;p.cd=p.cd.map(()=>999);p.inv=0;p.x=300;p.y=H/2;b.x=300+160;b.y=H/2;p.cast=0;p.rwCast=null;p.actionRecovery=0;p.root=0;p.skillLock=0;p.hitReact=0;
   const s=reworkState(b);s.value=100;s.arm=0;},{me,foe,mode});
  const run=(n,keep)=>pg.evaluate(({n,keep})=>{const log={casts:[],dash:0,ult:0,minD:1e9};const oc=cast,od=V3API.doDash;
@@ -45,6 +45,24 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(r6.alive>=2,'2×2 roda com os bots difíceis sem erros');
  await pg.evaluate(()=>{matchMode='1v1';battleActivity='training';start();state='fight';count=0;for(let i=0;i<120;i++){ai(1/60,b);step(1/60)}});
  ok(await pg.evaluate(()=>state==='fight'),'treino com fantoche continua funcionando');
+ const niv=await pg.evaluate(()=>{
+  matchMode='1v1';battleActivity='casual';arenaModeId=null;
+  account.activeChampion=0;
+  selected=[...CHAMPIONS[0].kit];account.build=[...selected];
+  selected.forEach(id=>{if(!account.owned.includes(id))account.owned.push(id)});
+  account.heroLv={0:{lv:1},1:{lv:6}};account.passiva={};
+  start();
+  const iniciante={jogador:p.v3lv,bot:b.pvBot?.lv,max:b.max,ritmo:BotV3.ritmo(b)};
+  b.hp=b.max/2;
+  V3Modes.special='kof';V3Modes.swapHero(p,1,1000);
+  const experiente={jogador:p.v3lv,bot:b.pvBot?.lv,pontos:b.pvBot?.pontos,max:b.max,hp:b.hp,ritmo:BotV3.ritmo(b)};
+  return {iniciante,experiente};
+ });
+ ok(niv.iniciante.jogador===1&&niv.iniciante.bot===1&&niv.iniciante.max===1000,'bot offline acompanha nível 1 sem passivas grátis');
+ ok(niv.experiente.jogador===6&&niv.experiente.bot===6&&niv.experiente.pontos===0&&niv.experiente.max===1100&&niv.experiente.hp===550,
+    'no Trio offline, trocar o campeão ajusta o nível do rival e preserva a porcentagem de vida');
+ ok(niv.iniciante.ritmo.pensar>niv.experiente.ritmo.pensar&&niv.iniciante.ritmo.reagir>niv.experiente.ritmo.reagir,
+    'nível baixo dá mais tempo para o jogador decidir antes da reação do bot');
  ok(errs.length===0,'sem erros '+errs.slice(0,2));
  await br.close();
 })();

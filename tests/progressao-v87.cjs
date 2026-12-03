@@ -46,8 +46,8 @@ const acc=o=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:
   ok(iSave.ok&&!armario.eq[0]&&armario.eq[2]==='chakra','remoção explícita fica salva e mantém o item de outro campeão');
   /* ---------- concessão no fim da partida online ---------- */
   const B2=await post('/conta/criar',{chaves:{[K]:acc({coins:0,crystals:0,heroLv:{},owned:[2,4]})}});
-  const cli=(nome,hero,conta)=>new Promise(res=>{const ws=new WebSocket('ws://localhost:'+PORT);const c={ws,msgs:[],match:null};
-   ws.on('open',()=>{ws.send(JSON.stringify({t:'hello',v:3,p:{name:nome,hero,lv:3,tier:1,league:'Prata'},conta}));ws.send(JSON.stringify({t:'fila'}))});
+  const cli=(nome,hero,conta,modo)=>new Promise(res=>{const ws=new WebSocket('ws://localhost:'+PORT);const c={ws,msgs:[],match:null};
+   ws.on('open',()=>{ws.send(JSON.stringify({t:'hello',v:3,p:{name:nome,hero,lv:3,tier:1,league:'Prata'},conta}));ws.send(JSON.stringify({t:'fila',modo}))});
    ws.on('message',d=>{const m=JSON.parse(d);if(m.t!=='snap')c.msgs.push(m);else c.snap=m;if(m.t==='match')c.match=m});res(c)});
   const X=await cli('Ana',2,A.codigo),Y=await cli('Beto',4,B2.codigo);
   for(let i=0;i<60&&!(X.match&&Y.match);i++)await sleep(150);
@@ -99,8 +99,13 @@ const acc=o=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:
   const SO=await cli('Solo',2,A.codigo);
   for(let i=0;i<80&&!SO.match;i++)await sleep(200);
   await sleep(1500);
-  ok(SO.match&&SO.snap&&SO.snap.g.mx>1150&&SO.snap.h.mx>1050,'partida com bot: o jogador nível 10 ('+(SO.snap&&SO.snap.g.mx)+') e o bot rival também sobem de nível ('+(SO.snap&&SO.snap.h.mx)+')');
+  ok(SO.match&&SO.snap?.g.mx===1180&&SO.snap?.h.mx===1180,'duelo: bot e campeão humano de nível 10 têm a mesma vida base, sem pontos extras');
   SO.ws.close();
   X.ws.close();Y.ws.close();
+  const T1=await cli('Nível 10',2,A.codigo,'2v2'),T2=await cli('Nível 1',4,B2.codigo,'2v2');
+  for(let i=0;i<120&&!(T1.snap?.a&&T2.snap?.a);i++)await sleep(100);
+  const vida=T1.snap?.a?.map(a=>a.mx);
+  ok(vida?.join(',')==='1180,1000,1180,1000','equipes: cada bot acompanha o rival da vaga espelhada ('+vida+')');
+  T1.ws.close();T2.ws.close();
  }finally{sv.kill()}
 })();

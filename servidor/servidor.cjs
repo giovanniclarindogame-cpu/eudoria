@@ -127,7 +127,7 @@ function perfilBot(ref, usados) {
   let nome = NOMES_BOT[Math.floor(Math.random() * NOMES_BOT.length)];
   for (let k = 0; k < 30 && usados.has('n:' + nome); k++) nome = NOMES_BOT[Math.floor(Math.random() * NOMES_BOT.length)];
   usados.add('n:' + nome);
-  return { name: 'Bot ' + nome, lv: Math.max(1, ref.lv + Math.floor(Math.random() * 3) - 1), frame: 'azul', photo: 'h' + hero, hero, tier: ref.tier, league: ref.league, bot: true, item: ITENS_IDS[Math.floor(Math.random() * ITENS_IDS.length)] };   // bots sorteiam um item (o jogo da partida decide quando usar)
+  return { name: 'Bot ' + nome, lv: ref.lv, frame: 'azul', photo: 'h' + hero, hero, tier: ref.tier, league: ref.league, bot: true, item: ITENS_IDS[Math.floor(Math.random() * ITENS_IDS.length)] };   // bots sorteiam um item (o jogo da partida decide quando usar)
 }
 function limparReconexoes(p) { for (const [tok, r] of reconectaveis) if (r.p === p) reconectaveis.delete(tok); }
 
@@ -242,7 +242,6 @@ function criarPartida(jog, modo, fixos, opc) {
     return { t: 'match', slot, seed, hh: o.perfil.hero, gh: me.perfil.hero, them: o.perfil, rec: recDe(slot) };
   };
   p.iniciar = () => {
-    const lvRef = Math.max(1, ...slots.map(s => { const c = s && s.j && s.j.contaId && contas.porId(s.j.contaId); const st = c && progressao.statsDe(c, s.perfil && s.perfil.hero); return st ? st.lv : 1; }));   // nível de referência dos bots = o maior nível humano da partida
     const teams = modo === 'trio' ? slots.map(timeDe) : null;
     const pg = slots.map((s, i) => {
       const c = s.j?.contaId && contas.porId(s.j.contaId);
@@ -251,9 +250,9 @@ function criarPartida(jog, modo, fixos, opc) {
     });
     slots.forEach((s, i) => { if (s.j) enviar(s.j.ws, JSON.stringify(p.matchObj(i))); });
     const bots = slots.map(s => !s.j), hs = slots.map(s => s.perfil.hero), nomes = slots.map(s => s.perfil.name), its = slots.map(s => s.perfil.item || null);
-    if (modo === '2v2' || modo === 'coroa' || modo === 'cacada' || modo === 'cruzada') e.w.postMessage({ k: 'iniciar', modo, seed, h: hs, n: nomes, it: its, bots, pg, lvRef, solo: !!p.solo });
-    else if (modo === 'trio') { e.w.postMessage({ k: 'iniciar', modo, seed, h0: teams[0][0], h1: teams[1][0], teams, n0: nomes[0], n1: nomes[1], it: its, bots, pg, lvRef }); }
-    else e.w.postMessage({ k: 'iniciar', seed, h0: hs[0], h1: hs[1], n0: nomes[0], n1: nomes[1], it: its, bots, pg, lvRef });
+    if (modo === '2v2' || modo === 'coroa' || modo === 'cacada' || modo === 'cruzada') e.w.postMessage({ k: 'iniciar', modo, seed, h: hs, n: nomes, it: its, bots, pg, solo: !!p.solo });
+    else if (modo === 'trio') { e.w.postMessage({ k: 'iniciar', modo, seed, h0: teams[0][0], h1: teams[1][0], teams, n0: nomes[0], n1: nomes[1], it: its, bots, pg }); }
+    else e.w.postMessage({ k: 'iniciar', seed, h0: hs[0], h1: hs[1], n0: nomes[0], n1: nomes[1], it: its, bots, pg });
     p.iniciada = true; p.timerLiberar = setTimeout(() => liberar(p), 30000); checarLiberar(p);
   };
   log(`partida ${id} (${modo}): ${slots.map(s => s.perfil.name).join(' × ')} (ativas: ${partidas.size})`);
