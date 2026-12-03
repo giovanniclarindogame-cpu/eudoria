@@ -19,16 +19,16 @@ const post=async(r,b)=>{const x=await fetch(HTTP+r,{method:'POST',headers:{'cont
  const e1=await post('/conta/entrar',{codigo:c.codigo.toLowerCase().replace(/-/g,' ')});
  ok(e1.status===200&&JSON.parse(e1.chaves['eldoria-champions-v1']).coins===555,'entrar com o código (minúsculo, sem hífen) devolve o progresso');
  ok((await post('/conta/entrar',{codigo:'AAAA-BBBB-CCCC-DDDD'})).status===404,'código errado: 404');
- conta.coins=999;const s1=await post('/conta/salvar',{codigo:c.codigo,chaves:{'eldoria-champions-v1':JSON.stringify(conta)},base:1});
+ conta.coins=500;const s1=await post('/conta/salvar',{codigo:c.codigo,chaves:{'eldoria-champions-v1':JSON.stringify(conta)},base:1});
  ok(s1.status===200&&s1.versao===2,'salvar com a versão certa sobe a versão (2)');
  const s2=await post('/conta/salvar',{codigo:c.codigo,chaves:{'eldoria-champions-v1':JSON.stringify({...conta,coins:1})},base:1});
- ok(s2.status===409&&s2.versao===2&&JSON.parse(s2.chaves['eldoria-champions-v1']).coins===999,'salvar com versão antiga (outro aparelho gravou antes): 409 com os dados mais novos');
+ ok(s2.status===409&&s2.versao===2&&JSON.parse(s2.chaves['eldoria-champions-v1']).coins===500,'salvar com versão antiga (outro aparelho gravou antes): 409 com os dados mais novos');
  ok((await post('/conta/criar',{chaves:{'eldoria-champions-v1':'x'.repeat(200000)}})).status===400,'pacote grande demais é recusado');
  ok(JSON.stringify((await fetch(HTTP+'/saude').then(r=>r.json())).contas)==='1','a /saude mostra o total de contas');
  /* ---- persistência ---- */
  await sleep(2200);sv.kill();await sleep(600);subir();await esperar();
  const e2=await post('/conta/entrar',{codigo:c.codigo});
- ok(e2.status===200&&e2.versao===2&&JSON.parse(e2.chaves['eldoria-champions-v1']).coins===999,'depois de reiniciar o servidor a conta continua lá (arquivo salvo)');
+ ok(e2.status===200&&e2.versao===2&&JSON.parse(e2.chaves['eldoria-champions-v1']).coins===500,'depois de reiniciar o servidor a conta continua lá (arquivo salvo)');
  ok(!fs.readFileSync(path.join(DADOS,'contas.json'),'utf8').includes(c.codigo),'o código não é guardado em texto no arquivo (só o hash)');
  /* ---- campeões liberados nas partidas ---- */
  const entrarWS=(cod,hero)=>new Promise(res=>{const ws=new WebSocket(SRV);const got=[];ws.on('open',()=>ws.send(JSON.stringify({t:'hello',v:3,build:2,conta:cod,p:{name:'Raw',hero,lv:1,tier:0,league:'Bronze'}})));
@@ -56,19 +56,24 @@ const post=async(r,b)=>{const x=await fetch(HTTP+r,{method:'POST',headers:{'cont
  await A.evaluate(()=>document.querySelector('[data-conta-criar]').click());await A.waitForTimeout(1500);
  const cod=await A.evaluate(()=>document.querySelector('.conta-codigo')?.textContent);
  ok(/^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/.test(cod||'')&&await A.evaluate(c=>ContaSrv.codigo()===c,cod),`criar mostra o código grande (${cod}) e guarda no aparelho`);
- await A.evaluate(()=>{account.coins=4321;saveAccount()});
- const sinc=await A.evaluate(()=>ContaSrv.sincronizar());ok(sinc==='salvo','uma mudança (moedas) é enviada ao servidor sozinha ('+sinc+')');
+ await A.evaluate(()=>{account.profile.name='Giovanni2';saveAccount()});
+ const sinc=await A.evaluate(()=>ContaSrv.sincronizar());ok(sinc==='salvo','uma mudança de perfil é enviada ao servidor ('+sinc+')');
  ok((await post('/conta/entrar',{codigo:cod})).status===200,'o servidor reconhece o código novo');
  // outro aparelho
  const cy=await br.newContext({viewport:{width:900,height:480}});const B=await pagina(cy,null);
  await B.waitForTimeout(500);
- await Promise.all([B.waitForNavigation({timeout:15000}).catch(()=>{}),B.evaluate(c=>ContaSrv.entrarComCodigo(c),cod)]);
- await B.waitForTimeout(2500);
+ await B.evaluate(c=>{void ContaSrv.entrarComCodigo(c)},cod);
+ await B.waitForFunction(()=>typeof account!=='undefined'&&account.profile?.name==='Giovanni2');
  const rest=await B.evaluate(()=>{try{const a=JSON.parse(localStorage.getItem('eldoria-champions-v1'));return{coins:a.coins,nome:a.profile&&a.profile.name}}catch{return null}});
- ok(rest&&rest.coins===4321&&rest.nome==='Giovanni',`em outro aparelho, entrar com o código traz o progresso (${JSON.stringify(rest)})`);
+ ok(rest&&rest.nome==='Giovanni2',`em outro aparelho, entrar com o código traz o progresso (${JSON.stringify(rest)})`);
  // conta criada sozinha ao procurar partida online (sem ?allheroes)
  const cz=await br.newContext({viewport:{width:900,height:480}});const C=await pagina(cz,'Procura');
- await C.evaluate(()=>{InicioV40.choose('duelo');showScreen('home')});await C.waitForTimeout(400);await C.click('[data-v40-play]');await C.waitForTimeout(3500);
+ await C.evaluate(()=>{
+  account.tutorialDone=true;
+  document.querySelector('#ljModal')?.remove();
+  InicioV40.choose('duelo');showScreen('home');
+ });
+ await C.click('[data-v40-play]');await C.waitForFunction(()=>ContaSrv.tem());
  ok(await C.evaluate(()=>ContaSrv.tem()),'ao procurar uma partida online a conta é criada sozinha');
  await C.evaluate(()=>OnlineV45.cancelar());
  ok((await fetch(HTTP+'/saude').then(r=>r.json())).contas===3,'o servidor tem 3 contas (API, janela e busca)');

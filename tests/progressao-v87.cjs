@@ -10,7 +10,10 @@ const acc=o=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:
 (async()=>{
  const DADOS=fs.mkdtempSync(path.join(os.tmpdir(),'pg-'));
  const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_BOT:'1500'},stdio:'ignore'});
- for(let i=0;i<40;i++){try{await fetch(B+'/saude');break}catch{await sleep(250)}}
+ for(let i=0;i<80;i++){
+  try{const saude=await (await fetch(B+'/saude')).json();if(saude.aquecidas>0)break}catch{}
+  await sleep(250);
+ }
  try{
   /* ---------- conferência do pacote ---------- */
   const A=await post('/conta/criar',{chaves:{[K]:acc({})}});
@@ -31,6 +34,16 @@ const acc=o=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:
   r=await post('/conta/salvar',{codigo:A.codigo,base:r.versao,pv:r.prog.v,chaves:{[K]:acc({coins:200,crystals:70,owned:[1,2,7],heroLv:{3:{lv:2,xp:10}},itens:{tem:{pilula:true},eq:{3:'pilula'}}})}});
   ent=await post('/conta/entrar',{codigo:A.codigo});const s2=JSON.parse(ent.chaves[K]);
   ok(s2.owned.includes(7)&&s2.itens.eq[3]==='pilula'&&s2.coins===200,'com gasto no mesmo envio, o campeão novo entra e o item equipado fica');
+  const I=await post('/conta/criar',{chaves:{[K]:acc({itens:{tem:{pilula:true},eq:{0:'escudo',2:'chakra',3:'escudo',4:'fake'}}})}});
+  const lerItens=r=>JSON.parse(r.chaves[K]).itens;
+  let armario=lerItens(await post('/conta/entrar',{codigo:I.codigo}));
+  ok(JSON.stringify(armario.eq)===JSON.stringify({0:'escudo',2:'chakra'})&&!armario.tem.escudo,'servidor guarda os itens grátis equipados sem registrar compras, com um campeão por item');
+  let iSave=await post('/conta/salvar',{codigo:I.codigo,base:I.versao,pv:I.prog.v,chaves:{[K]:acc({})}});
+  armario=lerItens(await post('/conta/entrar',{codigo:I.codigo}));
+  ok(iSave.ok&&armario.eq[0]==='escudo'&&armario.eq[2]==='chakra','pacote antigo sem armário preserva os itens da conta');
+  iSave=await post('/conta/salvar',{codigo:I.codigo,base:iSave.versao,pv:I.prog.v,chaves:{[K]:acc({itens:{tem:{pilula:true},eq:{2:'chakra'}}})}});
+  armario=lerItens(await post('/conta/entrar',{codigo:I.codigo}));
+  ok(iSave.ok&&!armario.eq[0]&&armario.eq[2]==='chakra','remoção explícita fica salva e mantém o item de outro campeão');
   /* ---------- concessão no fim da partida online ---------- */
   const B2=await post('/conta/criar',{chaves:{[K]:acc({coins:0,crystals:0,heroLv:{},owned:[2,4]})}});
   const cli=(nome,hero,conta)=>new Promise(res=>{const ws=new WebSocket('ws://localhost:'+PORT);const c={ws,msgs:[],match:null};
@@ -39,7 +52,7 @@ const acc=o=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:
   const X=await cli('Ana',2,A.codigo),Y=await cli('Beto',4,B2.codigo);
   for(let i=0;i<60&&!(X.match&&Y.match);i++)await sleep(150);
   ok(X.match&&Y.match,'partida montada com duas contas');
-  await sleep(1500);
+  for(let i=0;i<50&&!X.snap?.g;i++)await sleep(100);
   ok(X.snap&&X.snap.g.mx>1150,'online: o campeão nível 10 da conta entra com mais vida ('+(X.snap&&X.snap.g.mx)+' > 1000)');
   ok(X.snap&&X.snap.h.mx===1000,'o rival sem nível fica com 1000');
   await sleep(3500);

@@ -39,6 +39,42 @@ function aplicarPassivas(remotas,locais,enviado){
  gravarReg({...reg,enviado:JSON.stringify(ch)});
  return resultado;
 }
+const eqDeConta=a=>a.itens?.eq||{};
+const confirmaItens=r=>typeof r.prog?.itensLivres==='boolean';
+function mesclarEquipamentos(remotos,locais,anteriores,recuperar=false){
+ const resultado={...remotos},edicoes=new Map();
+ const ocupados=new Set(Object.values(remotos));
+ for(let h=0;h<10;h++){
+  const item=locais[h];
+  // Antes da correção, o servidor podia confirmar o salvamento sem guardar o item.
+  if(item!==anteriores[h]||(recuperar&&item&&!remotos[h]&&!ocupados.has(item))){
+   edicoes.set(h,item);delete resultado[h];
+  }
+ }
+ for(const [h,item] of edicoes){
+  if(!item)continue;
+  for(const k of Object.keys(resultado))if(resultado[k]===item)delete resultado[k];
+  resultado[h]=item;
+ }
+ return resultado;
+}
+function comEquipamentos(a,eq){
+ if(a.itens||Object.keys(eq).length)a.itens={...a.itens,eq};
+ return a;
+}
+function espelhoEquipamentos(enviado,eq){
+ const ch=lerEnviado(enviado);
+ ch[0]=JSON.stringify(comEquipamentos(lerCampeoes(ch[0]),eq));
+ return JSON.stringify(ch);
+}
+function aplicarEquipamentos(remotos,enviados,recuperar=false){
+ const locais=eqDeConta(account);
+ const eq=mesclarEquipamentos(remotos,locais,enviados,recuperar);
+ if(Object.keys(eq).length!==Object.keys(locais).length||Object.keys(eq).some(h=>eq[h]!==locais[h])){
+  comEquipamentos(account,eq);
+  saveAccount();
+ }
+}
 async function api(rota,corpo){
  const b=base();if(!b)throw new Error('sem servidor');
  const r=await fetch(b+rota,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)});
@@ -51,28 +87,32 @@ function agora(){return Date.now()}
 async function criar(){
  const ch=pacote(),r=await api('/conta/criar',{chaves:ch});
  if(!r.codigo)throw new Error(r.erro||'falhou');
- gravarReg({codigo:r.codigo,versao:r.versao,enviado:texto(ch),em:agora(),pv:r.prog?r.prog.v:undefined});
- try{if(r.prog&&window.ProgSrv)ProgSrv.aplicar(r.prog,texto(ch))}catch{}
+ const enviado=texto(ch),itensSync=confirmaItens(r);
+ const eq=eqDeConta(lerCampeoes(r.chaves?.[CAMPEOES]??ch[CAMPEOES]));
+ gravarReg({codigo:r.codigo,versao:r.versao,enviado:itensSync?espelhoEquipamentos(enviado,eq):enviado,em:agora(),pv:r.prog?.v,itensSync});
+ if(itensSync)aplicarEquipamentos(eq,eqDeConta(lerCampeoes(ch[CAMPEOES])));
+ try{if(r.prog&&window.ProgSrv)ProgSrv.aplicar(r.prog,enviado)}catch{}
  return r.codigo;
 }
-function aplicar(chaves,versao,cod,pv,preservarPassivas=false){
+function aplicar(chaves,versao,cod,prog,preservarEscolhas=false){
  const reg=lerReg();
  const enviado=texto(chaves);
- if(preservarPassivas&&reg?.codigo===cod&&chaves[CAMPEOES]){
+ if(preservarEscolhas&&reg?.codigo===cod&&chaves[CAMPEOES]){
   const remoto=lerCampeoes(chaves[CAMPEOES]), local=lerCampeoes(pacote()[CAMPEOES]);
   const base=lerCampeoes(lerEnviado(reg.enviado)[0]);
   remoto.passiva=mesclarPassivas(remoto.passiva,local.passiva,base.passiva);
+  comEquipamentos(remoto,mesclarEquipamentos(eqDeConta(remoto),eqDeConta(local),eqDeConta(base),!reg.itensSync&&prog?.itensLivres!==false));
   chaves={...chaves,[CAMPEOES]:JSON.stringify(remoto)};
  }
  for(const k of KEYS){try{if(chaves[k]!=null)localStorage.setItem(k,chaves[k]);else localStorage.removeItem(k)}catch{}}
- gravarReg({codigo:cod,versao,enviado,em:agora(),pv});
+ gravarReg({codigo:cod,versao,enviado,em:agora(),pv:prog?.v,itensSync:confirmaItens({prog})});
  location.reload();
 }
 async function entrarComCodigo(c){
  const r=await api('/conta/entrar',{codigo:c});
  if(r.status===404)return false;
  if(!r.chaves)throw new Error(r.erro||'falhou');
- aplicar(r.chaves,r.versao,String(c).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-'),r.prog?.v);
+ aplicar(r.chaves,r.versao,String(c).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1-'),r.prog);
  return true;
 }
 async function sincronizar(forcar){
@@ -88,13 +128,17 @@ async function sincronizar(forcar){
    if(r.status===200){
     const semEdicao=texto(pacote())===t;
     const recente=!r.prog||!(atual.pv>r.prog.v);
-    gravarReg({...atual,versao:r.versao,enviado:t,em:agora(),pv:recente?(r.prog?.v??atual.pv):atual.pv});
+    const itensSync=confirmaItens(r);
+    const eq=eqDeConta(lerCampeoes(r.corrigido??ch[CAMPEOES]));
+    const confirmado=itensSync?espelhoEquipamentos(t,eq):t;
+    gravarReg({...atual,versao:r.versao,enviado:confirmado,em:agora(),pv:recente?(r.prog?.v??atual.pv):atual.pv,itensSync});
+    if(itensSync)aplicarEquipamentos(eq,eqDeConta(lerCampeoes(ch[CAMPEOES])));
     if(recente&&r.prog&&window.ProgSrv){
-     ProgSrv.aplicar(r.prog,t);
+     ProgSrv.aplicar(r.prog,confirmado);
      if(semEdicao)gravarReg({...lerReg(),enviado:texto(pacote())});
     }
     return 'salvo'}
-   if(r.status===409&&r.chaves){aplicar(r.chaves,r.versao,reg.codigo,r.prog?.v,true);return 'trocado'}
+   if(r.status===409&&r.chaves){aplicar(r.chaves,r.versao,reg.codigo,r.prog,true);return 'trocado'}
    if(r.status===404)return 'sumiu';
    return 'erro';
   }catch{return 'offline'}
@@ -109,6 +153,16 @@ async function garantir(){
  else await sincronizar();
  return codigo();
 }
+let reenvioEquipamento=false;
+function sincronizarEquipamentos(){
+ if(!emVoo){void sincronizar();return}
+ if(reenvioEquipamento)return;
+ reenvioEquipamento=true;
+ emVoo.then(status=>{
+  reenvioEquipamento=false;
+  if(status==='salvo')void sincronizar();
+ });
+}
 const ContaSrvPv=v=>{const g=lerReg();if(g)gravarReg({...g,pv:v})};
 async function iniciar(){
  const reg=lerReg();if(!reg?.codigo||!base())return;
@@ -116,7 +170,14 @@ async function iniciar(){
   const r=await api('/conta/entrar',{codigo:reg.codigo});
   const atual=lerReg();
   if(r.status===200&&r.chaves&&atual?.codigo===reg.codigo&&r.versao>=atual.versao){
-   if(r.versao>atual.versao)return aplicar(r.chaves,r.versao,reg.codigo,r.prog?.v,true);
+   if(r.versao>atual.versao)return aplicar(r.chaves,r.versao,reg.codigo,r.prog,true);
+   if(!atual.itensSync&&confirmaItens(r)&&!emVoo){
+    const remotos=eqDeConta(lerCampeoes(r.chaves[CAMPEOES]));
+    const anteriores=eqDeConta(lerCampeoes(lerEnviado(atual.enviado)[0]));
+    aplicarEquipamentos(remotos,anteriores,r.prog.itensLivres);
+    atual.enviado=espelhoEquipamentos(atual.enviado,remotos);
+    gravarReg({...atual,itensSync:true});
+   }
    if(r.prog&&window.ProgSrv&&!(atual.pv>r.prog.v)){ProgSrv.aplicar(r.prog,atual.enviado??null);ContaSrvPv(r.prog.v)}
    await sincronizar();
   }
@@ -169,5 +230,5 @@ function desenhar(){
  el.hidden=false;
 }
 function versaoProg(v){const g=lerReg();if(g&&Number.isFinite(+v))gravarReg({...g,pv:+v})}
-window.ContaSrv={post:api,versaoProg,aplicarPassivas,tem,codigo,criar,sincronizar,garantir,entrarComCodigo,abrir:desenhar,pacote,KEYS};
+window.ContaSrv={post:api,versaoProg,aplicarPassivas,tem,codigo,criar,sincronizar,sincronizarEquipamentos,garantir,entrarComCodigo,abrir:desenhar,pacote,KEYS};
 })();
