@@ -353,7 +353,7 @@ function drawMob(a){
  if(a.hp>0&&a.max>0&&!m.chefe){
   const w=m.small?24:m.type==='b'?42:34;
   const y=a.y+2-52*m.cfg.scale*(S.def.id==='zorvath'&&m.type==='b'?.8:1);
-  ctx.save();ctx.translate(a.x,y);
+  ctx.save();ctx.translate(x,y);
   ctx.fillStyle='#160d2c';ctx.fillRect(-w/2,0,w,7);
   ctx.strokeStyle='#f4c6cd';ctx.lineWidth=1;ctx.strokeRect(-w/2+.5,.5,w-1,6);
   ctx.fillStyle='#ff718c';ctx.fillRect(-w/2+2,2,(w-4)*clamp(a.hp/a.max,0,1),3);

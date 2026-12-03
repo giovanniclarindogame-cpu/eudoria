@@ -55,10 +55,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     const S=modeRun.stage,a=S.mobs.find(a=>a.mob.netEntrada?.[1]<.12);
     if(!a)return false;
     const translate=ctx.translate;
-    let desenhado;
-    ctx.translate=function(x,y){desenhado??=x;return translate.call(this,x,y)};
+    const posicoes=[];
+    ctx.translate=function(x,y){posicoes.push(x);return translate.call(this,x,y)};
     try{drawGuardian(a)}finally{ctx.translate=translate}
-    return a.mob.netPose.name==='walk'&&desenhado>=S.camX+S.viewW/2-6;
+    const x=posicoes[0];
+    return a.mob.netPose.name==='walk'&&x>=S.camX+S.viewW/2-6&&posicoes.at(-1)===x;
    });
   }
   ok(true,'os dois clientes desenham os primeiros passos pela borda da própria tela');
