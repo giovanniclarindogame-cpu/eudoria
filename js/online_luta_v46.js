@@ -172,7 +172,8 @@ let lastIn='';
 function sendInput(force){
  let m={x:0,y:0,len:0};try{m=movement()}catch{}
  const o={t:'in',x:r3(m.x),y:r3(m.y),l:r3(m.len),a:Math.round((p?.a||0)*100)/100,g:(p?.guard||defendHeld)?1:0};
- const k=o.x+','+o.y+','+o.l+','+o.a+','+o.g;
+ if(M.cruz&&modeRun?.stage?.viewW)o.vw=Math.round(modeRun.stage.viewW);
+ const k=o.x+','+o.y+','+o.l+','+o.a+','+o.g+','+(o.vw||0);
  if(k===lastIn&&!force)return;
  // O servidor mantém o último comando recebido pelo WebSocket (ordenado e confiável).
  // O canal de sala pode perder pacotes e precisa dos reenvios curtos.

@@ -119,6 +119,14 @@ SRV.input=function(slot,m){
  if(!(slot>=0&&slot<SRV.n))return;
  const i=SRV.inp[slot];if(!i||!m)return;
  i.x=num(m.x,-1,1);i.y=num(m.y,-1,1);i.l=num(m.l,0,1);i.a=num(m.a,-7,7);i.g=m.g?1:0;
+ if(SRV.cruz&&Number.isFinite(m.vw)){
+  const largura=num(m.vw,900,2400);
+  if(i.vw!==largura){
+   i.vw=largura;
+   const S=ArcadeAPI.S;
+   S.entradaViewW=Math.max(S.viewW,...SRV.inp.slice(0,SRV.n).map(z=>z.vw||0));
+  }
+ }
 };
 function drive(a,i,dt){
  if(!a||state!=='fight'||a.hp<=0)return;
@@ -194,7 +202,7 @@ function packCruz(){
   if(!a._cid)a._cid=czId++;
   const m=a.mob,pz=ArcadeAPI.mobPose(a);
   const dados=[a._cid,r1(a.x),r1(a.y),Math.round(a.hp),a.max,m.type,m.small?1:0,Math.cos(m.face)<0?1:0,pz.name,pz.i,m.kind||'',m.chefe?1:0,Math.round(m.shield||0),(a.flash>0||m.flash>0)?1:0,r3(m.t||0)];
-  if(m.entrada){const {inicio,fim,borda}=m.entrada;dados.push([r1(borda),r3((a.x-inicio)/(fim-inicio))]);}
+  if(m.entrada){const {inicio,fim,borda,posicaoDireta}=m.entrada;dados.push([r1(borda),r3((a.x-inicio)/(fim-inicio)),posicaoDireta?1:0]);}
   return dados;
  });
  const out={ph:S.phase,w:S.wave,sala:S.sala,visita:S.visita,selos:S.selos,fade:S.transicao?r3(S.transicao.t):null,restam:S.mobs.length+S.queue.length,fx:S.pecas?.fx||[],cam:Math.round(S.camX),lk:S.lockCx==null?null:Math.round(S.lockCx),nt:S.nextTrig,bo:S.bossOn?1:0,k:S.kills,
