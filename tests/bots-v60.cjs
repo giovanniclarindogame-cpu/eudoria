@@ -10,7 +10,7 @@ const PORT=8797,SRV='ws://localhost:'+PORT;
  const br=await chromium.launch();const errs=[];
  async function ctx(){return br.newContext({viewport:{width:900,height:480}})}
  async function entrar(c,name,hero){const pg=await c.newPage();pg.on('pageerror',e=>errs.push(name+': '+e.message));
-  await pg.goto('http://localhost:8000/index.html?allheroes=1&semcarga=1&servidor='+encodeURIComponent(SRV));await pg.waitForTimeout(900);
+  await pg.goto('http://localhost:8000/index.html?allheroes=1&servidor='+encodeURIComponent(SRV));await pg.waitForTimeout(900);
   await pg.getByText('ENTRAR',{exact:true}).click();await pg.fill('#profileName',name);await pg.getByText('Continuar',{exact:true}).click();await pg.waitForTimeout(2000);await pg.evaluate(()=>document.querySelector('#ljModal')?.remove());
   await pg.evaluate(h=>equipChampion(h,false),hero);return pg}
  const comecar=async(pg,modo)=>{await pg.evaluate(m=>{InicioV40.choose(m);showScreen('home')},modo);await sleep(400);await pg.click('[data-v40-play]')};
@@ -34,6 +34,10 @@ const PORT=8797,SRV='ws://localhost:'+PORT;
  /* ---- B: dois jogadores; o Beto sai, o bot assume; ele volta pelo RECONECTAR ---- */
  const c1=await ctx(),c2=await ctx();
  const P1=await entrar(c1,'Caio',2);let P2=await entrar(c2,'Duda',4);
+ await Promise.all([P1,P2].map(pg=>pg.evaluate(async()=>{
+  const heroi=[account.profile.skin??0];
+  if(Carregamento.precisa(heroi))await Carregamento.garantir(heroi);
+ })));
  await Promise.all([P1,P2].map(pg=>pg.evaluate(()=>OnlineV45.procurar('1v1'))));
  await emSala(P1);await emSala(P2);await P1.click('[data-v45="ready"]');await P2.click('[data-v45="ready"]');
  await emLuta(P1);await emLuta(P2);
@@ -46,7 +50,7 @@ const PORT=8797,SRV='ws://localhost:'+PORT;
  ok(botLuta.hp<1000||botLuta.acts>0,`o bot controla o campeão de quem saiu (Caio perdeu vida: ${botLuta.hp}, golpes vistos: ${botLuta.acts})`);
  // volta
  P2=await c2.newPage();P2.on('pageerror',e=>errs.push('Duda2: '+e.message));
- await P2.goto('http://localhost:8000/index.html?allheroes=1&semcarga=1&servidor='+encodeURIComponent(SRV));await P2.waitForTimeout(2500);
+ await P2.goto('http://localhost:8000/index.html?allheroes=1&servidor='+encodeURIComponent(SRV));await P2.waitForTimeout(2500);
  await P2.evaluate(()=>{document.querySelector('#welcomeEnter')?.click()});await P2.waitForTimeout(2500);await P2.evaluate(()=>document.querySelector('#ljModal')?.remove());
  await P2.waitForFunction(()=>document.querySelector('[data-v40-play]'),null,{timeout:20000});await P2.waitForTimeout(800);
  const lbl=await P2.evaluate(()=>document.querySelector('[data-v40-play]').textContent);
