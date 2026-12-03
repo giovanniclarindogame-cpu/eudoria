@@ -27,21 +27,52 @@ togglePause=function(){};              // sem pausa no online
 
 const SRV_isBot=(o,i)=>!!(o.bots&&o.bots[i]);
 // Cada vaga guarda a progressão dos campeões escolhidos para esta partida.
+function progressoDaVaga(i){
+ return SRV.progressao?.[i]?.find(c=>c?.hero===SL[i]?.skin);
+}
+function referenciaBot(i){
+ const ler=j=>{
+  const g=progressoDaVaga(j);
+  return {lv:g?.lv||1,pontos:PassivaV87.custoDe(g?.pas)};
+ };
+ if(SRV.coroa){
+  const humanos=SL.map((_,j)=>j).filter(j=>!SRV.botSlots[j]);
+  const n=humanos.length||1;
+  const soma=humanos.map(ler).reduce((s,g)=>({lv:s.lv+g.lv,pontos:s.pontos+g.pontos}),{lv:0,pontos:0});
+  return {lv:Math.max(1,Math.round(soma.lv/n)),pontos:Math.floor(soma.pontos/n)};
+ }
+ // Nas equipes, prefere o rival da vaga espelhada. Se for um bot, usa o aliado ou o outro rival humano.
+ const pares=SRV.n===4?[i^2,i^1,i^3]:[i^1];
+ const j=pares.find(j=>SL[j]&&!SRV.botSlots[j]);
+ return ler(j);
+}
+function nivelarBot(a,i,preservarVida=false){
+ const {lv,pontos}=referenciaBot(i);
+ PassivaV87.aplicaBot(a,lv,SRV.escalaProgressao,pontos,preservarVida);
+}
 function aplicarProgressao(a,i){
- const g=SRV.progressao?.[i]?.find(c=>c?.hero===a.skin);
- if(g){window.PassivaV87?.aplicaEm(a,g.lv,g.pas,SRV.escalaProgressao);return}
- if(SRV.botSlots&&SRV.botSlots[i]&&SRV.lvRef>1)window.PassivaV87?.aplicaBot(a,SRV.lvRef,SRV.escalaProgressao);   // bots: mesmo nível dos jogadores e uma build distribuída
+ if(i<0)return;
+ if(SRV.botSlots[i]){nivelarBot(a,i);return}
+ const g=progressoDaVaga(i);
+ PassivaV87.aplicaEm(a,g?.lv||1,g?.pas,SRV.escalaProgressao);
 }
 const srvSwapHero=V3Modes.swapHero;
 V3Modes.swapHero=function(a){
  const r=srvSwapHero.apply(this,arguments);
- if(SRV.progressao)aplicarProgressao(a,SL.indexOf(a));
+ if(SRV.progressao){
+  const i=SL.indexOf(a);
+  aplicarProgressao(a,i);
+  if(SRV.trio&&i>=0&&!SRV.botSlots[i]){
+   SL.forEach((b,j)=>{if(SRV.botSlots[j])nivelarBot(b,j,true)});
+  }
+ }
  return r;
 };
 SRV.start=function(o){
  SRV.progressao=null;SRV.botSlots=o.bots||[];
  const cac=o.modo==='cacada',cru=o.modo==='cruzada';
  const mode=o.modo==='2v2'?'2v2':'1v1',trio=o.modo==='trio'&&Array.isArray(o.teams),coroa=o.modo==='coroa'&&Array.isArray(o.h);
+ SRV.trio=trio;SRV.coroa=coroa;
  const R=Math.random;Math.random=rng(o.seed);
  if(trio)V3Modes.pending='kof';   // série de 3 lutas: o duelo em rounds não entra junto
  if(coroa)V3Modes.pending='crown';   // disputa da coroa: sem rounds
@@ -63,7 +94,7 @@ SRV.start=function(o){
  }
  if(trio)V3Kof.setup(o.teams[0],o.teams[1]);   // slot 0 = time "meu" do servidor, slot 1 = time do rival
 // nível e passivas da conta de cada jogador (o servidor guarda; vale em todos os modos online)
- SRV.escalaProgressao=cac||cru?1:window.PassivaV87?.NIVEL_PVP;SRV.lvRef=o.lvRef||1;
+ SRV.escalaProgressao=cac||cru?1:window.PassivaV87?.NIVEL_PVP;
  SRV.progressao=SL.map((a,i)=>{
   const g=o.pg?.[i];
   return !g||SRV_isBot(o,i)?[]:Array.isArray(g)?g:[g];

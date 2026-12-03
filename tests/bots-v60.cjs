@@ -34,9 +34,14 @@ const PORT=8797,SRV='ws://localhost:'+PORT;
  /* ---- B: dois jogadores; o Beto sai, o bot assume; ele volta pelo RECONECTAR ---- */
  const c1=await ctx(),c2=await ctx();
  const P1=await entrar(c1,'Caio',2);let P2=await entrar(c2,'Duda',4);
- await comecar(P1,'duelo');await sleep(300);await comecar(P2,'duelo');
+ await Promise.all([P1,P2].map(pg=>pg.evaluate(async()=>{
+  const heroi=[account.profile.skin??0];
+  if(Carregamento.precisa(heroi))await Carregamento.garantir(heroi);
+ })));
+ await Promise.all([P1,P2].map(pg=>pg.evaluate(()=>OnlineV45.procurar('1v1'))));
  await emSala(P1);await emSala(P2);await P1.click('[data-v45="ready"]');await P2.click('[data-v45="ready"]');
- await emLuta(P1);await emLuta(P2);await sleep(1500);
+ await emLuta(P1);await emLuta(P2);
+ ok(await P1.evaluate(()=>b.label==='Duda'),'as duas sessões entraram no mesmo duelo antes do teste de reconexão');
  ok(await P2.evaluate(()=>!!localStorage.getItem('eldoria.partida')),'durante a partida fica guardado que há uma partida em andamento');
  await P2.close();await sleep(1200);
  ok(await P1.evaluate(()=>/\(bot\)/.test(b.label)),`o outro jogador vê que um bot assumiu o campeão de quem saiu (${await P1.evaluate(()=>b.label)})`);

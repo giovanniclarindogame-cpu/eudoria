@@ -137,7 +137,7 @@ function no(hero,c,passo,letra){
 const lvDe=h=>{try{const r=account.heroLv&&account.heroLv[h];return Math.max(1,Math.min(MAX_LV,Math.floor(+(r&&r.lv))||1))}catch{return 1}};
 const pontos=h=>lvDe(h);
 function reg(h){const A=account.passiva||(account.passiva={});const r=A[h]||(A[h]={f:'',m:'',x:''});for(const c of ORDEM)if(typeof r[c]!=='string')r[c]='';return r}
-function custoDe(r){let t=0;for(const c of ORDEM)for(let i=0;i<r[c].length;i++)t+=i===NP?CUSTO_FINAL:CUSTO_PASSO;return t}
+function custoDe(r){let t=0;for(const c of ORDEM)for(let i=0;i<(r?.[c]?.length||0);i++)t+=i===NP?CUSTO_FINAL:CUSTO_PASSO;return t}
 const gasto=h=>custoDe(reg(h));
 const livres=h=>pontos(h)-gasto(h);
 function normalizar(r,limite){ // remove escolhas inválidas e pontos acima do nível
@@ -191,20 +191,19 @@ function aplicaEm(a,lv,reg,esc){
  const r={f:'',m:'',x:''};for(const c of ORDEM)r[c]=(reg&&typeof reg[c]==='string')?reg[c].slice(0,NP+1):'';
  normalizar(r,lv);
  equiparFinais(a,mascara(r));
- a.pv=null;
+ a.pv=null;a.v3lv=lv;
  const T=totalDe(r,a.skin),tem=Object.keys(T).some(k=>T[k]);
  if(lv<=1&&!tem)return;
  const k=(lv-1)*esc,st={hp:Math.round(1000*(1+.05*k)),atk:1+.04*k,def:1+.04*k,spd:1+.01*k,crit:.05+.007*k};
  if(tem){st.hp=Math.round(st.hp*(1+T.hp));st.atk*=1+T.atk;st.def*=1+T.def;st.spd*=1+T.spd;st.crit+=T.crit;if(T.critDmg)st.critDmg=1.5+T.critDmg;a.pv=T}
- a.v3stats=st;a.v3lv=lv;a.max=st.hp;a.hp=st.hp;
+ a.v3stats=st;a.max=st.hp;a.hp=st.hp;
 }
 
 
 /* ---------- bots (rivais e aliados) também jogam com nível, passivas distribuídas e item ---------- */
-// monta uma build válida gastando todos os pontos: um caminho principal até onde der, o resto no secundário
-function buildBot(lv,rnd){
- rnd=rnd||Math.random;
- let pts=Math.max(1,Math.min(MAX_LV,Math.floor(+lv)||1));
+// monta uma build válida dentro do orçamento de pontos, priorizando um caminho.
+function buildBot(lv,rnd=Math.random,pontos=lv){
+ let pts=Math.max(0,Math.min(MAX_LV,Math.floor(+lv)||1,Math.floor(+pontos)||0));
  const r={f:'',m:'',x:''},ord=['f','m','x'].sort(()=>rnd()-.5);
  const pode=c=>{const i=r[c].length;if(i>NP)return false;return pts>=(i===NP?CUSTO_FINAL:CUSTO_PASSO)};
  const poe=c=>{const i=r[c].length;r[c]+=i===NP?'k':'abc'[Math.floor(rnd()*OPC[i])];pts-=i===NP?CUSTO_FINAL:CUSTO_PASSO};
@@ -212,7 +211,21 @@ function buildBot(lv,rnd){
  while(pts>0&&guarda--){const c=ord.find(pode);if(!c)break;poe(c)}
  return r;
 }
-function aplicaBot(a,lv,esc){if(!a)return;try{aplicaEm(a,lv,buildBot(lv),esc)}catch(e){console.error('[Eldoria] passivas do bot',e)}}
+function aplicaBot(a,lv,esc,pontos=lv,preservarVida=false){
+ if(!a)return;
+ const anterior=a.pvBot;
+ if(preservarVida&&anterior?.lv===lv&&anterior.pontos===pontos&&anterior.hero===a.skin)return;
+ const proporcao=a.hp/a.max;
+ a.v3stats=null;
+ a.max=a.hp=1000;
+ aplicaEm(a,lv,buildBot(lv,Math.random,pontos),esc);
+ a.pvBot={lv,pontos,hero:a.skin};
+ if(preservarVida)a.hp=Math.max(0,Math.min(a.max,Math.ceil(a.max*proporcao)));
+}
+const botLocal=a=>a!==p&&isHero(a)&&!a.boss&&!a.trainingDummy;
+function nivelarBotsLocais(lv,passivas,esc,preservar=false){
+ for(const a of actors)if(botLocal(a))aplicaBot(a,lv,esc,custoDe(passivas),preservar);
+}
 
 /* ---------------- modos em que vale ---------------- */
 function ranqueada(){
@@ -222,7 +235,8 @@ function ranqueada(){
  return false;
 }
 function online(){try{return !!(window.OnlineV46&&OnlineV46.match&&OnlineV46.match.on)}catch{return false}}
-const vale=()=>!ranqueada()&&!online();
+const vale=()=>!window.__SRV&&!ranqueada()&&!online();
+const pesoNivel=()=>arenaModeId==='stage'||arenaModeId==='guardian'?1:NIVEL_PVP;
 
 /* ---------------- na luta ---------------- */
 const prevStart=start;
@@ -231,21 +245,9 @@ start=function(){
  try{
   if(p){p.pv=null;p.pvRenasceUsado=false}
   if(p&&isHero(p)&&vale()){
-   const reg=limpa(p.skin);
-   equiparFinais(p,mascara(reg));
-   const T=totalDe(reg,p.skin);
-   const tem=Object.keys(T).some(k=>T[k]);
-   if(!p.v3stats&&lvDe(p.skin)<=1&&!tem)return r;   // nível 1 sem passivas: luta como antes (sem crítico aleatório)
-   const novo=!p.v3stats,st=p.v3stats||{hp:1000,atk:1,def:1,spd:1,crit:.05};
-   if(novo){const lv=lvDe(p.skin),k=(lv-1)*NIVEL_PVP;st.hp=Math.round(1000*(1+.05*k));st.atk=1+.04*k;st.def=1+.04*k;st.spd=1+.01*k;st.crit=.05+.007*k;p.v3lv=lv;p.v3stats=st}
-   if(tem){
-    st.hp=Math.round(st.hp*(1+T.hp));st.atk*=1+T.atk;st.def*=1+T.def;st.spd*=1+T.spd;st.crit+=T.crit;if(T.critDmg)st.critDmg=(st.critDmg||1.5)+T.critDmg;
-    p.pv=T;
-   }
-   p.max=st.hp;p.hp=st.hp;
-   // os outros campeões controlados pelo jogo (rivais e aliados) ganham o mesmo nível e uma build
-   const esc=novo?NIVEL_PVP:1,lvP=lvDe(p.skin);
-   for(const a of actors)if(a!==p&&isHero(a)&&!a.boss&&!a.trainingDummy)aplicaBot(a,lvP,esc);
+   const reg=limpa(p.skin),lv=lvDe(p.skin),esc=pesoNivel();
+   aplicaEm(p,lv,reg,esc);
+   if(battleActivity!=='training')nivelarBotsLocais(lv,reg,esc);
   }
  }catch(e){console.error('[Eldoria] passivas',e)}
  return r;
@@ -254,8 +256,14 @@ start=function(){
 const prevSwapHero=V3Modes.swapHero;
 V3Modes.swapHero=function(a,id){
  const r=prevSwapHero.apply(this,arguments);
- if(a===p&&vale()&&['kof','tour','crown'].includes(V3Modes.special)){
-  aplicaEm(a,lvDe(id),limpa(id),NIVEL_PVP);
+ if(!p||!vale()||battleActivity==='training')return r;
+ const esc=pesoNivel();
+ if(a===p&&['kof','tour','crown'].includes(V3Modes.special)){
+  const lv=lvDe(id), reg=limpa(id);
+  aplicaEm(a,lv,reg,esc);
+  nivelarBotsLocais(lv,reg,esc,true);
+ }else if(botLocal(a)){
+  aplicaBot(a,lvDe(p.skin),esc,custoDe(limpa(p.skin)));
  }
  return r;
 };
@@ -391,5 +399,5 @@ if(LIBERADA){
  };
 }
 
-window.PassivaV87={trocarSlot,slotAtivo,slot2Livre,buildBot,aplicaBot,NP,OPC,NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,temFinal,equiparFinais,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
+window.PassivaV87={trocarSlot,slotAtivo,slot2Livre,buildBot,aplicaBot,custoDe,NP,OPC,NIVEL_PVP,aplicaEm,totalDe,LIBERADA,CAMINHOS,FINAIS,temFinal,equiparFinais,ORDEM,no,noFinal,pontos,gasto,livres,escolher,desfazer,restaurar,total,limpa,vale,ranqueada,abrir,fechar,reg};
 })();
