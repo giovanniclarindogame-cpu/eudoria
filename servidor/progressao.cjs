@@ -7,12 +7,13 @@
  *      · moedas e cristais: o cliente só pode GASTAR (valor menor). Ganho só pelo servidor, mais uma pequena franquia diária
  *        para o que ainda é calculado no aparelho (missões, giro diário…): EXTRA_DIA;
  *      · passivas: aceitas só se couberem nos pontos do nível que o SERVIDOR registrou;
- *      · acessórios: só ids que existem; o equipado precisa ser de quem tem e único por campeão;
+ *      · acessórios: ids válidos e sem duplicatas; posse exigida quando os itens são pagos;
  *      · campeões/habilidades novos: só se moedas ou cristais baixaram no mesmo envio.
  *  - Quem concede é o servidor: no fim de cada partida online (conceder), com o fator do anti-farm.
  *  - Na primeira vez a conta "adota" o progresso que já estava gravado (com limites) — é a migração das contas antigas.
  */
 const ITENS = require('./itens.cjs');
+const ITENS_LIVRES = process.env.ITENS_GRATIS !== '0';   // mesmo padrão de js/config_teste.js
 const CHAVE = 'eldoria-champions-v1';
 const MAX_LV_HEROI = 10, MAX_LV_CONTA = 100;
 const EXTRA_DIA = { coins: 0, crystals: 200 };       // ganho aceito do cliente por dia (o que ainda é calculado no aparelho: jornada inicial, cristais de duplicata)
@@ -80,7 +81,7 @@ const diaAnterior = d => dia(Date.UTC(Math.floor(d / 10000), Math.floor(d / 100)
 /* ---------- o que o servidor devolve para o cliente refletir ---------- */
 function publico(p) {
   const hojeOk = p.hoje && p.hoje.d === dia();
-  return { v: p.v, coins: p.coins, crystals: p.crystals, heroLv: p.heroLv, conta: p.conta, passiva: p.passiva, extra: { ec: p.dia.ec, eg: p.dia.eg, max: EXTRA_DIA },
+  return { v: p.v, coins: p.coins, crystals: p.crystals, heroLv: p.heroLv, conta: p.conta, passiva: p.passiva, itensLivres: ITENS_LIVRES, extra: { ec: p.dia.ec, eg: p.dia.eg, max: EXTRA_DIA },
     hoje: hojeOk ? { matches: p.hoje.matches, wins: p.hoje.wins, dano: p.hoje.dano, boss: p.hoje.boss, cacadas: p.hoje.cacadas, metas: p.hoje.metas, bau: p.hoje.bau } : { matches: 0, wins: 0, dano: 0, boss: 0, cacadas: 0, metas: [], bau: false },
     pres: { streak: p.pres ? p.pres.streak : 0, hoje: !!(p.pres && p.pres.last === dia()), ontem: !!(p.pres && p.pres.last === diaAnterior(dia())) } };
 }
@@ -117,11 +118,17 @@ function conferir(c, chaves, pv, agora = Date.now()) {
   const pas = {}; if (a.passiva && typeof a.passiva === 'object') for (let h = 0; h < 10; h++) if (a.passiva[h]) pas[h] = passivaLimpa(a.passiva[h], lvHeroi(p, h));
   p.passiva = pas; a.passiva = JSON.parse(JSON.stringify(pas));
   // acessórios
-  if (a.itens && typeof a.itens === 'object') {
-    const tem = {}; if (a.itens.tem && typeof a.itens.tem === 'object') for (const id of Object.keys(a.itens.tem)) if (ITENS.includes(id) && a.itens.tem[id]) tem[id] = true;
+  const itens = a.itens ?? velho.itens;
+  if (itens && typeof itens === 'object') {
+    const tem = { pilula: true };
+    for (const id of ITENS) if (itens.tem?.[id]) tem[id] = true;
     const eq = {}, usados = new Set();
-    if (a.itens.eq && typeof a.itens.eq === 'object') for (let h = 0; h < 10; h++) { const id = a.itens.eq[h]; if (id && tem[id] && !usados.has(id)) { eq[h] = id; usados.add(id); } }
-    a.itens = { ...a.itens, tem, eq };
+    for (let h = 0; h < 10; h++) {
+      const id = itens.eq?.[h];
+      if (!ITENS.includes(id) || (!ITENS_LIVRES && !tem[id]) || usados.has(id)) continue;
+      eq[h] = id; usados.add(id);
+    }
+    a.itens = { ...itens, tem, eq };
   }
   const depois = JSON.stringify(a);
   const out = { ...chaves }; out[CHAVE] = depois;

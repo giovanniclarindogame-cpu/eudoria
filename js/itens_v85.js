@@ -57,7 +57,15 @@ function eqDe(hero){const I=conta();const id=I&&I.eq[hero];return id&&BY[id]&&te
 // quem está com o item (outro campeão que não o `exceto`); null se estiver livre
 function usadoPor(id,exceto){const I=conta();if(!I||!id)return null;for(const h of Object.keys(I.eq)){if(+h!==+exceto&&I.eq[h]===id)return +h}return null}
 const nomeHeroi=h=>{try{return CHAMPIONS[h].name}catch{return 'outro campeão'}};
-function equipar(hero,id){const I=conta();if(!I)return false;if(id==null){delete I.eq[hero];salvar();return true}if(!BY[id]||!tem(id))return false;if(usadoPor(id,hero)!=null)return false;I.eq[hero]=id;salvar();return true}   // item único: não equipa se já está em outro campeão
+function equipar(hero,id){
+ const I=conta();
+ if(!I||(id!=null&&(!BY[id]||!tem(id)||usadoPor(id,hero)!=null)))return false;
+ if(id==null)delete I.eq[hero];
+ else I.eq[hero]=id;
+ salvar();
+ window.ContaSrv?.sincronizarEquipamentos?.();
+ return true;
+}
 function comprar(id){
  const I=conta(),d=BY[id];if(!I||!d||GRATIS||I.tem[id])return false;
  if(account.coins<d.preco)return false;

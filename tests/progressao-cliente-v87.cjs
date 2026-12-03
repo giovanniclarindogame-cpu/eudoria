@@ -25,6 +25,44 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const A=await p.evaluate(()=>({coins:account.coins,lv:(account.heroLv[3]||{lv:1}).lv,conta:account.conta.lv,saved:JSON.parse(localStorage.getItem('eldoria-champions-v1'))}));
   ok(s==='salvo'&&A.coins<=300+800&&A.lv===1&&A.conta===1,'depois do sync o aparelho volta ao que o servidor aceitou (moedas '+A.coins+', nível '+A.lv+', conta '+A.conta+')');
   ok(A.saved.heroLv[3]===undefined||A.saved.heroLv[3].lv===1,'o que fica gravado no aparelho também foi corrigido');
+  const codigo=await p.evaluate(()=>ContaSrv.codigo());
+  const consultar=async(rota,corpo={})=>(await fetch('http://localhost:'+PORT+'/conta/'+rota,{
+   method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({codigo,...corpo})
+  })).json();
+  async function aguardarEquipamentos(condicao){
+   for(let i=0;i<80;i++){
+    const r=await consultar('entrar');
+    if(condicao(JSON.parse(r.chaves['eldoria-champions-v1']).itens?.eq||{}))return;
+    await sleep(100);
+   }
+   throw new Error('Os acessórios esperados não chegaram ao servidor');
+  }
+  // Simula um aparelho que recebeu confirmação do servidor antigo, que descartava os itens grátis.
+  await p.evaluate(()=>{
+   const k='eldoria.conta',reg=JSON.parse(localStorage.getItem(k));
+   account.itens={tem:{pilula:true},eq:{0:'escudo'},unico:true};
+   saveAccount();
+   const ch=JSON.parse(reg.enviado);ch[0]=localStorage.getItem('eldoria-champions-v1');
+   localStorage.setItem(k,JSON.stringify({...reg,itensSync:false,enviado:JSON.stringify(ch)}));
+  });
+  await p.reload();
+  await aguardarEquipamentos(eq=>eq[0]==='escudo');
+  ok(await p.evaluate(()=>ItensV85.eqDe(0)==='escudo'),'a atualização recupera do aparelho o item descartado anteriormente');
+  // Um segundo salvamento da conta chega enquanto este aparelho está editando.
+  const remoto=await consultar('entrar');
+  const k='eldoria-champions-v1',armario=JSON.parse(remoto.chaves[k]);
+  armario.itens.eq[1]='chakra';
+  const salvo=await consultar('salvar',{base:remoto.versao,pv:remoto.prog.v,chaves:{...remoto.chaves,[k]:JSON.stringify(armario)}});
+  ok(salvo.ok,'um segundo aparelho equipa um item');
+  await p.evaluate(()=>{ItensV85.equipar(0,null);ItensV85.equipar(2,'brasa')});
+  await aguardarEquipamentos(eq=>!eq[0]&&eq[1]==='chakra'&&eq[2]==='brasa');
+  await p.waitForFunction(()=>!!window.ItensV85&&ItensV85.eqDe(1)==='chakra'&&ItensV85.eqDe(2)==='brasa');
+  const outro=await b.newPage({viewport:{width:915,height:412}});
+  await outro.goto(p.url());
+  await outro.evaluate(c=>{void ContaSrv.entrarComCodigo(c)},codigo);
+  await outro.waitForFunction(()=>!!window.ItensV85&&ItensV85.eqDe(2)==='brasa');
+  ok(await outro.evaluate(()=>ItensV85.eqDe(0)===null&&ItensV85.eqDe(1)==='chakra'&&ItensV85.eqDe(2)==='brasa'),'outra sessão recupera o item novo, a remoção e a escolha simultânea');
+  await outro.close();
   // prêmio vindo do servidor
   const P=await p.evaluate(()=>{ProgSrv.premio({t:'premio',r:0,modo:'1v1',ganhou:true,f:1,moedas:100,heroi:{id:3,ups:1,ganho:120,lv:2,maxed:false},conta:{ups:0,ganho:50,lv:1,moedas:0},prog:{v:9,coins:1234,crystals:5,heroLv:{3:{lv:2,xp:20}},conta:{lv:1,xp:50,total:50},passiva:{}}});return{c:account.coins,lv:account.heroLv[3].lv,pv:JSON.parse(localStorage.getItem('eldoria.conta')).pv}});
   ok(P.c===1234&&P.lv===2&&P.pv===9,'o prêmio do servidor entra no aparelho e a versão fica guardada');
