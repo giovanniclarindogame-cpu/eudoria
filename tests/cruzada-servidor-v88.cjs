@@ -38,17 +38,24 @@ const acc=()=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned
   ok(X.snap.cz&&X.snap.cz.pc&&X.snap.cz.sala==='galeria'&&X.snap.cz.pc.q.length===2,'o estado traz a Galeria e suas peças (raios e prismas)');
   /* ---------- pula para a 1ª onda e depois para o Capitão ---------- */
   for(let i=0;i<100&&X.snap.st!=='fight';i++)await sleep(100);
+  X.ws.send(JSON.stringify({t:'in',vw:1420}));
+  Y.ws.send(JSON.stringify({t:'in',vw:1700}));
+  await sleep(150);
   X.ws.send(JSON.stringify({t:'teste',cz:{cam:900,nt:0,x:780}}));
   let fora;
   for(let i=0;i<75&&!fora;i++){
-   fora=X.snap.cz.mo.find(m=>m[15]&&m[8]==='walk'&&m[1]>m[15][0]);
+   fora=X.snap.cz.mo.find(m=>m[15]?.[2]===1&&m[8]==='walk'&&m[1]>m[15][0]);
    if(!fora)await sleep(40);
   }
-  ok(!!fora,'a primeira patrulha da onda começa andando de fora da visão do servidor');
+  ok(fora?.[15][0]===1750,'o monstro começa fora da largura do aparelho maior');
   if(fora){
    const id=fora[0];
-   await sleep(1400);
-   const chegou=X.snap.cz.mo.find(m=>m[0]===id);
+   let chegou;
+   for(let i=0;i<80;i++){
+    chegou=X.snap.cz.mo.find(m=>m[0]===id);
+    if(chegou&&!chegou[15])break;
+    await sleep(100);
+   }
    ok(chegou&&!chegou[15]&&chegou[1]<fora[15][0],'o mesmo monstro atravessa a lateral até a área de combate');
   }
   ok(X.snap.cz.ph==='fight'&&X.snap.cz.mo.length>0,'ao chegar na 1ª onda, os monstros aparecem no estado ('+X.snap.cz.mo.length+')');

@@ -9,7 +9,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  for(let i=0;i<40;i++){try{await fetch('http://localhost:'+PORT+'/saude');break}catch{await sleep(250)}}
  const b=await chromium.launch();const errs=[];
  const abre=async nome=>{
-  const p=await (await b.newContext({viewport:{width:915,height:412},hasTouch:true,isMobile:true})).newPage();
+  const p=await (await b.newContext({viewport:{width:nome==='Beto'?1000:915,height:412},hasTouch:true,isMobile:true})).newPage();
   p.on('pageerror',e=>errs.push(nome+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/404|403/.test(m.text()))errs.push(nome+' c: '+m.text().slice(0,160))});
   await p.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'))});
   await p.goto('http://localhost:8000/index.html?semsala=1&servidor=ws://localhost:'+PORT);await p.waitForTimeout(900);
@@ -59,10 +59,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     ctx.translate=function(x,y){posicoes.push(x);return translate.call(this,x,y)};
     try{drawGuardian(a)}finally{ctx.translate=translate}
     const x=posicoes[0];
-    return a.mob.netPose.name==='walk'&&x>=S.camX+S.viewW/2-6&&posicoes.at(-1)===x;
+    return a.mob.netPose.name==='walk'&&x===a.x&&posicoes.at(-1)===x;
    });
   }
-  ok(true,'os dois clientes desenham os primeiros passos pela borda da própria tela');
+  ok(true,'as duas telas desenham o monstro e sua barra na posição do servidor ao cruzar a borda');
   ok(await A.evaluate(()=>document.getElementById('modeObjective').hidden&&
     document.querySelector('.fighterhud.enemy').classList.contains('arc-sem-alvo')),
     'na onda, as dicas e a barra superior dos inimigos comuns ficam ocultas');
@@ -74,7 +74,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(await A.evaluate(()=>modeRun.stage.mobs.every(a=>a.max>=350)),
      'os soldados em dupla têm vida suficiente para resistir à abertura');
   await A.waitForFunction(()=>{
-   const a=modeRun.stage.mobs[0];
+   const a=modeRun.stage.mobs.find(a=>!a.mob.netEntrada);
    if(!a)return false;
    OnlineV45.send({t:'teste',tp:[OnlineV45.state.sala?.slot??0,a.x-35,a.y]});
    window.__cruzImpact=0;

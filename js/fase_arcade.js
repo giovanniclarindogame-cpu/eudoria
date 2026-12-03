@@ -131,12 +131,14 @@ function spawnMob(type,x,y,opt={}){
 }
 function viewEdges(){return{l:S.camX-S.viewW/2,r:S.camX+S.viewW/2}}
 function entradaLateral(lado){
- const e=viewEdges();
  const dir=lado<0?1:-1;
- const borda=lado<0?e.l:e.r;
+ // Online, começa além da visão do aparelho mais largo e usa a posição real em todos.
+ const largura=S.entradaViewW||S.viewW;
+ const centro=S.entradaViewW?clamp(S.camX,largura/2,WORLD_W-largura/2):S.camX;
+ const borda=centro-dir*largura/2;
  const inicio=borda-dir*72;
  const fim=clamp(borda+dir*60,65,WORLD_W-65);
- return {inicio,fim,borda,dir};
+ return {inicio,fim,borda,dir,posicaoDireta:!!S.entradaViewW};
 }
 function nascerNaLateral(type,lado,y){
  const entrada=entradaLateral(lado);
@@ -214,13 +216,14 @@ function mobAI(dt,a){
  const m=a.mob;if(a.hp<=0||!m)return;
  if(S&&S.guest||m.czChuva>0)return;   // convidado da Cruzada online: o servidor pensa pelos monstros
  m.walk+=dt*6;m.flash=Math.max(0,m.flash-dt);
+ const sp=m.cfg.speed*(a.slow>0?.55:1);
  if(m.entrada){
   const {fim,dir}=m.entrada;
-  const distancia=(fim-a.x)*dir,passo=115*dt;
+  const distancia=(fim-a.x)*dir,passo=sp*dt;
   // O acesso lateral fica fora do mapa até o inimigo chegar ao corredor.
   a.x+=dir*Math.min(distancia,passo);
   a.moving=true;
-  if(distancia<=passo){a.x=fim;m.entrada=null;m.entered=true}
+  if(distancia<=passo){a.x=fim;m.entrada=null}
   return;
  }
  const q=nearestPlayer(a);if(!q)return;
@@ -250,7 +253,6 @@ function mobAI(dt,a){
   m.blinkCd=rnd(4.2,5.6);m.cd=Math.min(m.cd,.25);
   return;
  }
- const sp=cfg.speed*(a.slow>0?.55:1);
  let moveA=null;const want=m.ranged?cfg.keep:cfg.reach-12;
  if(m.ranged){
   if(d<cfg.keep-60)moveA=ang+Math.PI+m.strafe*.5;else if(d>cfg.keep+70)moveA=ang;else{m.strafeT-=dt;if(m.strafeT<=0){m.strafe*=-1;m.strafeT=rnd(1.2,2.6)}moveA=ang+m.strafe*Math.PI/2}
@@ -331,10 +333,10 @@ function drawMob(a){
  const m=a.mob,pose=m.netPose||mobPose(a),th=theme(S.def);   // netPose: pose vinda do servidor (Cruzada online)
  const entrada=m.netEntrada;
  let x=a.x;
- if(entrada){
+ if(entrada&&!entrada[2]){
   const lado=Math.cos(m.face)>0?-1:1;
   const borda=S.camX+lado*S.viewW/2;
-  // A apresentação começa na borda do aparelho e converge para a posição do servidor.
+  // Compatibilidade durante a atualização de servidores com a versão anterior.
   x+=(borda-entrada[0])*(1-entrada[1]);
  }
  ctx.save();ctx.translate(x,a.y);
