@@ -10,7 +10,7 @@ const K='eldoria-champions-v1';
 const acc=()=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:[1,2],build:[1,2],coins:0,crystals:0,heroLv:{},conta:{lv:1,xp:0,total:0}});
 (async()=>{
  const DADOS=fs.mkdtempSync(path.join(os.tmpdir(),'cz-'));
- const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_COOP:'15000'},stdio:'ignore'});
+ const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,CRUZADA_PIN:'3108',PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_COOP:'15000'},stdio:'ignore'});
  let aquecido=false;
  for(let i=0;i<160&&!aquecido;i++){
   try{const saude=await (await fetch(B+'/saude')).json();aquecido=saude.aquecidas>0}catch{}
