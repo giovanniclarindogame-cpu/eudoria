@@ -16,6 +16,8 @@ function html(o){
  const mateC=matePick!=null?CHAMPIONS[matePick]:null;
  let def={name:'Zorvath',title:'Imperador Cristalino',stars:5,hp:4600};
  try{const d=HuntAPI.bossOfDay();def={name:d.name,title:d.title,stars:d.stars,hp:d.hpDuo||d.hp}}catch{}
+ const limite=ARENA_MODES.stage.seconds;
+ const tempoCruzada=Math.floor(limite/60)+':'+String(limite%60).padStart(2,'0');
  if(cruz)def={name:'A Marcha Cristalina',title:'Legião Cristalina',stars:3};   // Cruzada: a marcha até o covil do chefe
  setTimeout(inicia,0);setTimeout(heroisLoop,0);
  return `<div class="v46-sel c81" style="--me:${mc.color}">
@@ -24,7 +26,7 @@ function html(o){
    <div class="c81-team"><span class="c81-tag">${solo?'VOCÊ':'SUA DUPLA'}</span><div class="c81-row">${carta(mc,me,ready,true,esc,artSrc)}${solo?'':carta(mateC,mate,mateReady,false,esc,artSrc)}</div></div>
    <div class="c81-vs"><i>${cruz?'➜':'VS'}</i></div>
    <div class="c81-boss"><span class="c81-tag red">O CHEFE</span><canvas class="c81-cv" ${cruz?'data-cruz':''} width="320" height="300" aria-label="${cruz?'Capitão Cristalino':esc(def.name)}"></canvas>
-    <div class="c81-chips">${cruz?'<span>Capitão Cristalino</span><span>5 salas</span><span>15:00</span>':`<span>3 formas</span><span>Vida ${def.hp}</span><span>5:00</span>`}${o.sem?'':`<span class="t">⏱ <b id="v45Qt">${secs} s</b></span>`}</div></div>
+    <div class="c81-chips">${cruz?`<span>Capitão Cristalino</span><span>5 salas</span><span>${tempoCruzada}</span>`:`<span>3 formas</span><span>Vida ${def.hp}</span><span>5:00</span>`}${o.sem?'':`<span class="t">⏱ <b id="v45Qt">${secs} s</b></span>`}</div></div>
   </div>
   ${bottom}
  </div>`;

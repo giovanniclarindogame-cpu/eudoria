@@ -50,6 +50,21 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   {desenhos:[[0,1],[1,1]],aberta:true}
  ]),'cada altar desenha o selo certo e os emblemas do portão acendem conforme a coleta');
 
+ const entrada=await p.evaluate(()=>{
+  const S=modeRun.stage;
+  S.nextTrig=9;S.trickle=1e9;S.viewW=1200;S.camX=690;p.x=640;
+  const esquerda=S.camX-S.viewW/2,direita=S.camX+S.viewW/2;
+  const esq=ArcadeAPI.nascerNaLateral('r',-1,285);
+  const dir=ArcadeAPI.nascerNaLateral('g',1,335);
+  const fora=esq.x<esquerda&&dir.x>direita&&esq.a===0&&dir.a===Math.PI;
+  step(1/60);
+  const andando=[esq,dir].every(a=>ArcadeAPI.mobPose(a).name==='walk');
+  for(let i=0;i<84;i++)step(1/60);
+  const dentro=[esq,dir].every(a=>!a.mob.entrada&&a.x>esquerda&&a.x<direita);
+  CruzadaPecas.irPara('galeria');
+  return fora&&andando&&dentro;
+ });
+ ok(entrada,'soldado e atirador atravessam lados opostos andando antes de combater');
  /* ---------- raios ---------- */
  const L=await p.evaluate(()=>{
   const S=modeRun.stage,P=S.pecas,q=P.pecas[0],pil=q.pil[2];S.nextTrig=9;S.trickle=1e9;   // sem ondas nesta medição

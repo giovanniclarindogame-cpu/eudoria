@@ -119,18 +119,38 @@ function spawnMob(type,x,y,opt={}){
  const kind=isE?el.kind:null;
  a.mob={type,kind,small,ranged:type==='r'||(isE&&RANGED_KINDS.includes(kind)),shield:kind==='shield'?Math.round(110*S.mul):0,cfg,look:L,cd:rnd(.4,1.2),windup:0,t:0,face:Math.PI,walk:Math.random()*6,strafe:Math.random()<.5?-1:1,strafeT:rnd(1,2.5),pose:null,flash:0,drop:type==='b',blinkCd:rnd(1.5,3)};
  a.mob.shieldMax=a.mob.shield;
+ if(opt.entrada){
+  a.mob.entrada=opt.entrada;
+  a.mob.face=a.a=opt.entrada.dir>0?0:Math.PI;
+  a.moving=true;
+ }
  // arte própria de cada monstro (js/monstros_v3.js); sem ela, cai no pintor antigo
  {const k=S.def.id+':'+(small?'s':type);a.mob.art=window.MobArt&&MobArt.has(k)?k:(small&&window.MobArt&&MobArt.has(S.def.id+':g')?S.def.id+':g':null)}
  actors.push(a);S.mobs.push(a);S.total++;S.minionHP+=a.max;S.minionHP0+=a.max;
  return a;
 }
 function viewEdges(){return{l:S.camX-S.viewW/2,r:S.camX+S.viewW/2}}
+function entradaLateral(lado){
+ const e=viewEdges();
+ const dir=lado<0?1:-1;
+ const borda=lado<0?e.l:e.r;
+ const inicio=borda-dir*72;
+ const fim=clamp(borda+dir*60,65,WORLD_W-65);
+ return {inicio,fim,borda,dir};
+}
+function nascerNaLateral(type,lado,y){
+ const entrada=entradaLateral(lado);
+ return spawnMob(type,entrada.inicio,y,{entrada});
+}
 function startWave(i,lista=WAVES[i],titulo){
  S.wave=i;S.phase='fight';S.lockCx=S.camX;S.t=0;S.minionHP=0;S.minionHP0=0;
- const e=viewEdges();let n=0;
+ const e=viewEdges();
  lista.forEach((type,k)=>{
-  const fromLeft=i>=1&&k%3===2&&e.l>120,x=fromLeft?e.l-50-rnd(0,40):Math.min(WORLD_W-40,e.r+50+rnd(0,70));
-  S.queue.push({t:.15+n*.55,type,x,y:rnd(BAND_TOP+8,BAND_BOT-8)});n++;
+  const fromLeft=i>=1&&k%3===2&&(S.sala||e.l>120);
+  const y=rnd(BAND_TOP+8,BAND_BOT-8),t=.15+k*.55;
+  if(S.sala){S.queue.push({t,type,lado:fromLeft?-1:1,y});return}
+  const x=fromLeft?e.l-50-rnd(0,40):Math.min(WORLD_W-40,e.r+50+rnd(0,70));
+  S.queue.push({t,type,x,y});
  });
  banner(titulo||'ONDA '+(i+1)+' / '+WAVES.length,'','wave');
 }
@@ -194,6 +214,15 @@ function mobAI(dt,a){
  const m=a.mob;if(a.hp<=0||!m)return;
  if(S&&S.guest||m.czChuva>0)return;   // convidado da Cruzada online: o servidor pensa pelos monstros
  m.walk+=dt*6;m.flash=Math.max(0,m.flash-dt);
+ if(m.entrada){
+  const {fim,dir}=m.entrada;
+  const distancia=(fim-a.x)*dir,passo=115*dt;
+  // O acesso lateral fica fora do mapa até o inimigo chegar ao corredor.
+  a.x+=dir*Math.min(distancia,passo);
+  a.moving=true;
+  if(distancia<=passo){a.x=fim;m.entrada=null;m.entered=true}
+  return;
+ }
  const q=nearestPlayer(a);if(!q)return;
  const T=q.t,d=q.d,ang=Math.atan2(T.y-a.y,T.x-a.x),cfg=m.cfg;
  a.moving=false;
@@ -300,7 +329,15 @@ function mobPose(a){
 }
 function drawMob(a){
  const m=a.mob,pose=m.netPose||mobPose(a),th=theme(S.def);   // netPose: pose vinda do servidor (Cruzada online)
- ctx.save();ctx.translate(a.x,a.y);
+ const entrada=m.netEntrada;
+ let x=a.x;
+ if(entrada){
+  const lado=Math.cos(m.face)>0?-1:1;
+  const borda=S.camX+lado*S.viewW/2;
+  // A apresentação começa na borda do aparelho e converge para a posição do servidor.
+  x+=(borda-entrada[0])*(1-entrada[1]);
+ }
+ ctx.save();ctx.translate(x,a.y);
  ctx.fillStyle='#06100c99';ctx.beginPath();ctx.ellipse(0,12,m.cfg.r+7,9*m.cfg.scale/2.2,0,0,TAU);ctx.fill();
  // especial: brilho do universo + escudo
  if(m.type==='e'){ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(0,-26,4,0,-26,58);gr.addColorStop(0,th.bg.line+'66');gr.addColorStop(1,th.bg.line+'00');ctx.fillStyle=gr;ctx.fillRect(-60,-90,120,110);ctx.restore()}
@@ -316,7 +353,7 @@ function drawMob(a){
  if(a.hp>0&&a.max>0&&!m.chefe){
   const w=m.small?24:m.type==='b'?42:34;
   const y=a.y+2-52*m.cfg.scale*(S.def.id==='zorvath'&&m.type==='b'?.8:1);
-  ctx.save();ctx.translate(a.x,y);
+  ctx.save();ctx.translate(x,y);
   ctx.fillStyle='#160d2c';ctx.fillRect(-w/2,0,w,7);
   ctx.strokeStyle='#f4c6cd';ctx.lineWidth=1;ctx.strokeRect(-w/2+.5,.5,w-1,6);
   ctx.fillStyle='#ff718c';ctx.fillRect(-w/2+2,2,(w-4)*clamp(a.hp/a.max,0,1),3);
@@ -470,7 +507,7 @@ function clampActors(){
  for(const a of actors){
   if(a.hp<=0)continue;
   if(a.team===0){a.x=clamp(a.x,e.l+30,e.r-30)}
-  else if(a.mob){                       // monstros entram pela borda e depois ficam dentro da tela
+  else if(a.mob&&!a.mob.entrada){      // monstros entram pela borda e depois ficam dentro da tela
    if(!a.mob.entered&&a.x>e.l+24&&a.x<e.r-24)a.mob.entered=true;
    if(a.mob.entered)a.x=clamp(a.x,e.l+22,e.r-22);
   }
@@ -482,7 +519,15 @@ function stageStep(dt){
  const alive=foes();
  if(!alive.length||time<=0){endArenaMode(false);return}
  // spawn
- if(S.queue.length){for(const q of S.queue)if(!q.done&&S.t>=q.t){q.done=true;spawnMob(q.type,q.x,q.y)}S.queue=S.queue.filter(q=>!q.done)}
+ if(S.queue.length){
+  for(const q of S.queue){
+   if(q.done||S.t<q.t)continue;
+   q.done=true;
+   if(q.lado)nascerNaLateral(q.type,q.lado,q.y);
+   else spawnMob(q.type,q.x,q.y);
+  }
+  S.queue=S.queue.filter(q=>!q.done);
+ }
  // mortes
  for(const a of S.mobs){
   if(a.hp<=0&&!a.dead){
@@ -592,6 +637,7 @@ stepArenaMode=function(dt){
 const prevHitFn=hit;
 hit=function(t,n,o,k,an,id){
  const m=t&&t.mob;
+ if(m?.entrada||m?.netEntrada)return false;
  if(m&&m.shield>0&&n>0&&inStage()){
   const ab=Math.min(m.shield,n);m.shield-=ab;n-=ab;m.flash=.1;
   float(t.x,t.y-74,m.shield>0?'ESCUDO':'ESCUDO QUEBRADO','#9ad8ff');
@@ -811,7 +857,7 @@ document.addEventListener('click',e=>{
 window.ArcadeAPI={
  get S(){return S},curaFx,THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
  get save(){return load()},setSave(s){save={...load(),...s};write(save)},
- openLobby,startStage,startWave,roster,unlocked,imagemFase(id){stageArt(id);return ART49[id].im},
+ openLobby,startStage,startWave,nascerNaLateral,roster,unlocked,imagemFase(id){stageArt(id);return ART49[id].im},
  mobLooks,mobPose,spawnMob:(t,x,y,o)=>S&&spawnMob(t,x,y,o)
 };
 })();

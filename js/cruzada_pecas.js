@@ -152,9 +152,9 @@ function explorar(S,dt,vivos){
   S.trickle=(S.trickle??CFG.trickle)-dt;
   if(S.trickle<=0&&S.mobs.length<CFG.trickleMax&&window.ArcadeAPI){
    S.trickle=CFG.trickle*(.7+Math.random()*.6);
-   const dir=Math.random()<.65?1:-1,bordaX=dir>0?S.camX+S.viewW/2+50:S.camX-S.viewW/2-50;
+   const lado=Math.random()<.65?1:-1;
    const tipo=['g','g','r','g','b'][Math.floor(Math.random()*5)];
-   ArcadeAPI.spawnMob(tipo,Math.max(60,Math.min(R.limite,bordaX)),BAND_TOP+10+Math.random()*(BAND_BOT-BAND_TOP-20));
+   ArcadeAPI.nascerNaLateral(tipo,lado,BAND_TOP+10+Math.random()*(BAND_BOT-BAND_TOP-20));
   }
  }
  const porta=abertas.find(q=>condutores.some(a=>Math.abs(a.x-q.x)<32&&Math.abs(a.y-ENTRADA_Y)<22));
@@ -630,7 +630,7 @@ function netAplica(cz){
  for(const d of cz.mo){
   const id=d[0];vistos.add(id);let a=NET.ids.get(id);
   if(!a){a=window.ArcadeAPI&&ArcadeAPI.spawnMob(d[5],d[1],d[2],{small:!!d[6]});if(!a)continue;if(d[11]){a.label='Capitão Cristalino';a.r+=6;a.mob.chefe=true}a.mob.entered=true;a.inv=0;NET.ids.set(id,a)}
-  a.x=d[1];a.y=d[2];a.hp=d[3];a.max=d[4];const m=a.mob;m.face=d[7]?Math.PI:0;m.netPose={name:d[8],i:d[9]};m.shield=d[12];m.flash=d[13]?.1:0;m.t=d[14];
+  a.x=d[1];a.y=d[2];a.hp=d[3];a.max=d[4];const m=a.mob;m.face=d[7]?Math.PI:0;m.netPose={name:d[8],i:d[9]};m.shield=d[12];m.flash=d[13]?.1:0;m.t=d[14];m.netEntrada=d[15];
  }
  for(const [id,a] of [...NET.ids]){
   if(vistos.has(id))continue;
