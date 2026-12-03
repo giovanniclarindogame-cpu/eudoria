@@ -23,8 +23,8 @@ const ORIGENS = (process.env.ORIGENS || '').split(',').map(s => s.trim()).filter
 const TEMPO_SELECAO = +process.env.TEMPO_SELECAO || 30000;   // tempo para escolher o campeão depois de achar os rivais
 const ESPERA_BOT = process.env.ESPERA_BOT != null ? +process.env.ESPERA_BOT : 30000;
 const ESPERA_COOP = process.env.ESPERA_COOP != null ? +process.env.ESPERA_COOP : 20000;   // modos contra o chefe (dupla): 20 s procurando dupla, depois entra um bot
-// Cruzada em teste: só entra quem sabe a senha (CRUZADA_PIN; vazio = pública). A senha é conferida AQUI; o jogo só guarda o que o jogador digitou.
-const CRUZADA_PIN = process.env.CRUZADA_PIN != null ? process.env.CRUZADA_PIN : '3108';
+// Cruzada pública. Para voltar ao modo teste, defina CRUZADA_PIN no servidor (vazio = pública). A senha é conferida AQUI; o jogo só guarda o que o jogador digitou.
+const CRUZADA_PIN = process.env.CRUZADA_PIN != null ? process.env.CRUZADA_PIN : '';
 const pinCruzadaOk = pin => !CRUZADA_PIN || String(pin == null ? '' : pin) === CRUZADA_PIN;
 const espera = modo => (modo === 'cacada' || modo === 'cruzada') ? Math.min(ESPERA_BOT, ESPERA_COOP) : ESPERA_BOT;   // fila sem encher: bots entram no lugar
 const TEMPO_VOLTA = +process.env.TEMPO_VOLTA || 90000;

@@ -5,7 +5,7 @@ const { atravessar }=require('./cruzada-rota.cjs');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const DADOS=fs.mkdtempSync(path.join(os.tmpdir(),'co-'));const PORT=8801;
- const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_COOP:'15000'},stdio:'ignore'});
+ const sv=spawn('node',['servidor.cjs'],{cwd:path.join(__dirname,'..','servidor'),env:{...process.env,CRUZADA_PIN:'3108',PORT:String(PORT),TESTE:'1',AQUECIDAS:'2',DADOS,ESPERA_COOP:'15000'},stdio:'ignore'});
  for(let i=0;i<40;i++){try{await fetch('http://localhost:'+PORT+'/saude');break}catch{await sleep(250)}}
  const b=await chromium.launch();const errs=[];
  const abre=async nome=>{
@@ -20,7 +20,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  try{
   const A=await abre('Ana'),B=await abre('Beto');
   /* ---------- cartão com senha ---------- */
-  ok(await A.evaluate(()=>!CruzadaPin.liberada()),'sem a senha, a Cruzada fica "em breve"');
+  ok(await A.evaluate(()=>CruzadaPin.liberada()),'a Cruzada está liberada para todos (sem senha)');
   await A.evaluate(()=>{showScreen('home')});await A.waitForTimeout(400);
   const r=await A.evaluate(async()=>{const r=await ContaSrv.post('/conta/cruzada_pin',{pin:'1234'});return r.ok});
   ok(r===false,'senha errada: o servidor recusa');

@@ -7,7 +7,8 @@
 const KEY='eldoria.cruzada.pin';
 const ler=()=>{try{return localStorage.getItem(KEY)||''}catch{return ''}};
 const gravar=v=>{try{localStorage.setItem(KEY,v)}catch{}};
-const liberada=()=>!!ler()||window.CRUZADA_PUBLICA===true||/[?&]cruzada=1/.test(location.search);
+const PUBLICA=true;   // Cruzada aberta a todos (para voltar ao modo de teste com senha: PUBLICA=false e CRUZADA_PIN no servidor)
+const liberada=()=>PUBLICA||!!ler()||window.CRUZADA_PUBLICA===true||/[?&]cruzada=1/.test(location.search);
 function janela(){
  return new Promise(res=>{
   let el=document.getElementById('czPin');if(el)el.remove();
