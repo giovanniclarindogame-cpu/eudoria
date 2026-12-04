@@ -25,6 +25,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   try{
    for(const sala of ['arquivo','arsenal']){
     CruzadaPecas.irPara(sala);S.nextTrig=CruzadaPecas.SALAS[sala].ondas.length;
+    for(const q of S.pecas.pecas)if(q.tipo==='prismas')q.aberta=true;
     desenhos=[];
     integratedDepth().find(it=>it.kind==='cz-selo').paint();
     cenas.push(desenhos);
@@ -92,14 +93,18 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   // erro: pisa no prisma errado
   const errado=q.pos.find(x=>x.i!==q.seq[0]);const hp0=p.hp;
   p.x=errado.x;p.y=errado.y;for(let i=0;i<8;i++)step(1/60);const sem=q.estado;for(let i=0;i<20;i++)step(1/60);const aposErro={estado:q.estado,dano:hp0-p.hp,semDwell:sem};
-  p.x=q.x-200;p.y=294;for(let i=0;i<60*9&&q.estado!=='entrada';i++)step(1/60);
-  // acerta a ordem
-  const reentrou=q.estado==='entrada';
+  for(let i=0;i<60*9&&q.estado!=='entrada';i++)step(1/60);
+  // Continuar no prisma errado durante a repetição não dispara outro erro.
+  for(let i=0;i<45;i++)step(1/60);
+  const reentrou=q.estado==='entrada'&&q.erros===1&&q.idx===0;
+  p.x=q.x-200;p.y=294;step(1/60);
   for(const idx of q.seq){const pl=q.pos[idx];p.x=pl.x;p.y=pl.y;for(let i=0;i<25;i++)step(1/60);p.x=q.x-260;p.y=294;step(1/60)}
-  return{ini,mostrou,aposErro,reentrou,idx:q.idx,seq:q.seq,final:{estado:q.estado,aberta:q.aberta,fase:S.phase,trava:S.lockCx}}});
+  return{ini,mostrou,aposErro,reentrou,confirmados:CruzadaPecas.pack().q[0].c,idx:q.idx,seq:q.seq,final:{estado:q.estado,aberta:q.aberta,fase:S.phase,trava:S.lockCx}}});
  ok(R.ini.estado==='mostra'&&R.ini.fase==='puzzle'&&R.ini.trava!=null,'ao chegar, a câmera trava e os prismas mostram a ordem');
  ok(R.mostrou,'depois de mostrar a ordem, o puzzle espera a entrada');
  ok(R.aposErro.semDwell==='entrada'&&R.aposErro.estado==='erro'&&R.aposErro.dano>0,'passar correndo por um prisma não conta; ficar em cima do errado: pulso de dano e a ordem é mostrada de novo');
+ ok(R.reentrou,'ficar sobre o prisma durante a repetição não gera outro erro sozinho');
+ ok(R.confirmados===15,'o servidor transmite os quatro prismas confirmados para destacar o progresso');
  ok(R.reentrou&&R.final.estado==='ok'&&R.final.aberta&&R.final.fase==='walk'&&R.final.trava===null,'na ordem certa: portão abre e a fase segue');
  const travessia=await p.evaluate(()=>{
   const S=modeRun.stage;S.selos=1;S.nextTrig=1;const porta=CruzadaPecas.portais(S)[0];
@@ -107,7 +112,8 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   const longe=!S.transicao&&S.sala==='arquivo';
   p.y=CruzadaPecas.ENTRADA_Y;step(1/60);
   const entrou=!!S.transicao;
-  p.hp=500;const hp=p.hp;
+  p.hp=500;p.inv=0;const hp=p.hp;
+  S.bombs.push({x:p.x,y:p.y,owner:b,t:.1,dur:1.15,r:74,dmg:600});
   for(let i=0;i<27;i++)step(1/60);
   modeHUD();
   const escuro=Number(document.querySelector('#czFade').style.opacity)>.9;
@@ -118,7 +124,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  });
  ok(travessia.longe&&travessia.entrou,'o portão aberto só ativa ao pisar junto à passagem');
  ok(travessia.escuro&&travessia.salaNoEscuro==='encruzilhada'&&travessia.clareou&&travessia.hp,
-    'a troca de sala acontece no escuro e preserva a vida do grupo');
+    'uma bomba pendente não causa dano durante a transição de sala');
  /* ---------- piso rachado ---------- */
  const C=await p.evaluate(()=>{
   const S=modeRun.stage;S.selos=0;S.transicao={destino:'arsenal',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas[0];p.hp=p.max;S.phase='walk';S.nextTrig=9;S.lockCx=null;S.trickle=1e9;
@@ -141,16 +147,18 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   const ini={estado:q.estado,fase:S.phase,temChefe:!!a,hp:a&&a.max,rotulo:a&&a.label,naFase:S.mobs.includes(a)};
   // chuva de cristais: depois de alguns segundos surgem marcas no chão
   let bombas=0;for(let i=0;i<60*6;i++){p.x=780;p.y=294;p.inv=5;p.hp=p.max;S.camX=800;step(1/60);bombas=Math.max(bombas,S.bombs.length)}
-  // derrota o capitão
+  // derrota o capitão com pouca vida e pouco tempo, antes de uma chuva pendente.
+  p.hp=1;p.inv=0;time=.10;
+  S.bombs.push({x:p.x,y:p.y,owner:a,t:.4,dur:1.15,r:74,dmg:200});
   a.hp=0;step(1/60);step(1/60);
-  const fim={estado:q.estado,aberta:q.aberta};
-  let encerrou=false;for(let i=0;i<60*5&&!encerrou;i++){p.hp=p.max;step(1/60);encerrou=state==='end'||!!modeRun.settled}
+  const fim={estado:q.estado,aberta:q.aberta,semAtaques:!S.bombs.length&&!S.proj.length};
+  let encerrou=false;for(let i=0;i<60*5&&!encerrou;i++){step(1/60);encerrou=state==='end'||!!modeRun.settled}
   return{ini,bombas,fim,encerrou,titulo:(document.querySelector('#resultTitle')||{}).textContent}});
  ok(K.ini.estado==='luta'&&K.ini.fase==='capitao'&&K.ini.temChefe&&K.ini.rotulo==='Capitão Cristalino','o Capitão Cristalino surge ao chegar perto do portão do trono');
  ok(K.ini.hp>=600&&K.ini.naFase,'ele é bem mais forte que um elite comum (vida '+K.ini.hp+')');
  ok(K.bombas>0,'ele solta a chuva de cristais (marcas no chão)');
  ok(K.fim.estado==='fim'&&K.fim.aberta,'derrotado: o portão do trono se abre');
- ok(K.encerrou&&/Fase conclu/.test(K.titulo||''),'a fase termina com vitória depois do portão aberto ('+K.titulo+')');
+ ok(K.fim.semAtaques&&K.encerrou&&/Fase conclu/.test(K.titulo||''),'o relógio e a chuva pendente não anulam a vitória já conquistada');
  /* ---------- dupla: o aliado bot ajuda se o jogador não avança ---------- */
  await p.evaluate(()=>{ArcadeAPI.setSave({sel:'zorvath',team:'duo'});ArcadeAPI.startStage()});await p.waitForTimeout(800);
  const A=await p.evaluate(()=>{state='fight';count=0;const S=modeRun.stage;S.transicao={destino:'arquivo',t:.43};for(let i=0;i<60;i++)step(1/60);const q=S.pecas.pecas.find(x=>x.tipo==='prismas');
@@ -164,6 +172,37 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   return{temAliado:!!ali,antes,aos5s,final:q.estado,aberta:q.aberta,fase:S.phase}});
  ok(A.temAliado&&A.aos5s===0,'dupla: o aliado bot espera uns segundos antes de ajudar');
  ok(A.final==='ok'&&A.aberta&&A.fase==='walk','dupla: parado o jogador, o aliado bot resolve os prismas e o portão abre');
+ const fluxo=await p.evaluate(()=>{
+  const S=modeRun.stage,ali=actors.find(a=>a.team===0&&a!==p),dt=1/60;
+  CruzadaPecas.irPara('galeria');
+  p.x=390;ali.x=620;S.camX=640;step(dt);
+  const seguiuJogador=S.phase==='walk'&&S.camX===640;
+  p.x=1140;S.nextTrig=1;step(dt);
+  const emOnda=S.phase==='fight'&&S.pecas.pecas.every(q=>q.pil.every(l=>l.estado==='ocioso'));
+  const chegada=Math.max(...S.queue.map(q=>q.t));
+  for(let i=0;i<60*9;i++){p.inv=10;ali.inv=10;step(dt)}
+  const limite=S.mobs.length<=4&&S.queue.length>0;
+  for(let i=0;i<20&&(S.queue.length||S.mobs.length);i++){
+   S.queue.forEach(q=>q.t=0);
+   S.mobs.forEach(a=>a.hp=0);
+   step(dt);
+  }
+  const retomouSemDisparo=S.phase==='walk'&&S.pecas.pecas.every(q=>q.pil.every(l=>l.estado==='ocioso'));
+  S.phase='fight';S.nextTrig=2;step(dt);
+  const pocao=S.food.some(f=>f.kind==='apple'&&Math.hypot(f.x-p.x,f.y-p.y)<70);
+  S.selos=1;CruzadaPecas.irPara('arquivo');S.trickle=0;
+  const prismas=S.pecas.pecas.find(q=>q.tipo==='prismas');
+  step(dt);
+  const revisita=prismas.aberta&&prismas.estado==='ok'&&S.phase==='walk'&&!S.mobs.length;
+  S.selos=3;CruzadaPecas.irPara('arsenal');step(dt);
+  const pisoSeguro=S.pecas.pecas[0].lajes.every(l=>l.e===0);
+  S.selos=0;CruzadaPecas.irPara('arquivo');
+  return{seguiuJogador,emOnda,chegada,limite,retomouSemDisparo,revisita,pisoSeguro,pocao};
+ });
+ ok(fluxo.seguiuJogador,'bot adiantado não arrasta a câmera nem dispara a onda sozinho');
+ ok(fluxo.emOnda&&fluxo.chegada<8&&fluxo.limite&&fluxo.retomouSemDisparo,'raios param durante a onda, há até quatro inimigos ativos e os avisos voltam antes de disparar');
+ ok(fluxo.pocao,'a última onda da sala deixa uma poção ao alcance do jogador');
+ ok(fluxo.revisita&&fluxo.pisoSeguro,'alas concluídas não reiniciam o enigma nem as armadilhas em uma revisita');
  /* ---------- arte pintada: soldado, projétil de cristal e chuva do Capitão ---------- */
  await p.waitForTimeout(1500);   // espera as folhas carregarem
  const AR=await p.evaluate(()=>{

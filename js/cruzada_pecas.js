@@ -13,7 +13,7 @@
 if(typeof prepareArenaMode==='undefined'||typeof stepArenaMode==='undefined'||typeof integratedDepth==='undefined')return;
 const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=414,BAND_MID=(BAND_TOP+BAND_BOT)/2;
 // números de equilíbrio (simulação: tests/simulacao-cruzada-v88.cjs)
-const CFG={laser:.17,laje:.10,erro:.06,ondas:1.7,capHp:2.5,capDmg:1.45,bomba:1.3,cura:0,curaPrisma:.04,curaSelo:.03,duo:1.6,trickle:7.5,trickleMax:5};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
+const CFG={maxSolo:3,maxDupla:4,laser:.17,laje:.10,erro:.06,ondas:1.7,capHp:2.5,capDmg:1.45,bomba:1.3,cura:0,curaPrisma:.04,curaSelo:.03,duo:1.6,trickle:7.5,trickleMax:5};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
 const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
 const SELOS=[
  {bit:1,arte:'selo_arquivo',nome:'Selo do Arquivo',cor:'#78d7ff'},
@@ -36,6 +36,7 @@ const ENTRADA_Y=BAND_TOP+12, ALTAR_Y=BAND_MID+24;
 const FADE=.44, TRANSICAO=FADE*2;
 const inStage=()=>modeRun&&modeRun.id==='stage'&&modeRun.stage;
 const alvos=()=>actors.filter(a=>a.team===0&&a.hp>0);
+const humanos=(S,vivos)=>vivos.filter(a=>S.servidor?!a.srvBot:a===p);
 function aviso(big,small){   // mesmo cartaz da fase (#arcBanner)
  let el=document.getElementById('arcBanner');
  if(!el){el=document.createElement('div');el.id='arcBanner';el.setAttribute('role','status');const bt=document.getElementById('battle');if(!bt)return;bt.appendChild(el)}
@@ -84,6 +85,10 @@ function portais(S){
  if(R.saida)return [{x:R.saida,destino:'encruzilhada',aberta:!!(selos&R.selo),nome:'Voltar à encruzilhada'}];
  return [];
 }
+function seloDisponivel(S,R){
+ return !!(R.selo&&!(S.selos&R.selo)&&S.nextTrig>=R.ondas.length&&
+  S.pecas.pecas.every(q=>q.tipo!=='prismas'||q.aberta));
+}
 function limparSala(S){
  actors=actors.filter(a=>a.team===0);
  S.mobs=[];S.queue=[];S.proj=[];S.bombs=[];S.food=[];S.corpses=[];
@@ -94,8 +99,10 @@ function mudarSala(S,id){
  limparSala(S);
  const R=SALAS[id];
  S.sala=id;S.visita++;S.phase='walk';S.wave=-1;S.t=0;S.lockCx=R.foco??null;
- S.camX=R.foco??640;S.pecas=montar(S.def,id);
- S.nextTrig=R.selo&&(S.selos&R.selo)?R.ondas.length:0;
+ S.camX=R.foco??640;S.pecas=montar(S.def,id);S.trickle=CFG.trickle;
+ const concluida=!!(S.selos&R.selo);
+ S.nextTrig=concluida?R.ondas.length:0;
+ if(concluida)for(const q of S.pecas.pecas)if(q.tipo==='prismas'){q.estado='ok';q.aberta=true}
  actors.forEach((a,i)=>{a.x=R.foco?R.foco+(i?55:-55):i?265:330;a.y=BAND_MID+(i?34:0);a.a=0});
  buildArenaBackground();
 }
@@ -114,18 +121,20 @@ function explorar(S,dt,vivos){
  if(S.phase==='fight'){
   if(S.mobs.length||S.queue.length)return;
   S.phase='walk';S.nextTrig++;S.lockCx=null;
-  
+  if(S.nextTrig===R.ondas.length){
+   const guia=humanos(S,vivos)[0]||vivos[0];
+   if(guia)ArcadeAPI.dropFood('apple',Math.min(R.limite-35,guia.x+52),guia.y);
+  }
  }
  if(S.phase!=='walk')return;
- const frente=Math.max(...vivos.map(a=>a.x));
+ const humanosNaSala=humanos(S,vivos);
+ const condutores=humanosNaSala.length?humanosNaSala:vivos;
+ const frente=Math.max(...condutores.map(a=>a.x));
  if(R.foco==null){
-  const humanos=S.servidor?vivos.filter(a=>!a.srvBot):[];
-  const retaguarda=humanos.length===2?Math.min(...humanos.map(a=>a.x))+S.viewW/2-38:Infinity;
+  const retaguarda=humanosNaSala.length===2?Math.min(...humanosNaSala.map(a=>a.x))+S.viewW/2-38:Infinity;
   S.camX=Math.max(S.camX,Math.min(frente+S.viewW*.12,retaguarda));
  }
  const encontro=R.ondas[S.nextTrig];
- const humanosNaSala=vivos.filter(a=>S.servidor?!a.srvBot:a===p);
- const condutores=humanosNaSala.length?humanosNaSala:vivos;
  const abertas=portais(S).filter(q=>q.aberta);
  if(!humanosNaSala.length){
   const porta=abertas.find(q=>!q.feito);
@@ -139,16 +148,16 @@ function explorar(S,dt,vivos){
  if(encontro&&frente>=encontro[0]){
   for(const a of vivos)a.pecaAlvo=null;
   ArcadeAPI.startWave(S.nextTrig,encontro[1],'GUARDAS DA SALA');
-  S.queue.forEach((q,i)=>{q.t=.3+i*1.5});   // chegam um a um, não todos de uma vez
+  S.queue.forEach((q,i)=>{q.t=.35+i*.9+Math.floor(i/2)*.25});
   return;
  }
- if(R.selo&&S.nextTrig>=R.ondas.length&&!(S.selos&R.selo)&&vivos.some(a=>Math.hypot(a.x-R.altar,a.y-ALTAR_Y)<37)){
+ if(seloDisponivel(S,R)&&vivos.some(a=>Math.hypot(a.x-R.altar,a.y-ALTAR_Y)<37)){
   S.selos|=R.selo;
   for(const a of vivos)a.hp=Math.min(a.max,a.hp+a.max*CFG.curaSelo);
   aviso('SELO ENCONTRADO',S.selos===3?'A antecâmara está aberta':'Volte à encruzilhada');
  }
  // patrulhas: enquanto explora, vão aparecendo monstros pelas bordas (não só nas ondas)
- if(R.ondas.length&&R.foco==null&&!S.guest){
+ if(encontro&&!S.guest){
   S.trickle=(S.trickle??CFG.trickle)-dt;
   if(S.trickle<=0&&S.mobs.length<CFG.trickleMax&&window.ArcadeAPI){
    S.trickle=CFG.trickle*(.7+Math.random()*.6);
@@ -167,6 +176,7 @@ prepareArenaMode=function(){
  const fade=document.getElementById('czFade');if(fade)fade.style.opacity='0';
  const S=inStage();
  if(!S||S.def.id!=='zorvath')return;
+ S.limiteOnda=S.duo?CFG.maxDupla:CFG.maxSolo;
  Object.assign(S,{sala:'galeria',selos:0,visita:0,transicao:null,pecas:montar(S.def)});
  S.explorar=(dt,vivos)=>explorar(S,dt,vivos);
  if(S.duo)S.mul=CFG.duo;
@@ -177,11 +187,12 @@ function fase(q,P,S,dt){
  if(q.tipo==='capitao')return capitao(q,P,S,dt);
  if(q.tipo==='lasers')return lasers(q,P,S,dt);
  if(q.tipo==='prismas')return prismas(q,P,S,dt);
- if(q.tipo==='rachaduras')return rachaduras(q,P,S,dt);
+ if(q.tipo==='rachaduras'&&!(S.selos&SALAS[S.sala].selo))return rachaduras(q,P,S,dt);
 }
 
 function capitao(q,P,S,dt){
- const lead=Math.max(...alvos().map(a=>a.x),0);
+ const vivos=alvos(), condutores=humanos(S,vivos);
+ const lead=Math.max(0,...(condutores.length?condutores:vivos).map(a=>a.x));
  if(q.estado==='espera'){
   if(S.phase==='walk'&&lead>=q.x&&window.ArcadeAPI){
    q.estado='luta';S.phase='capitao';S.lockCx=q.portaX-300;
@@ -206,7 +217,8 @@ function capitao(q,P,S,dt){
     for(const t of alvos())for(let k=0;k<2;k++)S.bombs.push({x:Math.max(40,t.x+(Math.random()-.5)*150),y:Math.min(BAND_BOT-6,Math.max(BAND_TOP+6,t.y+(Math.random()-.5)*90)),t:1.15,dur:1.15,r:74,dmg:a.mob.cfg.dmg*1.2*CFG.bomba,owner:a});
    }
   }else{
-   q.estado='fim';q.tm=0;q.aberta=true;
+   q.estado='fim';q.tm=0;q.aberta=true;S.phase='fim';
+   S.proj=[];S.bombs=[];
    for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*.2);
    aviso('PORTÃO DO TRONO ABERTO','O Zorvath aguarda na Caçada');
   }
@@ -215,7 +227,7 @@ function capitao(q,P,S,dt){
  }
  if(q.estado==='fim'){
   q.tm+=dt;S.lockCx=q.portaX-300;
-  if(q.tm>3.6&&!modeRun.settled){q.estado='feito';try{endArenaMode(true)}catch(e){console.error('[Eldoria] fim da Cruzada',e)}}
+  if(q.tm>1.6&&!modeRun.settled){q.estado='feito';try{endArenaMode(true)}catch(e){console.error('[Eldoria] fim da Cruzada',e)}}
  }
 }
 function estadoPilar(q,p,t){
@@ -228,17 +240,39 @@ function zonaSuperada(q,S){
 }
 function lasers(q,P,S,dt){
  zonaSuperada(q,S);
+ if(S.phase==='fight'){
+  q.tempo=0;
+  for(const p of q.pil)p.estado=p.ultimo='ocioso';
+  return;
+ }
+ q.tempo=(q.tempo||0)+dt;
+ // Após a onda, cada pilar retoma pelo começo do ciclo e dá o aviso inteiro.
+ const ciclo=q.tempo-q.pil.at(-1).off;
  for(const p of q.pil){
-  const e=estadoPilar(q,p,P.t);
+  const e=ciclo+p.off<0?'ocioso':estadoPilar(q,p,ciclo);
   if(e==='fogo'){
-   if(p.ultimo!=='fogo')p.rodada=(p.rodada||0)+1;   // novo disparo: cada um leva no máximo um golpe por disparo
-   for(const a of alvos()){if(Math.abs(a.x-p.x)<24&&a.y>BAND_TOP-18&&a.y<BAND_BOT+12&&a._lz!==p.id+':'+p.rodada){a._lz=p.id+':'+p.rodada;dano(a,CFG.laser,true)}}
+   if(p.ultimo!=='fogo'||!p.atingidos)p.atingidos=new Set();
+   for(const a of alvos()){
+    if(Math.abs(a.x-p.x)>=24||p.atingidos.has(a))continue;
+    p.atingidos.add(a);
+    dano(a,CFG.laser,true);
+   }
   }
   p.ultimo=e;p.estado=e;
  }
 }
+const sobrePrisma=(a,p)=>Math.hypot(a.x-p.x,(a.y-p.y)*1.15)<48;
+function abrirTentativaPrismas(q,vivos){
+ q.estado='entrada';q.idx=0;q.confirmados=0;q.parado=0;
+ for(const p of q.pos)p.lit=0;
+ for(const a of vivos){
+  a._pt={};a._pris={};
+  for(const p of q.pos)if(sobrePrisma(a,p))a._pris[p.i]=true;
+ }
+}
 function prismas(q,P,S,dt){
- const lead=Math.max(...alvos().map(a=>a.x),0);
+ const vivos=alvos(), condutores=humanos(S,vivos);
+ const lead=Math.max(0,...(condutores.length?condutores:vivos).map(a=>a.x));
  if(q.estado==='espera'){
   if(S.phase==='walk'&&S.nextTrig>=q.depois&&lead>=q.x-420){
    q.estado='mostra';q.tm=0;q.mostra=0;S.phase='puzzle';S.lockCx=q.x+40;
@@ -250,28 +284,28 @@ function prismas(q,P,S,dt){
   q.tm+=dt;const passo=.85,i=Math.floor(q.tm/passo);
   q.pos.forEach(p=>p.lit=Math.max(0,p.lit-dt*3));
   if(i<q.seq.length){if(q.tm%passo<.55)q.pos[q.seq[i]].lit=1}
-  else if(q.tm>q.seq.length*passo+.4){q.estado='entrada';q.idx=0;q.pos.forEach(p=>p.lit=0)}
+  else if(q.tm>q.seq.length*passo+.4)abrirTentativaPrismas(q,vivos)
  }else if(q.estado==='entrada'){
   q.pos.forEach(p=>{p.lit=Math.max(0,p.lit-dt*1.4)});
   // aliado bot: se a dupla não avança por 8 s, ele pisa sozinho no próximo prisma certo
   q.parado=(q.parado||0)+dt;
   const ali=alvos().find(a=>S.servidor?a.srvBot:a!==p);
   if(ali){
-   if(q.parado>8&&q.idx<q.seq.length){const al=q.pos[q.seq[q.idx]];ali.pecaAlvo={x:al.x,y:al.y}}
-   else ali.pecaAlvo=null;
+   const alvo=q.parado>8?q.pos[q.seq[q.idx]]:null;
+   ali.pecaAlvo=alvo?{x:alvo.x+(ali._pris?.[alvo.i]&&sobrePrisma(ali,alvo)?65:0),y:alvo.y}:null;
   }
   for(const a of alvos()){
    a._pris=a._pris||{};a._pt=a._pt||{};
    q.pos.forEach(p=>{
     if(q.estado!=='entrada')return;
-    const on=Math.hypot(a.x-p.x,(a.y-p.y)*1.15)<48;   // raio folgado: ficar em cima do prisma (não só no centro exato) basta
+    const on=sobrePrisma(a,p);   // raio folgado: ficar em cima do prisma (não só no centro exato) basta
     if(on){
      a._pt[p.i]=(a._pt[p.i]||0)+dt;
      p.lit=Math.max(p.lit,Math.min(.7,a._pt[p.i]/.3*.7));   // brilha aos poucos enquanto você fica em cima
      if(a._pt[p.i]>=.3&&!a._pris[p.i]){   // precisa ficar ~0,3 s em cima: passar por cima correndo não conta
       a._pris[p.i]=true;
-      if(p.i===q.seq[q.idx]){q.idx++;q.parado=0;p.lit=1.4;if(q.idx>=q.seq.length){q.estado='ok';for(const z of actors)z.pecaAlvo=null;q.aberta=true;S.phase='walk';S.lockCx=null;for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*CFG.curaPrisma);aviso('PORTÃO ABERTO','Entre pela passagem na parede do fundo')}}
-      else{q.erros++;q.estado='erro';q.tm=0;q.parado=0;for(const z of actors)z.pecaAlvo=null;for(const x of alvos())dano(x,CFG.erro,false);aviso('PRISMA ERRADO','Observe a ordem de novo')}
+      if(p.i===q.seq[q.idx]){q.idx++;q.confirmados=(q.confirmados||0)|(1<<p.i);q.parado=0;p.lit=1.4;if(q.idx>=q.seq.length){q.estado='ok';for(const z of actors)z.pecaAlvo=null;q.aberta=true;S.phase='walk';S.lockCx=null;for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*CFG.curaPrisma);aviso('PORTÃO ABERTO','Entre pela passagem na parede do fundo')}}
+      else{q.erros++;q.estado='erro';q.tm=0;q.parado=0;q.confirmados=0;for(const z of actors)z.pecaAlvo=null;for(const x of alvos())dano(x,CFG.erro,false);aviso('PRISMA ERRADO','Observe a ordem de novo')}
      }
     }else{a._pt[p.i]=0;a._pris[p.i]=false}
    });
@@ -312,7 +346,7 @@ function fugaDoBot(a){
   let r=0;
   for(const q of P.pecas){
    if(q.tipo==='lasers'){for(const pl of q.pil)if(pl.estado&&pl.estado!=='ocioso'&&Math.abs(x-pl.x)<54+m)r+=3}
-   else if(q.tipo==='rachaduras'){for(const l of q.lajes)if(l.e===1&&Math.hypot(x-l.x,(y-l.y)*1.4)<82+m)r+=3}
+   else if(q.tipo==='rachaduras'&&!(S.selos&SALAS[S.sala].selo)){for(const l of q.lajes)if(l.e===1&&Math.hypot(x-l.x,(y-l.y)*1.4)<82+m)r+=3}
    else if(q.tipo==='prismas'&&!a.pecaAlvo&&q.estado&&q.estado!=='espera'&&q.estado!=='ok'){   // sem missão nos prismas: não pisa neles à toa
     for(const pos of q.pos)if(Math.hypot(x-pos.x,(y-pos.y)*1.15)<62+m)r+=1}
   }
@@ -356,7 +390,7 @@ stepArenaMode=function(dt){
    const S1=modeRun.stage,P1=S1.pecas;if(P1&&S1.sala===antes.sala){
     P1.fx=P1.fx||[];
     for(const q of antes.pr)if(!S1.proj.includes(q.o)&&q.o.life<=0.0001&&S1.def.id==='zorvath')P1.fx.push({tipo:'cristal',x:q.x,y:q.y-10,t:0,a:Math.atan2(q.o.vy,q.o.vx)});
-    for(const q of antes.bo)if(!S1.bombs.includes(q.o)&&q.c)P1.fx.push({tipo:'chuva',x:q.x,y:q.y,t:0});
+    for(const q of antes.bo)if(!S1.bombs.includes(q.o)&&q.c&&S1.phase!=='fim')P1.fx.push({tipo:'chuva',x:q.x,y:q.y,t:0});
     for(const f of P1.fx)f.t+=dt;P1.fx=P1.fx.filter(f=>f.t<.6);
    }
   }
@@ -454,8 +488,9 @@ function pintaChuva(bm){
 let P_T=0;
 function pintaPrisma(q,p){
  const ativo=q.estado==='entrada';
- if(ativo||p.lit>0){
-  ctx.save();ctx.strokeStyle=p.cor;ctx.globalAlpha=p.lit>0?.85:.45;ctx.lineWidth=2;
+ const confirmado=(q.confirmados||0)&(1<<p.i);
+ if(ativo||p.lit>0||confirmado){
+  ctx.save();ctx.strokeStyle=confirmado?'#ffe0a1':p.cor;ctx.globalAlpha=(confirmado||p.lit>0)?.85:.45;ctx.lineWidth=confirmado?3:2;
   ctx.beginPath();ctx.ellipse(p.x,p.y,34,18,0,0,TAU);ctx.stroke();ctx.restore();
  }
  if(img('prisma_apagado_'+p.i)){
@@ -503,12 +538,16 @@ function pintaPortal(q,selos){
  if(!sprite(q.aberta?'porta_aberta':'porta_fechada',q.x,base,altura))
   pintaPorta(q,q.x,q.aberta);
  ctx.save();
- ctx.textAlign='center';ctx.font='bold 14px system-ui';
+ ctx.textAlign='center';ctx.font='bold 18px system-ui';
  ctx.fillStyle=q.aberta?'#fff4c6':'#eaa7dc';
  const nome=q.nome||SALAS[q.destino].nome;
- const texto=q.feito?nome+' ✓':q.aberta?nome:nome+' · Fechado';
- ctx.strokeStyle='#180d2b';ctx.lineWidth=4;
- ctx.strokeText(texto,q.x,base-151);ctx.fillText(texto,q.x,base-151);
+ const estado=q.feito?'Concluído':!q.aberta?(q.destino==='trono'?'Requer os dois selos':'Fechado'):'';
+ ctx.strokeStyle='#180d2b';ctx.lineWidth=5;
+ ctx.strokeText(nome,q.x,base+47);ctx.fillText(nome,q.x,base+47);
+ if(estado){
+  ctx.font='bold 16px system-ui';
+  ctx.strokeText(estado,q.x,base+66);ctx.fillText(estado,q.x,base+66);
+ }
  if(q.aberta){
   ctx.strokeStyle='#f3ce92';ctx.lineWidth=2;ctx.globalAlpha=.65+.2*Math.sin(P_T*5);
   ctx.beginPath();ctx.ellipse(q.x,ENTRADA_Y,31,11,0,0,TAU);ctx.stroke();
@@ -580,12 +619,12 @@ integratedDepth=function(){
     if(q.aberta)list.push({kind:'cz-trono',y:BAND_TOP-15,priority:0,paint(){pintaTrono(q.portaX,P.t)}});
     list.push({kind:'cz-porta2',y:BAND_TOP-14,priority:0,paint(){pintaPorta(q,q.portaX,q.aberta)}});
    }
-   else if(q.tipo==='rachaduras')for(const l of q.lajes)list.push({kind:'cz-laje',y:l.y-30,priority:0,paint(){pintaLaje(l)}});
+   else if(q.tipo==='rachaduras'&&!(S.selos&SALAS[S.sala].selo))for(const l of q.lajes)list.push({kind:'cz-laje',y:l.y-30,priority:0,paint(){pintaLaje(l)}});
   }
   if(S.sala){
    for(const q of portais(S))list.push({kind:'cz-porta',y:BAND_TOP-14,priority:0,paint(){pintaPortal(q,S.selos)}});
    const R=SALAS[S.sala];
-   if(R.selo&&S.nextTrig>=R.ondas.length&&!(S.selos&R.selo))list.push({kind:'cz-selo',y:ALTAR_Y,priority:1,paint(){pintaSelo(R)}});
+   if(seloDisponivel(S,R))list.push({kind:'cz-selo',y:ALTAR_Y,priority:1,paint(){pintaSelo(R)}});
   }
   return list.sort((x,y)=>x.y-y.y||(x.priority||0)-(y.priority||0));
  }catch(e){return list}
@@ -604,8 +643,9 @@ function netSala(cz){
  const S=inStage();
  if(!S||!SALAS[cz.sala])return false;
  const mudou=S.sala!==cz.sala||S.visita!==cz.visita;
+ S.selos=cz.selos;
  if(mudou){mudarSala(S,cz.sala);NET.ids.clear();NET.first=false;}
- S.visita=cz.visita;S.selos=cz.selos;
+ S.visita=cz.visita;
  S.transicao=cz.fade==null?null:{t:cz.fade};
  return mudou;
 }
@@ -670,8 +710,8 @@ function pack(){
  const P=inStage()&&modeRun.stage.pecas;if(!P)return null;
  return{t:Math.round(P.t*100)/100,q:P.pecas.map(q=>{
   if(q.tipo==='lasers')return{e:q.pil.map(p=>p.estado==='fogo'?2:p.estado==='aviso'?1:0)};
-  if(q.tipo==='prismas')return{es:q.estado,i:q.idx,l:q.pos.map(p=>Math.round(p.lit*100)/100),a:q.aberta?1:0};
-  if(q.tipo==='rachaduras')return{l:q.lajes.filter(l=>l.e>0).map(l=>[l.i,l.e,Math.round(l.t*100)/100,Math.round(l.boom*100)/100])};
+  if(q.tipo==='prismas')return{es:q.estado,i:q.idx,c:q.confirmados||0,l:q.pos.map(p=>Math.round(p.lit*100)/100),a:q.aberta?1:0};
+  if(q.tipo==='rachaduras')return{l:(modeRun.stage.selos&SALAS[modeRun.stage.sala].selo)?[]:q.lajes.filter(l=>l.e>0).map(l=>[l.i,l.e,Math.round(l.t*100)/100,Math.round(l.boom*100)/100])};
   if(q.tipo==='capitao')return{es:q.estado,a:q.aberta?1:0};
   return{}})};
 }
@@ -680,7 +720,7 @@ function aplica(d){
  P.t=d.t;
  d.q.forEach((x,i)=>{const q=P.pecas[i];if(!q||!x)return;
   if(q.tipo==='lasers'){q.pil.forEach((p,k)=>{p.estado=['ocioso','aviso','fogo'][x.e[k]|0]})}
-  else if(q.tipo==='prismas'){q.estado=x.es;q.idx=x.i;q.pos.forEach((p,k)=>{p.lit=x.l[k]||0});q.aberta=!!x.a}
+  else if(q.tipo==='prismas'){q.estado=x.es;q.idx=x.i;q.confirmados=x.c||0;q.pos.forEach((p,k)=>{p.lit=x.l[k]||0});q.aberta=!!x.a}
   else if(q.tipo==='rachaduras'){for(const l of q.lajes){l.e=0;l.t=0;l.boom=0}for(const d of x.l){const l=q.lajes[d[0]];if(l){l.e=d[1];l.t=d[2];l.boom=d[3]}}}
   else if(q.tipo==='capitao'){q.estado=x.es;q.aberta=!!x.a}
  });

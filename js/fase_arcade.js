@@ -214,7 +214,7 @@ function paintFood(f){
 function nearestPlayer(a){let best=null,bd=1e9;for(const t of foes()){const d=Math.hypot(t.x-a.x,t.y-a.y);if(d<bd){bd=d;best=t}}return best?{t:best,d:bd}:null}
 function mobAI(dt,a){
  const m=a.mob;if(a.hp<=0||!m)return;
- if(S&&S.guest||m.czChuva>0)return;   // convidado da Cruzada online: o servidor pensa pelos monstros
+ if(S&&(S.guest||S.transicao)||m.czChuva>0)return;   // convidado da Cruzada online: o servidor pensa pelos monstros
  m.walk+=dt*6;m.flash=Math.max(0,m.flash-dt);
  const sp=m.cfg.speed*(a.slow>0?.55:1);
  if(m.entrada){
@@ -517,14 +517,21 @@ function clampActors(){
  }
 }
 function stageStep(dt){
+ if(S.sala&&S.phase==='fim')return;   // a vitória já foi decidida; só falta a abertura do portão
  modeRun.elapsed+=dt;S.t+=dt;
  const alive=foes();
  if(!alive.length||time<=0){endArenaMode(false);return}
+ if(S.transicao&&S.explorar){
+  S.explorar(dt,alive);
+  return;
+ }
  // spawn
  if(S.queue.length){
+  let vivos=S.mobs.reduce((n,a)=>n+(a.hp>0?1:0),0);
   for(const q of S.queue){
+   if(vivos>=(S.limiteOnda??Infinity))break;
    if(q.done||S.t<q.t)continue;
-   q.done=true;
+   q.done=true;vivos++;
    if(q.lado)nascerNaLateral(q.type,q.lado,q.y);
    else spawnMob(q.type,q.x,q.y);
   }
@@ -857,7 +864,7 @@ document.addEventListener('click',e=>{
 
 /* ------------------------------ ganchos de teste ------------------------------ */
 window.ArcadeAPI={
- get S(){return S},curaFx,THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
+ get S(){return S},curaFx,dropFood,THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
  get save(){return load()},setSave(s){save={...load(),...s};write(save)},
  openLobby,startStage,startWave,nascerNaLateral,roster,unlocked,imagemFase(id){stageArt(id);return ART49[id].im},
  mobLooks,mobPose,spawnMob:(t,x,y,o)=>S&&spawnMob(t,x,y,o)
