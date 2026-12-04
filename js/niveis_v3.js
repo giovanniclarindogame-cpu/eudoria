@@ -1,10 +1,9 @@
 'use strict';
 /*
  * Níveis e atributos dos campeões (v3).
- * - Cada herói tem nível 1–10 (account.heroLv[id] = {lv, xp}). O XP vem da Cruzada e da Caçada.
+ * - Cada herói tem nível 1–10 (account.heroLv[id] = {lv, xp}). No jogo conectado, o servidor registra o XP dos campeões.
  * - Cinco atributos: Vida, Ataque, Defesa, Velocidade e Crítico. Cada nível acima do 1º dá um bônus em % em cada um.
- * - Os bônus só valem em modos de campanha (Cruzada/Caçada). Duelos, torneio, KOF, liga e demais modos usam atributos nivelados
- *   (todos como nível 1), para o confronto ser justo. Inimigos e aliados controlados pelo jogo nunca recebem bônus.
+ * - Este módulo aplica o bônus integral ao jogador na campanha. As passivas e o servidor têm regras próprias por modo.
  */
 (function(){
 if(!window.COMBAT_V3||!window.V3API)return;
@@ -58,7 +57,7 @@ function gainXp(id,amount){
 }
 const prevEnd=endArenaMode;
 endArenaMode=function(win,draw){
- const first=modeRun&&!modeRun.v3xp&&pveMode()&&p&&isHero(p);
+ const first=!window.ProgSrv?.ativo()&&modeRun&&!modeRun.v3xp&&pveMode()&&p&&isHero(p);
  const hero=p&&p.skin;
  const r=prevEnd.apply(this,arguments);
  try{
@@ -84,7 +83,7 @@ const pct=v=>Math.round(v*100)+'%';
 function panelHtml(id){
  const r=rec(id),s=stats(r.lv),need=xpNext(r.lv),maxed=r.lv>=MAX_LV,w=maxed?100:Math.round(100*r.xp/need);
  const row=(k,label,val,gain)=>`<div class="nv-stat" title="${label}: +${gain} por nível"><span>${label}</span><b>${val}</b><i>+${gain}</i></div>`;
- return `<div class="nv-box" title="Bônus de nível valem na Cruzada e na Caçada; duelos, torneio e Trio de Campeões usam atributos nivelados. O XP vem da campanha."><div class="nv-lv"><b>NÍVEL ${r.lv}<small>/${MAX_LV}</small></b><div class="nv-xp"><i style="width:${w}%"></i></div><span>${maxed?'MÁXIMO':`${r.xp}/${need} XP`}</span></div>
+ return `<div class="nv-box" title="O XP do campeão é registrado em partidas elegíveis no servidor. O nível tem mais peso na Cruzada e na Caçada."><div class="nv-lv"><b>NÍVEL ${r.lv}<small>/${MAX_LV}</small></b><div class="nv-xp"><i style="width:${w}%"></i></div><span>${maxed?'MÁXIMO':`${r.xp}/${need} XP`}</span></div>
  <div class="nv-stats">${row('hp','VIDA',s.hp.toLocaleString('pt-BR'),'5%')}${row('atk','ATAQUE',pct(s.atk),'4%')}${row('def','DEFESA',pct(s.def),'4%')}${row('spd','VELOC.',pct(s.spd),'1%')}${row('crit','CRÍTICO',Math.round(s.crit*1000)/10+'%','0,7')}</div>
  </div>`;
 }
