@@ -465,19 +465,6 @@ function fugaDoBot(a){
  // risco de um ponto da faixa: colunas de raio avisando/disparando, lajes marcadas, marcas da chuva e prismas que não são o alvo
  const risco=(x,y,m=0)=>{
   let r=0;
-  if(S.def.id==='kuroen'){
-   const flecha=img('fx_flecha_corte');
-   if(flecha){
-    for(let k=list.length-1;k>=0;k--)if(list[k].kind==='arc-proj')list.splice(k,1);
-    for(const o of S.proj)list.push({kind:'cz-proj',y:o.y+20,priority:3,paint(){
-     ctx.save();ctx.translate(o.x,o.y-10);ctx.rotate(Math.atan2(o.vy,o.vx));
-     celula(flecha,0,Math.floor(o.t*15)%3,-78,-43,86,86,false);ctx.restore();
-    }});
-    for(const f of P.fx||[])if(f.tipo==='flecha')list.push({kind:'cz-fx',y:f.y+30,priority:4,paint(){
-     celula(flecha,0,3+Math.min(2,Math.floor(f.t/.15)),f.x-50,f.y-50,100,100,false);
-    }});
-   }
-  }
   for(const q of P.pecas){
    if(q.tipo==='lasers'){for(const pl of q.pil)if(pl.estado&&pl.estado!=='ocioso'&&Math.abs(x-pl.x)<54+m)r+=3}
    else if(q.tipo==='rachaduras'&&!(S.selos&SALAS[S.sala].selo)){for(const l of q.lajes)if(l.e===1&&Math.hypot(x-l.x,(y-l.y)*1.4)<82+m)r+=3}
@@ -526,7 +513,7 @@ stepArenaMode=function(dt){
   if(antes&&inStage()){
    const S1=modeRun.stage,P1=S1.pecas;if(P1&&S1.sala===antes.sala){
     P1.fx=P1.fx||[];
-    for(const o of antes.pr)if(o.impacto||(S1.def.id==='zorvath'&&o.life<=0.0001))P1.fx.push({tipo:S1.def.id==='kuroen'?'flecha':'cristal',x:o.x,y:o.y-10,t:0,a:Math.atan2(o.vy,o.vx)});
+    for(const o of antes.pr)if(o.impacto||(S1.def.id==='zorvath'&&o.life<=0.0001))P1.fx.push({tipo:S1.def.id==='kuroen'?'flecha':'cristal',x:o.x,y:o.y-(S1.def.id==='kuroen'?0:10),t:0,a:Math.atan2(o.vy,o.vx)});
     for(const q of antes.bo)if(!S1.bombs.includes(q.o)&&q.c&&S1.phase!=='fim')P1.fx.push({tipo:'chuva',x:q.x,y:q.y,t:0});
     for(const f of P1.fx)f.t+=dt;P1.fx=P1.fx.filter(f=>f.t<.6);
    }
@@ -780,6 +767,15 @@ function pintaTrono(x,t){
  ctx.beginPath();ctx.ellipse(-9,-30,6,3,.2,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(9,-30,6,3,-.2,0,TAU);ctx.fill();
  ctx.restore();
 }
+// A ponta acompanha o centro da colisão; a cauda fica atrás.
+const pintaFlechaAnterior=ArcadeAPI.pintaFlecha;
+ArcadeAPI.pintaFlecha=o=>{
+ const im=imgDe(CAMPS.kuroen.dir,'fx_flecha_corte');
+ if(!im)return pintaFlechaAnterior(o);
+ ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.atan2(o.vy,o.vx));
+ celula(im,0,Math.floor(o.t*15)%3,-103,-40,110,80,false);
+ ctx.restore();
+};
 const prevDepth=integratedDepth;
 integratedDepth=function(){
  const list=prevDepth.apply(this,arguments);
@@ -796,11 +792,6 @@ integratedDepth=function(){
   if(S.def.id==='kuroen'){
    const flecha=img('fx_flecha_corte');
    if(flecha){
-    for(let k=list.length-1;k>=0;k--)if(list[k].kind==='arc-proj')list.splice(k,1);
-    for(const o of S.proj)list.push({kind:'cz-proj',y:o.y+20,priority:3,paint(){
-     ctx.save();ctx.translate(o.x,o.y-10);ctx.rotate(Math.atan2(o.vy,o.vx));
-     celula(flecha,0,Math.floor(o.t*15)%3,-78,-43,86,86,false);ctx.restore();
-    }});
     for(const f of P.fx||[])if(f.tipo==='flecha')list.push({kind:'cz-fx',y:f.y+30,priority:4,paint(){
      celula(flecha,0,3+Math.min(2,Math.floor(f.t/.15)),f.x-50,f.y-50,100,100,false);
     }});
