@@ -189,12 +189,18 @@ async function verificarRede() {
     await finalizar('trio', trio, [0], (_, vence) => vence ? [50, 120] : [20, 30]);
     console.log('Trio — XP fica no primeiro campeão da equipe escolhida');
 
+    const contasDuelo = contas.slice(2, 4);
     for (let h = 0; h < 10; h += 2) {
       const dupla = [];
       for (const hero of [h, h + 1]) {
-        const c = await post('criar', { chaves: { [K]: JSON.stringify({ profile: { name: 'XP ' + hero }, ownedHeroes: [hero] }) } });
-        dupla.push({ codigo: c.codigo, hero });
+        // Reutiliza duas contas no último duelo para respeitar o limite de 12 cadastros.
+        const c = h === 8 ? contasDuelo[hero - h]
+          : await post('criar', { chaves: { [K]: JSON.stringify({ profile: { name: 'XP ' + hero }, ownedHeroes: [hero] }) } });
+        const anterior = await post('entrar', { codigo: c.codigo });
+        assert.equal(anterior.prog.heroLv[hero], undefined);
+        dupla.push({ codigo: c.codigo, hero, anterior: anterior.prog });
       }
+      const anteriores = new Map(dupla.map(j => [j.hero, j.anterior]));
       const duelo = await jogar('1v1', dupla);
       for (const j of duelo) j.heroiEsperado = j.hero;
       await esperar(() => {
@@ -202,11 +208,13 @@ async function verificarRede() {
         if (duelo[0].mensagens.snap.st === 'fight') duelo[0].send({ t: 'teste', hp0: 1000, hp1: 500, time: 0 });
         return false;
       }, 'fim do duelo dos campeões ' + h + '/' + (h + 1));
-      const resultados = await finalizar('1v1', duelo, [0], (_, vence) => vence ? [100, 120] : [20, 30]);
+      const resultados = await finalizar('1v1', duelo, [0], (j, vence) => vence
+        ? [anteriores.get(j.hero).primeiraVitoria ? 50 : 100, 120]
+        : [20, 30]);
       for (const { premio } of resultados) {
         const { id, ganho } = premio.heroi;
         const esperado = ganho === 120 ? { lv: 2, xp: 20 } : { lv: 1, xp: 30 };
-        assert.deepEqual(premio.prog.heroLv, { [id]: esperado });
+        assert.deepEqual(premio.prog.heroLv, { ...anteriores.get(id).heroLv, [id]: esperado });
         console.log('Campeão ' + id + ' — +' + ganho + ' XP no duelo, salvo no campeão correto');
       }
     }
