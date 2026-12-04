@@ -251,3 +251,23 @@
   .czl-footer { grid-template-columns: 1fr; }
   .czl-footer .czl-start { width: 100%; }
 }
+
+/* Escolha da Cruzada */
+#czSeletor{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border:0;overflow:auto;color:#fcf7ff;background:radial-gradient(ellipse at 22% 10%,#33204f 0%,transparent 54%),linear-gradient(125deg,#16112d,#10142a 75%);font:500 15px/1.35 system-ui,sans-serif}
+#czSeletor::backdrop{background:#100c21}
+#czSeletor button{cursor:pointer;touch-action:manipulation;font-family:inherit}
+.czs-page{width:min(100%,1100px);min-height:100%;margin:auto;display:grid;grid-template-rows:auto 1fr;gap:clamp(10px,2.4vh,22px)}
+.czs-head{display:flex;align-items:center;gap:clamp(12px,2vw,24px);padding-bottom:clamp(7px,1.7vh,14px);border-bottom:1px solid #f6d08069}
+.czs-cards{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2vw,22px);min-height:0}
+.czs-card{position:relative;overflow:hidden;display:block;min-height:clamp(150px,52vh,420px);padding:0;border:2px solid #e4bb6c;border-radius:clamp(13px,2vw,22px);background:#18102e;color:#fff;text-align:left;box-shadow:0 4px 0 #68431f}
+.czs-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.czs-txt{position:absolute;inset:auto 0 0;display:grid;gap:2px;padding:clamp(26px,7vh,60px) clamp(11px,1.8vw,22px) clamp(9px,2vh,18px);background:linear-gradient(transparent,#100a21e0 55%,#100a21)}
+.czs-txt small{color:#f6d080;font-weight:850;letter-spacing:.16em;font-size:clamp(9px,1.6vh,13px)}
+.czs-txt b{font:750 clamp(17px,4.4vh,36px)/1.1 Georgia,serif}
+.czs-txt em{font-style:normal;color:#e5d9f3;font-size:clamp(11px,2.4vh,16px)}
+.czs-tag{justify-self:start;margin-top:4px;padding:3px 10px;border-radius:20px;border:1px solid #b79868;background:#1b132f;color:#fae4b8;font:800 clamp(10px,1.9vh,13px) system-ui;font-style:normal}
+.czs-tag.ok{background:#1f4d2a;border-color:#7fe08f;color:#d6ffdc}
+.czs-card.forja{border-color:#c0643a;box-shadow:0 4px 0 #5a2412;background:radial-gradient(ellipse at 50% 30%,#7a2a14,#1c0a0a)}
+.czs-card.trava{filter:saturate(.55) brightness(.8)}
+.czs-fogo{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(54px,18vh,130px);opacity:.55}
+@media (orientation:portrait){.czs-cards{grid-template-columns:1fr}}

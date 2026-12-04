@@ -9,12 +9,12 @@ const ler=()=>{try{return localStorage.getItem(KEY)||''}catch{return ''}};
 const gravar=v=>{try{localStorage.setItem(KEY,v)}catch{}};
 const PUBLICA=true;   // Cruzada aberta a todos (para voltar ao modo de teste com senha: PUBLICA=false e CRUZADA_PIN no servidor)
 const liberada=()=>PUBLICA||!!ler()||window.CRUZADA_PUBLICA===true||/[?&]cruzada=1/.test(location.search);
-function janela(){
+function janela(rota='/conta/cruzada_pin',chave=null,titulo='CRUZADA · EM TESTE'){
  return new Promise(res=>{
   let el=document.getElementById('czPin');if(el)el.remove();
   el=document.createElement('div');el.id='czPin';el.className='czpin';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
-  el.innerHTML=`<div class="czpin-box"><b>CRUZADA · EM TESTE</b><p>Digite a senha para entrar.</p><input id="czPinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="Senha"><small class="czpin-msg" role="status"></small><div class="czpin-btns"><button type="button" class="czpin-c">Cancelar</button><button type="button" class="czpin-ok">Entrar</button></div></div>`;
-  document.body.appendChild(el);
+  el.innerHTML=`<div class="czpin-box"><b>${titulo}</b><p>Digite a senha para entrar.</p><input id="czPinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="Senha"><small class="czpin-msg" role="status"></small><div class="czpin-btns"><button type="button" class="czpin-c">Cancelar</button><button type="button" class="czpin-ok">Entrar</button></div></div>`;
+  (document.querySelector('dialog[open]')||document.body).appendChild(el);   // dentro do diálogo aberto (a camada superior do navegador cobriria a janela)
   const inp=el.querySelector('#czPinIn'),msg=el.querySelector('.czpin-msg');setTimeout(()=>inp.focus(),50);
   const fim=v=>{el.remove();res(v)};
   async function tenta(){
@@ -22,8 +22,8 @@ function janela(){
    msg.textContent='Conferindo…';
    try{
     if(!window.ContaSrv||!ContaSrv.post)throw new Error('sem servidor');
-    const r=await ContaSrv.post('/conta/cruzada_pin',{pin});
-    if(r.ok){gravar(pin);return fim(true)}
+    const r=await ContaSrv.post(rota,{pin});
+    if(r.ok){if(chave){try{localStorage.setItem(chave,pin)}catch{}}else gravar(pin);return fim(true)}
     msg.textContent='Senha incorreta.';inp.value='';inp.focus();
    }catch{msg.textContent='Não consegui falar com o servidor.'}
   }
@@ -71,7 +71,7 @@ function telaCruzada(){
   </form>
  </div>`;
 }
-function abrir(){
+function abrirMarcha(){
  if(!liberada()){janela().then(ok=>{if(ok)abrir()});return}
  if(document.getElementById('czEntrada'))return;
  const tela=document.createElement('dialog');
@@ -95,6 +95,32 @@ function abrir(){
  document.body.appendChild(tela);
  tela.showModal();
 }
-window.CruzadaOnline={abrir};
-window.CruzadaPin={liberada,pin:ler,pedir:janela,sair(){gravar('')}};
+/* ---------- escolha da Cruzada: 1ª (Marcha Cristalina) e 2ª (Forja Rubra, em breve · senha de teste) ---------- */
+const KEY2='eldoria.cruzada2.pin';
+const forjaLiberada=()=>{try{return !!localStorage.getItem(KEY2)}catch{return false}};
+function abrir(){
+ if(document.getElementById('czSeletor'))return;
+ const t=document.createElement('dialog');t.id='czSeletor';t.setAttribute('aria-labelledby','czsTitulo');
+ const desenha=()=>{const lib=forjaLiberada();
+  t.innerHTML=`<div class="czs-page"><header class="czs-head"><button class="czl-back" type="button" data-czs="voltar"><span aria-hidden="true">←</span> Lobby</button><div class="czl-title"><span>CRUZADA ARCADE</span><h1 id="czsTitulo">Escolha a travessia</h1></div></header>
+   <div class="czs-cards">
+    <button type="button" class="czs-card" data-czs="marcha"><img src="${ARTE}capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>1ª CRUZADA</small><b>A Marcha Cristalina</b><em>Chefe: Capitão Cristalino</em><i class="czs-tag ok">DISPONÍVEL</i></span></button>
+    <button type="button" class="czs-card forja ${lib?'teste':'trava'}" data-czs="forja"><span class="czs-fogo" aria-hidden="true">🔥</span><span class="czs-txt"><small>2ª CRUZADA</small><b>A Forja Rubra</b><em>${lib?'Em construção · liberada para teste':'Em breve'}</em><i class="czs-tag">${lib?'EM TESTE':'🔒 EM BREVE'}</i></span></button>
+   </div></div>`;};
+ desenha();
+ t.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-czs]');if(!b)return;
+  const a=b.dataset.czs;
+  if(a==='voltar'){t.close();return}
+  if(a==='marcha'){t.close();abrirMarcha();return}
+  if(a==='forja'){
+   if(!forjaLiberada()){const ok=await janela('/conta/cruzada2_pin',KEY2,'2ª CRUZADA · EM TESTE');if(ok)desenha();return}
+   try{toast('A Forja Rubra ainda está em construção.')}catch{}
+  }
+ });
+ t.addEventListener('close',()=>t.remove());
+ document.body.appendChild(t);t.showModal();
+}
+window.CruzadaOnline={abrir,abrirMarcha};
+window.CruzadaPin={forjaLiberada,liberada,pin:ler,pedir:janela,sair(){gravar('')}};
 })();

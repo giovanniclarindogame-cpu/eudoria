@@ -28,7 +28,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   for(const p of [A,B])await p.evaluate(()=>{localStorage.setItem('eldoria.cruzada.pin','3108')});
   ok(await A.evaluate(()=>CruzadaPin.liberada()),'com a senha guardada, a Cruzada fica liberada');
   for(const page of [A,B]){
-  await page.evaluate(()=>CruzadaOnline.abrir());
+  await page.evaluate(()=>CruzadaOnline.abrirMarcha());
   const tela=page.getByRole('dialog',{name:'A Marcha Cristalina'});
   await tela.getByText('Procurar dupla',{exact:true}).tap();
   await tela.getByRole('button',{name:'Buscar parceiro'}).tap();
