@@ -31,19 +31,19 @@ const CAMPS={
    arsenal:[{tipo:'rachaduras',x0:200,x1:1900,passo:90,evita:[1510,1810]}],
    trono:[{tipo:'capitao',x:680,portaX:1300}]}},
  // A Forja Rubra (Kuroen): armadilhas e enigmas próprios — fendas em xadrez, sinos que badalam, poças de lava e o Mini-Kuroen
- kuroen:{dir:'cruzada_forja_v89',rotulo:'Mini-Kuroen',alias:{porta_fechada:'portao_fechado',porta_aberta:'portao_aberto'},
-  selos:[{bit:1,arte:'selo_galeria',on:'selo_galeria_rubi',nome:'Selo dos Sinos',cor:'#ff9a4a'},{bit:2,arte:'selo_patio',on:'selo_patio_rubi',nome:'Selo do Pátio',cor:'#ff5a3a'}],
+ kuroen:{dir:'cruzada_forja_v89',rotulo:'Mini-Kuroen',linear:true,alias:{porta_fechada:'portao_fechado',porta_aberta:'portao_aberto'},
+  selos:[],
+  // marcha em linha reta (sem encruzilhada nem selos): cada sala tem outro tamanho, outra cadência de ondas e outro enigma
   salas:{
-   galeria:{nome:'Galeria das Brasas',limite:2310,porta:2230,ondas:ONDAS_G},
-   encruzilhada:{nome:'Encruzilhada da Forja',limite:1100,foco:660,ondas:[]},
-   arquivo:{nome:'Sala dos Sinos',limite:1640,selo:1,altar:1180,saida:1500,ondas:[[520,['r','g','r','g','g','b','r']]]},
-   arsenal:{nome:'Pátio de Cinzas',limite:1970,selo:2,altar:1510,saida:1810,ondas:[[560,['b','g','g','r','g','g']],[1100,['r','b','g','r','b','g','g','r']]]},
-   trono:{nome:'Salão do Mestre',limite:1460,ondas:[]}},
+   galeria:{nome:'Galeria das Brasas',limite:2000,porta:1930,prox:'arquivo',ondas:[[480,['g','g','r','g']],[1020,['g','r','g','b','r']],[1560,['b','g','r','g','r','b']]]},
+   arquivo:{nome:'Sala dos Sinos',limite:1500,porta:1420,prox:'arsenal',ondas:[[440,['r','g','r','g','b']]]},
+   arsenal:{nome:'Pátio de Cinzas',limite:2200,porta:2120,prox:'trono',ondas:[[560,['b','g','g','r','g']],[1150,['r','b','g','r','b','g']],[1700,['g','r','b','g','r','b','g']]]},
+   trono:{nome:'Salão do Mestre',limite:1360,ondas:[]}},
   planos:{
-   galeria:[{tipo:'jatos',x0:930,x1:2000,passo:120}],
-   arquivo:[{tipo:'sinos',pos:[640,820,1000],depois:1,portaX:1090}],
-   arsenal:[{tipo:'brasas',evita:[1510,1810]}],
-   trono:[{tipo:'capitao',variante:'mestre',x:680,portaX:1300}]}}
+   galeria:[{tipo:'jatos',x0:700,x1:1760,passo:120}],
+   arquivo:[{tipo:'sinos',pos:[600,790,980],depois:1,portaX:1070}],
+   arsenal:[{tipo:'brasas',evita:[2120]}],
+   trono:[{tipo:'capitao',variante:'mestre',x:600,portaX:1200}]}}
 };
 let CAMP=CAMPS.zorvath,SELOS=CAMP.selos,SALAS=CAMP.salas,PLANOS=CAMP.planos,DIR=CAMP.dir;
 function usarCampanha(id){CAMP=CAMPS[id]||CAMPS.zorvath;SELOS=CAMP.selos;SALAS=CAMP.salas;PLANOS=CAMP.planos;DIR=CAMP.dir}
@@ -102,6 +102,11 @@ function montar(def,sala='galeria'){
 }
 function portais(S){
  const {sala,selos}=S,R=SALAS[sala];
+ if(CAMP.linear){
+  if(!R.prox)return [];
+  const prontas=S.pecas.pecas.every(q=>q.tipo!=='sinos'||q.aberta);
+  return [{x:R.porta,destino:R.prox,aberta:S.nextTrig>=R.ondas.length&&prontas}];
+ }
  if(sala==='galeria')return [{x:R.porta,destino:'encruzilhada',aberta:S.nextTrig>=R.ondas.length}];
  if(sala==='encruzilhada')return [
   {x:400,destino:'arquivo',aberta:true,feito:!!(selos&1)},
@@ -693,7 +698,7 @@ function pintaPortal(q,selos){
  ctx.textAlign='center';ctx.font='bold 18px system-ui';
  ctx.fillStyle=q.aberta?'#fff4c6':'#eaa7dc';
  const nome=q.nome||SALAS[q.destino].nome;
- const estado=q.feito?'Concluído':!q.aberta?(q.destino==='trono'?'Requer os dois selos':'Fechado'):'';
+ const estado=q.feito?'Concluído':!q.aberta?(q.destino==='trono'&&!CAMP.linear?'Requer os dois selos':'Fechado'):'';
  ctx.strokeStyle='#180d2b';ctx.lineWidth=5;
  ctx.strokeText(nome,q.x,base+47);ctx.fillText(nome,q.x,base+47);
  if(estado){

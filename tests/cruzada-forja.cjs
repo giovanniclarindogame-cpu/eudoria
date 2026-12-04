@@ -61,9 +61,12 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(SN2.estado==='ok'&&SN2.aberta&&SN2.mudos&&SN2.fase==='walk','silenciar os três sinos abre a passagem ('+SN2.segs.toFixed(0)+' s, dano '+(SN2.dano*100).toFixed(0)+'%)');
  const pk=await p.evaluate(()=>{const d=CruzadaPecas.pack();return JSON.stringify(d.q[0].s)});
  ok(pk==='[2,2,2]','o estado dos sinos vai pela rede');
- /* ---------- selo e pátio ---------- */
+ const L=await p.evaluate(()=>{const S=modeRun.stage;const r={};for(const id of ['galeria','arquivo','arsenal','trono']){CruzadaPecas.irPara(id);S.nextTrig=CruzadaPecas.SALAS[id].ondas.length;for(const q of S.pecas.pecas)if(q.tipo==='sinos')q.aberta=true;r[id]=CruzadaPecas.portais(S).map(x=>x.destino)}return r});
+ ok(JSON.stringify(L)===JSON.stringify({galeria:['arquivo'],arquivo:['arsenal'],arsenal:['trono'],trono:[]}),'a Forja é uma marcha em linha, sem encruzilhada nem selos');
+ ok(await p.evaluate(()=>Object.values(CruzadaPecas.SALAS).map(r=>r.limite).join())!=='2310,1100,1640,1970,1460','as salas têm tamanhos diferentes da Cruzada 1');
+ /* ---------- pátio ---------- */
  const PT=await p.evaluate(()=>{
-  const S=modeRun.stage;S.selos=1;S.transicao={destino:'arsenal',t:.43};for(let i=0;i<60;i++)step(1/60);
+  const S=modeRun.stage;S.transicao={destino:'arsenal',t:.43};for(let i=0;i<60;i++)step(1/60);
   const q=S.pecas.pecas.find(x=>x.tipo==='brasas');S.phase='walk';S.nextTrig=0;S.trickle=1e9;p.hp=p.max;p.x=330;p.y=300;S.camX=330;
   let maxPocas=0;for(let i=0;i<60*8;i++){p.x=330;p.y=300;p.inv=1;step(1/60);maxPocas=Math.max(maxPocas,q.pocas.length)}
   const o=q.pocas.find(z=>z.e===2)||(()=>{q.pocas.push({x:400,y:300,e:2,t:0,tick:0});return q.pocas.at(-1)})();
@@ -75,7 +78,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(PT.pk>0,'as poças vão pela rede');
  /* ---------- mestre ---------- */
  const M=await p.evaluate(()=>{
-  const S=modeRun.stage;S.selos=3;S.transicao={destino:'trono',t:.43};for(let i=0;i<60;i++)step(1/60);
+  const S=modeRun.stage;S.transicao={destino:'trono',t:.43};for(let i=0;i<60;i++)step(1/60);
   const q=S.pecas.pecas.find(x=>x.tipo==='capitao');S.phase='walk';S.trickle=1e9;p.hp=p.max;S.camX=q.x;p.x=q.x+40;p.y=300;
   for(let i=0;i<40;i++){p.inv=1;step(1/60)}
   const a=q.chefe;const ini={estado:q.estado,label:a&&a.label,hp:a&&a.max};
