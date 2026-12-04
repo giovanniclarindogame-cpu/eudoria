@@ -365,7 +365,18 @@ function drawMob(a){
   ctx.restore();
  }
 }
+function pintaFlecha(o){
+ ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.atan2(o.vy,o.vx));
+ const chama=ctx.createLinearGradient(-90,0,0,0);
+ chama.addColorStop(0,'#ff481000');chama.addColorStop(.7,'#ff641a');chama.addColorStop(1,'#fff0a1');
+ ctx.strokeStyle=chama;ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(-90,0);ctx.quadraticCurveTo(-65,4*Math.sin(o.t*22),-58,0);ctx.lineTo(-13,0);ctx.stroke();
+ ctx.fillStyle='#fff0a1';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-18,-7);
+ ctx.lineTo(-13,0);ctx.lineTo(-18,7);ctx.closePath();ctx.fill();
+ ctx.restore();
+}
 function paintProj(o){
+ if(S.def.id==='kuroen'&&o.owner?.mob?.type==='r'){ArcadeAPI.pintaFlecha(o);return}
  const th=theme(S.def).bg;
  ctx.save();ctx.translate(o.x,o.y);ctx.globalCompositeOperation='lighter';
  ctx.fillStyle=th.line+'66';ctx.beginPath();ctx.arc(0,0,o.r+5,0,TAU);ctx.fill();
@@ -874,6 +885,6 @@ window.ArcadeAPI={
  ehCruz,get S(){return S},curaFx,dropFood,THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
  get save(){return load()},setSave(s){save={...load(),...s};write(save)},
  openLobby,startStage,startWave,nascerNaLateral,roster,unlocked,imagemFase(id){stageArt(id);return ART49[id].im},
- mobLooks,mobPose,spawnMob:(t,x,y,o)=>S&&spawnMob(t,x,y,o)
+ pintaFlecha,mobLooks,mobPose,spawnMob:(t,x,y,o)=>S&&spawnMob(t,x,y,o)
 };
 })();

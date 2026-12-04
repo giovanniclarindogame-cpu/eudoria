@@ -16,6 +16,21 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(base.salas.includes('Sala dos Sinos')&&base.salas.includes('Pátio de Cinzas')&&base.salas.includes('Salão do Mestre'),'as salas da Forja têm nomes próprios');
  const arte=await p.evaluate(async()=>{const ims=CruzadaPecas.imagens();await Promise.all(ims.map(i=>new Promise(r=>{if(i.complete)r();else{i.onload=i.onerror=r}})));return ims.filter(i=>!i.naturalWidth).map(i=>i.src)});
  ok(arte.length===0,'toda a arte da Forja carrega'+(arte.length?': '+arte.join(','):''));
+ const proj=await p.evaluate(()=>{
+  const S=modeRun.stage;
+  const arq=ArcadeAPI.spawnMob('r',450,300);
+  const golpe={x:460,y:298,vx:-300,vy:0,t:.1,owner:arq,r:9};
+  S.proj.push(golpe);
+  const item=integratedDepth().find(x=>x.kind==='arc-proj');
+  const draw=ctx.drawImage,rot=ctx.rotate;
+  let sprite=null,angulo=null;
+  ctx.drawImage=function(im,...args){sprite={src:im.src,args};return draw.call(this,im,...args)};
+  ctx.rotate=function(a){angulo=a;return rot.call(this,a)};
+  try{item?.paint()}finally{ctx.drawImage=draw;ctx.rotate=rot;S.proj=[]}
+  return {sprite,angulo};
+ });
+ ok(proj.sprite?.src.includes('fx_flecha_corte.webp')&&proj.sprite.args[0]===256&&proj.sprite.args[4]===-103&&Math.abs(proj.angulo)===Math.PI,
+  'o projétil da arqueira desenha o quadro da flecha orientado pelo voo');
  /* ---------- fendas ---------- */
  const J=await p.evaluate(()=>{
   const S=modeRun.stage,q=S.pecas.pecas[0];S.nextTrig=9;S.trickle=1e9;S.phase='walk';S.queue=[];S.mobs=[];actors=actors.filter(a=>a.team===0);
