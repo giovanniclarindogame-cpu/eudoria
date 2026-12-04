@@ -71,7 +71,9 @@ function premiar(p, w, ad) {
     if (modo === 'cacada' || modo === 'cruzada') r = w === (modo === 'cacada' ? 0 : 1) ? 0 : 2;
     else { const time = modo === '2v2' ? (i < 2 ? 0 : 1) : i; r = w === -1 || w == null ? 1 : (time === w ? 0 : 2); }
     const rec = p.recDe ? p.recDe(i) : { f: 1 };
-    const res = progressao.conceder(c, { modo, r, hero: modo === 'trio' ? timeDe(s)[0] : s.perfil.hero, f: rec.f, dano: ad && ad[i] });
+    const res = progressao.conceder(c, {
+      modo, r, hero: s.perfil.hero, time: p.times?.[i], f: rec.f, dano: ad && ad[i]
+    });
     contas.marcar(c);
     enviar(j.ws, JSON.stringify({ t: 'premio', r, modo, ...res }));
   });
@@ -238,11 +240,12 @@ function criarPartida(jog, modo, fixos, opc) {
     const me = slots[slot], hs = slots.map(s => s.perfil.hero), ps = slots.map(s => s.perfil);
     if (modo === '2v2' || modo === 'coroa' || modo === 'cacada' || modo === 'cruzada') return { t: 'match', modo, slot, seed, hs, ps, rec: recDe(slot) };
     const o = slots[1 - slot];
-    if (modo === 'trio') { const teams = slots.map(s => timeDe(s)); return { t: 'match', modo, slot, seed, teams, hh: teams[1 - slot][0], gh: teams[slot][0], them: o.perfil, rec: recDe(slot) }; }
+    if (modo === 'trio') { const teams = p.times || slots.map(timeDe); return { t: 'match', modo, slot, seed, teams, hh: teams[1 - slot][0], gh: teams[slot][0], them: o.perfil, rec: recDe(slot) }; }
     return { t: 'match', slot, seed, hh: o.perfil.hero, gh: me.perfil.hero, them: o.perfil, rec: recDe(slot) };
   };
   p.iniciar = () => {
     const teams = modo === 'trio' ? slots.map(timeDe) : null;
+    p.times = teams;
     const pg = slots.map((s, i) => {
       const c = s.j?.contaId && contas.porId(s.j.contaId);
       if (!c) return null;

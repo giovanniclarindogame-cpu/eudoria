@@ -105,7 +105,8 @@ const acc=o=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned:
   const T1=await cli('Nível 10',2,A.codigo,'2v2'),T2=await cli('Nível 1',4,B2.codigo,'2v2');
   for(let i=0;i<120&&!(T1.snap?.a&&T2.snap?.a);i++)await sleep(100);
   const vida=T1.snap?.a?.map(a=>a.mx);
-  ok(vida?.join(',')==='1180,1000,1180,1000','equipes: cada bot acompanha o rival da vaga espelhada ('+vida+')');
+  const esperada=T1.match?.slot===0?'1180,1000,1180,1000':'1000,1180,1000,1180';
+  ok(T1.match&&T2.match&&vida?.join(',')===esperada,'equipes: cada bot acompanha o rival da vaga espelhada ('+vida+')');
   T1.ws.close();T2.ws.close();
  }finally{sv.kill()}
 })();

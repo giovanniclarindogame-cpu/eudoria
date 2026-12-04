@@ -89,6 +89,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   });
   ok(online.ficou&&!online.antes.includes('+0 XP'),'aguardar confirmação online não exibe XP zerado nem altera o campeão');
   ok(online.depois.includes(online.nome+' +160 XP · NÍVEL 10!')&&online.lv===10,'receber a confirmação registra e mostra a subida para nível 10');
+  const trio=await p.evaluate(()=>{
+   const herois=[7,8,9].map(id=>({id,ganho:40,ups:0,lv:1,maxed:false}));
+   const heroLv=Object.fromEntries(herois.map(({id})=>[id,{lv:1,xp:40}]));
+   document.getElementById('resultText').textContent='';
+   ProgSrv.premio({modo:'trio',ganhou:true,moedas:0,heroi:herois[0],herois,prog:{v:11,heroLv}});
+   const texto=document.getElementById('resultText').textContent;
+   return herois.every(({id})=>texto.includes(CHAMPIONS[id].name+' +40 XP')&&V3Levels.rec(id).xp===40);
+  });
+  ok(trio,'resultado do Trio mostra os três nomes e atualiza o XP de cada campeão');
   ok(errs.length===0,'sem erro de JavaScript: '+errs.join(' | '));
  }finally{await b.close();sv.kill()}
 })();
