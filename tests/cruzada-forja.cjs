@@ -28,14 +28,21 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   return{vistos:[...vistos].sort().join(),pc:dmg/p.max,fora,hits:window.__hits}});
  ok(J.vistos==='0,1,2','as fendas passam por apagada, aviso e jato');
  ok(J.pc>.1&&J.pc<.3,'quem fica na fenda leva ~17% de dano: '+(J.pc*100).toFixed(1)+'%');
- const J2=await p.evaluate(()=>{ // fica entre fendas dos dois grupos, mas num vão: alterna de grupo conforme o aviso
-  const S=modeRun.stage,q=S.pecas.pecas[0];S.nextTrig=9;S.trickle=1e9;S.phase='walk';S.queue=[];S.mobs=[];actors=actors.filter(a=>a.team===0);p.hp=p.max;p.inv=0;q.tempo=0;
-  let dano=0;const f0=q.fendas[0];
-  for(let i=0;i<60*8;i++){ // sempre vai para a posição de uma fenda que NÃO está em aviso/jato nem vai estar nos próximos 0,6 s
-   const seg=q.fendas.filter(z=>z.e===0).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-   const grupoAtivo=q.fendas.some(z=>z.e!==0&&z.g===seg.g);
-   if(seg&&!grupoAtivo){p.x=seg.x;p.y=seg.y}p.inv=0;const h=p.hp;step(1/60);if(p.hp<h)dano++}
-  return dano});
+ const J2=await p.evaluate(()=>{
+  const S=modeRun.stage,q=S.pecas.pecas[0],dt=1/60;
+  const casas=[q.fendas.find(z=>z.g===0),q.fendas.find(z=>z.g===1)];
+  S.nextTrig=9;S.trickle=1e9;S.phase='walk';S.proj=[];S.bombs=[];q.tempo=0;p.hp=p.max;
+  let dano=0;
+  for(let i=0;i<60*8;i++){
+   const [a,b]=casas;
+   const grupoAtivo=q.fendas.some(z=>z.g===a.g&&z.e!==0);
+   const casa=grupoAtivo?b:a;
+   p.x=casa.x;p.y=casa.y;p.inv=0;S.camX=p.x;
+   const hp=p.hp;stepArenaMode(dt);
+   if(p.hp<hp)dano++;
+  }
+  return dano;
+ });
  ok(J2===0,'trocar de grupo ao ver o aviso evita todo o dano');
  /* ---------- sinos ---------- */
  const SN=await p.evaluate(()=>{
