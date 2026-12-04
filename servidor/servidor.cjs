@@ -63,15 +63,15 @@ function reporAquecidas() { while (aquecidas.length < AQUECIDAS && partidas.size
 
 // o servidor é quem concede XP, moedas e pontos: no fim da partida paga cada jogador que tem conta
 function premiar(p, w, ad) {
-  const modo = p.modo; if (!['1v1', 'trio', '2v2', 'cacada', 'cruzada'].includes(modo)) return;
+  const modo = p.modo;
   p.slots.forEach((s, i) => {
     const j = s && s.j; if (!j || !j.contaId) return;
     const c = contas.porId(j.contaId); if (!c) return;
     let r;
-    if (modo === 'cacada' || modo === 'cruzada') r = w === 1 ? 0 : 2;
+    if (modo === 'cacada' || modo === 'cruzada') r = w === (modo === 'cacada' ? 0 : 1) ? 0 : 2;
     else { const time = modo === '2v2' ? (i < 2 ? 0 : 1) : i; r = w === -1 || w == null ? 1 : (time === w ? 0 : 2); }
     const rec = p.recDe ? p.recDe(i) : { f: 1 };
-    const res = progressao.conceder(c, { modo, r, hero: s.perfil && s.perfil.hero, f: rec.f, dano: ad && ad[i] });
+    const res = progressao.conceder(c, { modo, r, hero: modo === 'trio' ? timeDe(s)[0] : s.perfil.hero, f: rec.f, dano: ad && ad[i] });
     contas.marcar(c);
     enviar(j.ws, JSON.stringify({ t: 'premio', r, modo, ...res }));
   });
@@ -227,12 +227,12 @@ function criarPartida(jog, modo, fixos, opc) {
   // o que cada jogador recebe ao começar (e ao voltar): a mesma mensagem 'match'
   // anti-farm: partidas repetidas contra a mesma pessoa no dia perdem a recompensa (só entre pessoas, nos modos com rival humano)
   const REC = new Map();
-  if (modo === '1v1' || modo === 'trio' || modo === '2v2') {
-    const lados = modo === '2v2' ? [[0, 1], [2, 3]] : [[0], [1]];
-    const times = lados.map(l => l.map(i => slots[i] && slots[i].j).filter(Boolean));
-    if (times.every(x => x.length)) for (const [j, r] of antifarm.registrar(times)) REC.set(j, r);
+  if (modo === '1v1' || modo === 'trio' || modo === '2v2' || modo === 'coroa') {
+    const lados = modo === '2v2' ? [[0, 1], [2, 3]] : slots.map((_, i) => [i]);
+    const times = lados.map(l => l.map(i => slots[i].j).filter(Boolean)).filter(x => x.length);
+    if (times.length > 1) for (const [j, r] of antifarm.registrar(times)) REC.set(j.slot, r);
   }
-  const recDe = slot => { const s = slots[slot]; const r = s && s.j && REC.get(s.j); return r ? { f: r.f, n: r.n } : { f: 1, n: 0 }; };
+  const recDe = slot => REC.get(slot) || { f: 1, n: 0 };
   p.recDe = recDe;
   p.matchObj = (slot) => {
     const me = slots[slot], hs = slots.map(s => s.perfil.hero), ps = slots.map(s => s.perfil);

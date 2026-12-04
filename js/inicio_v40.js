@@ -78,7 +78,7 @@ function leagueInfo(){
 function heroLevel(){try{return window.V3Levels?.rec(currentChampion().id).lv||1}catch{return 1}}
 
 /* ---------- recompensas e eventos ---------- */
-const REWARD=(window.ELDORIA_TESTE_ON&&ELDORIA_TESTE_ON('semMoedas'))?{}:{liga1:'+100 moedas · +25 pts',liga2:'+200 moedas · +20 pts',ligaTrio:'+250 moedas · +30 pts',ligaCoroa:'1º lugar: +30 pts',duelo:'+100 moedas',equipes:'+200 moedas',trio:'+250 moedas',coroa:'+150 moedas',cacada:'Recompensa do chefe do dia',guardiao:'+200 moedas',cruzada:'Fase completa: +150 moedas',torneio:'Campeão: +250 moedas',dojo:'Sem custo'};
+const REWARD=(window.ELDORIA_TESTE_ON&&ELDORIA_TESTE_ON('semMoedas'))?{}:{liga1:'+100 moedas · +25 pts',liga2:'+200 moedas · +20 pts',ligaTrio:'+250 moedas · +30 pts',ligaCoroa:'1º lugar: +30 pts',duelo:'+100 moedas',equipes:'+200 moedas',trio:'+250 moedas',cacada:'1ª vitória online',guardiao:'+200 moedas',cruzada:'1ª vitória do dia',torneio:'Campeão: +250 moedas',dojo:'Sem custo'};
 function leagueNext(){
  try{const L=window.V3Liga,pts=L?L.rec('1v1').points||0:account.league?.points||0;const name=L?L.rankName(pts):LEAGUE_DIVISIONS[leagueIndex()];
   const max=75*5;if(pts>=max)return{name,pts,txt:'Divisão máxima',k:1,div:5};
@@ -211,17 +211,21 @@ function paintHuntBoss(root=document){
 const LIGA_ID={liga1:'1v1',liga2:'2v2',ligaTrio:'kof',ligaCoroa:'ffa'};
 const NEW_MODES=['duelo'];
 const CAT_ICON={rank:'trophy',casual:'dojo',desafio:'skull',treino:'target'};
-function modeXp(m){if(m.id==='dojo')return'+10 XP';if(m.id==='online')return'';try{return window.ContaV42?`+${ContaV42.XP.win} XP`:''}catch{return''}}
+function modeXp(m){
+ if(m.id==='dojo')return window.ProgSrv?.ativo()?'':'+10 XP';
+ if(!window.ContaV42)return '';
+ return `+${ContaV42.XP.win} XP de conta`;
+}
 function modeRank(m){const id=LIGA_ID[m.id];if(!id||!window.V3Liga)return'';try{const pts=V3Liga.rec(id).points||0,d=V3Liga.divOf(pts);return `<span class="v43-rank" data-tier="${d}"><span>${emblem(d)}</span>${esc(V3Liga.rankName(pts))}<small>${pts} pts</small></span>`}catch{return''}}
 function modeBadges(m){const out=[];if(NEW_MODES.includes(m.id))out.push('<span class="v43-badge new">NOVO</span>');
  if(m.id==='cacada'){try{const e=eventInfo();if(e?.left)out.push(`<span class="v43-badge time">⏳ ${esc(e.left)}</span>`)}catch{}}
  return out.length?`<span class="v43-badges">${out.join('')}</span>`:''}
 function cardHtml(m,cur,k){
- const soon=!!m.soon,on=m.id===cur;
+ const soon=!!m.soon,on=m.id===cur,xp=soon?'':modeXp(m);
  return `<button class="v40-card v43-card ${on?'on':''} ${soon?'soon':''}" data-v40-pick="${m.id}" style="--k:${k}" ${soon?'aria-disabled="true"':''} aria-pressed="${on}" aria-label="${esc(m.name)}${soon?', em breve':''}${on?', selecionado':''}">
   <span class="v40-card-head"><b>${esc(m.name)}</b><small>${esc(subOf(m))}</small></span>
   <span class="v40-card-art" style="--c:${m.art%4};--r:${Math.floor(m.art/4)};${artBg(m)}">${m.id==='cacada'?'<canvas class="v44-boss" width="320" height="240" aria-hidden="true"></canvas>':''}${soon?`<span class="v40-lock">${svg('lock')}</span><span class="v43-ribbon">EM BREVE</span>`:''}${modeBadges(m)}${modeRank(m)}${m.tag&&!soon?`<em class="v43-tag">${esc(m.tag)}</em>`:''}${on?'<span class="v43-check" aria-hidden="true">✓</span>':''}</span>
-  <span class="v40-card-foot">${soon?`<em>${esc(m.tag||'')}</em>`:''}${soon?'':`<span class="v43-reward">${REWARD[m.id]?`<i>🪙</i>${esc(REWARD[m.id].replace(' moedas',''))}`:''}${modeXp(m)?`<i class="xp">${modeXp(m)}</i>`:''}</span>`}</span>
+  <span class="v40-card-foot">${soon?`<em>${esc(m.tag||'')}</em>`:''}${soon?'':`<span class="v43-reward">${REWARD[m.id]?`<i>🪙</i>${esc(REWARD[m.id].replace(' moedas',''))}`:''}${xp?`<i class="xp">${xp}</i>`:''}</span>`}</span>
  </button>`;
 }
 let modesCat=null;   // categoria aberta na tela de modos (só ela aparece; as outras ficam na barra de baixo)

@@ -16,6 +16,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(await p.evaluate(()=>typeof ProgSrv==='object'&&ProgSrv.ativo()&&!ProgSrv.temConta()&&awardMatchCoins(100)===0),'sem conta o ganho offline também está desligado');
   await p.evaluate(async()=>{account.coins=300;saveAccount();await ContaSrv.criar()});await p.waitForTimeout(300);
   ok(await p.evaluate(()=>ProgSrv.temConta()&&account.coins===300),'conta criada: o servidor adota as 300 moedas');
+  ok(await p.evaluate(()=>ContaV42.firstWinReady()),'a conta nova mostra o bônus da primeira vitória disponível');
+  ok(await p.evaluate(()=>ContaV42.gain(10,'treino').gain===0),'o Dojo não gera XP local na versão conectada');
   // com conta, ganhos locais ficam desligados
   const L=await p.evaluate(()=>{const c0=account.coins;const r=awardMatchCoins(100);return{r,c:account.coins-c0}});
   ok(L.r===0&&L.c===0,'awardMatchCoins não paga mais no aparelho');
@@ -66,6 +68,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   // prêmio vindo do servidor
   const P=await p.evaluate(()=>{ProgSrv.premio({t:'premio',r:0,modo:'1v1',ganhou:true,f:1,moedas:100,heroi:{id:3,ups:1,ganho:120,lv:2,maxed:false},conta:{ups:0,ganho:50,lv:1,moedas:0},prog:{v:9,coins:1234,crystals:5,heroLv:{3:{lv:2,xp:20}},conta:{lv:1,xp:50,total:50},passiva:{}}});return{c:account.coins,lv:account.heroLv[3].lv,pv:JSON.parse(localStorage.getItem('eldoria.conta')).pv}});
   ok(P.c===1234&&P.lv===2&&P.pv===9,'o prêmio do servidor entra no aparelho e a versão fica guardada');
+  ok(await p.evaluate(()=>{
+   const hoje=Number(new Date(Date.now()-3*3600e3).toISOString().slice(0,10).replace(/-/g,''));
+   ProgSrv.aplicar({primeiraVitoria:hoje});
+   const consumida=!ContaV42.firstWinReady();
+   ProgSrv.aplicar({primeiraVitoria:null});
+   return consumida&&ContaV42.firstWinReady();
+  }),'a interface usa o dia de Brasília e esconde o bônus já recebido');
   ok(errs.length===0,'sem erro de JavaScript: '+errs.join(' | '));
  }finally{await b.close();sv.kill()}
 })();

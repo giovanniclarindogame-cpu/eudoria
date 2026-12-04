@@ -15,7 +15,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  try{
   for(let k=1;k<=6;k++){
    const A=await cli('Ana',2),B=await cli('Beto',4);
-   for(let i=0;i<40&&!(A.match&&B.match);i++)await sleep(150);
+   for(let i=0;i<160&&!(A.match&&B.match);i++)await sleep(150);
+   if(!A.match||!B.match)throw new Error('O servidor não iniciou a partida ' + k);
    fs_.push([A.match&&A.match.rec,B.match&&B.match.rec]);
    if(k===1){   // termina uma rodada: o fim traz o dano e as ações de cada vaga
     await sleep(5000);A.ws.send(JSON.stringify({t:'act',f:'dash',a:0,x:0,y:0,args:[]}));await sleep(300);A.ws.send(JSON.stringify({t:'teste',tp:[A.match.slot,500,300]}));A.ws.send(JSON.stringify({t:'teste',tp:[B.match.slot,540,300]}));await sleep(200);for(let q=0;q<4;q++){const an=A.match.slot===0?0:Math.PI;A.ws.send(JSON.stringify({t:'act',f:'rwBeginCharge',a:an,x:500,y:300,args:[an,0]}));await sleep(250);A.ws.send(JSON.stringify({t:'act',f:'rwReleaseCharge',a:an,x:500,y:300,args:[an]}));await sleep(900)}

@@ -82,6 +82,7 @@ const diaAnterior = d => dia(Date.UTC(Math.floor(d / 10000), Math.floor(d / 100)
 function publico(p) {
   const hojeOk = p.hoje && p.hoje.d === dia();
   return { v: p.v, coins: p.coins, crystals: p.crystals, heroLv: p.heroLv, conta: p.conta, passiva: p.passiva, itensLivres: ITENS_LIVRES, extra: { ec: p.dia.ec, eg: p.dia.eg, max: EXTRA_DIA },
+    primeiraVitoria: p.dia.primeiraVitoria ? p.dia.d : null,
     hoje: hojeOk ? { matches: p.hoje.matches, wins: p.hoje.wins, dano: p.hoje.dano, boss: p.hoje.boss, cacadas: p.hoje.cacadas, metas: p.hoje.metas, bau: p.hoje.bau } : { matches: 0, wins: 0, dano: 0, boss: 0, cacadas: 0, metas: [], bau: false },
     pres: { streak: p.pres ? p.pres.streak : 0, hoje: !!(p.pres && p.pres.last === dia()), ontem: !!(p.pres && p.pres.last === diaAnterior(dia())) } };
 }
@@ -138,7 +139,7 @@ function conferir(c, chaves, pv, agora = Date.now()) {
 /* ---------- concessão no fim da partida ---------- */
 // tabela única de ganhos (modo → [vitória, empate, derrota]); o anti-farm entra como fator f (0, .5 ou 1)
 const MOEDAS = { '1v1': [100, 50, 25], trio: [100, 50, 25], '2v2': [200, 100, 50], cacada: [160, 0, 40], cruzada: [160, 0, 40] };
-const XP_HEROI = { '1v1': [120, 60, 30], trio: [120, 60, 30], '2v2': [120, 60, 30], cacada: [160, 0, 40], cruzada: [160, 0, 40] };
+const XP_HEROI = { '1v1': [120, 60, 30], trio: [120, 60, 30], '2v2': [120, 60, 30], coroa: [120, 60, 30], cacada: [160, 0, 40], cruzada: [160, 0, 40] };
 // Caçada do Dia e Cruzada: recompensa só na PRIMEIRA VITÓRIA do dia de cada modo (derrota e vitórias repetidas não pagam; contam só nas metas)
 const UMA_VEZ_POR_DIA = new Set(['cacada', 'cruzada']);
 const XP_CONTA = [50, 30, 20];                          // igual a XP de js/perfil_v42.js (vitória, empate, derrota)
@@ -161,22 +162,25 @@ function subirConta(p, xp) {
 // r: 0 = vitória, 1 = empate, 2 = derrota. f: fator do anti-farm. Retorna o que mostrar ao jogador.
 function conceder(c, { modo, r, hero, f = 1, dano = 0 }, agora = Date.now()) {
   const p = adotar(c); viraDia(p, agora);
-  if (MOEDAS[modo] && f > 0 && r >= 0 && r <= 2) {   // contadores das metas do dia: só o que o servidor viu acontecer
-    p.hoje.matches++; if (r === 0) p.hoje.wins++; p.hoje.dano += Math.max(0, Math.min(20000, Math.round(+dano) || 0));
-    if (modo === 'cacada') { p.hoje.cacadas++; if (r === 0) p.hoje.boss++; }
-  }
-  if (UMA_VEZ_POR_DIA.has(modo) && MOEDAS[modo]) {
+  const xpHeroi = Object.hasOwn(XP_HEROI, modo) ? XP_HEROI[modo] : null;
+  if (!xpHeroi || !Number.isInteger(r) || r < 0 || r > 2) return { ganhou: false, f };
+  if (!(f > 0)) return { ganhou: false, f, motivo: 'antifarm', prog: publico(p) };
+  // Contadores das metas do dia registram o resultado observado, mesmo após a cota de PvE.
+  p.hoje.matches++; if (r === 0) p.hoje.wins++; p.hoje.dano += Math.max(0, Math.min(20000, Math.round(+dano) || 0));
+  if (modo === 'cacada') { p.hoje.cacadas++; if (r === 0) p.hoje.boss++; }
+  if (UMA_VEZ_POR_DIA.has(modo)) {
     if (!p.dia.vit) p.dia.vit = {};
     if (r !== 0) return { ganhou: false, f, motivo: 'derrota', prog: publico(p) };
     if (p.dia.vit[modo]) return { ganhou: false, f, motivo: 'limite', prog: publico(p) };
-    if (f > 0) p.dia.vit[modo] = true;
+    p.dia.vit[modo] = true;
   }
-  if (!MOEDAS[modo] || !(f > 0) || !(r >= 0 && r <= 2)) return { ganhou: false, f };
-  const mo = moedasDoDia(p, Math.round(MOEDAS[modo][r] * f)); p.coins += mo;
-  const h = Number.isInteger(hero) && hero >= 0 && hero < 10 ? subirHeroi(p, hero, Math.round(XP_HEROI[modo][r] * f)) : null;
-  const k = subirConta(p, Math.round(XP_CONTA[r] * f));
+  const primeira = r === 0 && f === 1 && !p.dia.primeiraVitoria;
+  if (primeira) p.dia.primeiraVitoria = true;
+  const mo = moedasDoDia(p, Math.round((MOEDAS[modo]?.[r] ?? 0) * f)); p.coins += mo;
+  const h = Number.isInteger(hero) && hero >= 0 && hero < 10 ? subirHeroi(p, hero, Math.round(xpHeroi[r] * f)) : null;
+  const k = subirConta(p, Math.round(XP_CONTA[r] * f * (primeira ? 2 : 1)));
   p.v++;
-  return { ganhou: true, f, moedas: mo + k.moedas, heroi: h && { id: hero, ...h }, conta: k, prog: publico(p) };
+  return { ganhou: true, f, primeira, moedas: mo + k.moedas, heroi: h && { id: hero, ...h }, conta: k, prog: publico(p) };
 }
 
 

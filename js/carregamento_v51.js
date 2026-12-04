@@ -23,7 +23,7 @@ const DICAS=[
  'Confira a recarga e os requisitos da ultimate do seu campeão.',
  'O duelo é melhor de 3 rounds: quem vencer 2 leva a luta.',
  'Cada campeão tem um jeito próprio de lutar: teste todos no Dojo.',
- 'Vencer a primeira luta do dia dá o dobro de XP de conta.'
+ 'A primeira vitória online com recompensa integral dá o dobro de XP de conta.'
 ];
 // ---------- Caçada: tela própria do chefe (arte do Zorvath) ----------
 const DICAS_CACADA=[

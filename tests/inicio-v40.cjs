@@ -5,7 +5,14 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  const br=await chromium.launch();
  for(const [w,h,touch] of [[844,390,true],[1280,720,false]]){
  const pg=await (await br.newContext({viewport:{width:w,height:h},hasTouch:touch})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
- await pg.goto('http://localhost:8000/index.html?allheroes=1');await pg.waitForTimeout(900);await pg.getByText('ENTRAR',{exact:true}).click();await pg.fill('#profileName','Teste');await pg.getByText('Continuar',{exact:true}).click();await pg.waitForTimeout(2200);
+ // Isola a interface da fila de produção. A partida real é coberta pelas suítes online.
+ const servidor='ws://localhost:8999';
+ await pg.routeWebSocket(servidor+'/**',ws=>ws.onMessage(raw=>{
+  const m=JSON.parse(raw);
+  if(m.t==='hello')ws.send(JSON.stringify({t:'hello',v:3,ok:1,online:1,modos:['1v1','2v2','trio','coroa']}));
+  if(m.t==='fila')ws.send(JSON.stringify({t:'fila',pos:1,n:1,precisa:2,online:1}));
+ }));
+ await pg.goto('http://localhost:8000/index.html?allheroes=1&cacada=0&servidor='+encodeURIComponent(servidor));await pg.waitForTimeout(900);await pg.getByText('ENTRAR',{exact:true}).click();await pg.fill('#profileName','Teste');await pg.getByText('Continuar',{exact:true}).click();await pg.waitForTimeout(2200);
  const tag=`[${w}×${h}]`;
  const home=await pg.evaluate(()=>{const v=document.querySelector('.v40-home'),r=v?.getBoundingClientRect();const nav=document.querySelector('#lobbyNav');
   const vis=s=>{const e=document.querySelector(s);if(!e)return false;const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1&&b.left>=-1&&b.top>=-1};
@@ -48,7 +55,8 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await pg.evaluate(()=>document.querySelector('[data-v40-pick="zona"]').scrollIntoView({inline:'center'}));await pg.click('[data-v40-pick="zona"]',{force:true});await pg.waitForTimeout(200);
  ok(await pg.evaluate(()=>!document.querySelector('#v40Modes').hidden&&account.v40Mode==='duelo'),`${tag} modo "em breve" não é escolhido`);
  await pg.click('#v40Modes [data-v40-close]');await pg.waitForTimeout(200);
- await pg.click('[data-v40-play]');await pg.waitForTimeout(600);
+ await pg.click('[data-v40-play]');
+ await pg.waitForFunction(()=>OnlineV45.state.fila===1,null,{timeout:20000});
  const play=await pg.evaluate(()=>({sel:!!OnlineV45.state.procurando&&/PROCURANDO/.test(document.querySelector('[data-v40-play]')?.textContent||'')}));
  ok(play.sel,`${tag} JOGAR com Duelo 1×1 começa a procurar rivais (botão "Procurando rivais…"), sem menu de sala`);
  await pg.evaluate(()=>OnlineV45.cancelar());

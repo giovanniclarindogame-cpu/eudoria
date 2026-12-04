@@ -12,8 +12,14 @@ const ativo=()=>!/[?&]allheroes=1/.test(location.search)&&!/[?&]progoff=1/.test(
 const temConta=()=>{try{return !!(window.ContaSrv&&ContaSrv.tem())}catch{return false}};
 let hojeSrv=null;
 let ultimo=null;
+let primeiraVitoria;
+function primeiraVitoriaDisponivel(){
+ const hojeBrasilia=Number(new Date(Date.now()-3*3600e3).toISOString().slice(0,10).replace(/-/g,''));
+ return primeiraVitoria!==undefined&&primeiraVitoria!==hojeBrasilia;
+}
 function aplicar(p,enviado){
  if(!p||typeof p!=='object')return;
+ if(Object.hasOwn(p,'primeiraVitoria'))primeiraVitoria=p.primeiraVitoria;
  hojeSrv={hoje:p.hoje||null,pres:p.pres||null};
  try{
   if(Number.isFinite(p.coins))account.coins=p.coins;
@@ -39,9 +45,9 @@ function premio(m){
  const partes=[];
  if(!m.ganhou){partes.push(m.motivo==='limite'?'Você já recebeu a recompensa de hoje neste modo (só a 1ª vitória do dia paga).':m.motivo==='derrota'?'Sem recompensa: neste modo só a 1ª vitória do dia paga.':'Sem recompensa nesta partida (repetida contra a mesma pessoa).')}
  else{
-  partes.push(`+${m.moedas} moedas`);
+  if(m.moedas>0)partes.push(`+${m.moedas} moedas`);
   if(m.heroi)partes.push(m.heroi.maxed?`${nome(m.heroi.id)} no nível máximo`:`${nome(m.heroi.id)} +${m.heroi.ganho} XP${m.heroi.ups?` · NÍVEL ${m.heroi.lv}!`:''}`);
-  if(m.conta)partes.push(`conta +${m.conta.ganho} XP${m.conta.ups?` · NÍVEL ${m.conta.lv}!`:''}`);
+  if(m.conta)partes.push(`conta +${m.conta.ganho} XP${m.primeira?' (1ª vitória do dia: em dobro)':''}${m.conta.ups?` · NÍVEL ${m.conta.lv}!`:''}`);
  }
  const txt='Servidor: '+partes.join(' · ');
  try{const el=document.getElementById('resultText');if(el&&!/Servidor:/.test(el.textContent))el.textContent=el.textContent+' '+txt}catch{}
@@ -58,5 +64,5 @@ async function acao(nome,id){
   return r||{ok:false};
  }catch{return{ok:false,erro:'offline'}}
 }
-window.ProgSrv={ativo,temConta,aplicar,premio,acao,hoje:()=>hojeSrv,ultimo:()=>ultimo};
+window.ProgSrv={ativo,temConta,aplicar,premio,acao,primeiraVitoriaDisponivel,hoje:()=>hojeSrv,ultimo:()=>ultimo};
 })();
