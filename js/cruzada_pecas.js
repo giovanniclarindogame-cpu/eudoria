@@ -13,25 +13,40 @@
 if(typeof prepareArenaMode==='undefined'||typeof stepArenaMode==='undefined'||typeof integratedDepth==='undefined')return;
 const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=414,BAND_MID=(BAND_TOP+BAND_BOT)/2;
 // números de equilíbrio (simulação: tests/simulacao-cruzada-v88.cjs)
-const CFG={maxSolo:3,maxDupla:4,laser:.17,laje:.10,erro:.06,ondas:1.7,capHp:2.5,capDmg:1.45,bomba:1.3,cura:0,curaPrisma:.04,curaSelo:.03,duo:1.6,trickle:7.5,trickleMax:5};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
+const CFG={jato:.17,sino:.15,poca:.035,maxSolo:3,maxDupla:4,laser:.17,laje:.10,erro:.06,ondas:1.7,capHp:2.5,capDmg:1.45,bomba:1.3,cura:0,curaPrisma:.04,curaSelo:.03,duo:1.6,trickle:7.5,trickleMax:5};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
 const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
-const SELOS=[
- {bit:1,arte:'selo_arquivo',nome:'Selo do Arquivo',cor:'#78d7ff'},
- {bit:2,arte:'selo_arsenal',nome:'Selo do Arsenal',cor:'#ffb983'}
-];
-const SALAS={
- galeria:{nome:'Galeria dos Raios',limite:2310,porta:2230,ondas:[[520,['g','g','r','g','g','r']],[1130,['g','r','g','b','r','g','g']],[1800,['b','g','r','g','r','b','g','g']]]},
- encruzilhada:{nome:'Encruzilhada Imperial',limite:1100,foco:660,ondas:[]},
- arquivo:{nome:'Arquivo Cristalino',limite:1640,selo:1,altar:1180,saida:1500,ondas:[[520,['r','g','r','g','g','b','r']]]},
- arsenal:{nome:'Arsenal Imperial',limite:1970,selo:2,altar:1510,saida:1810,ondas:[[560,['b','g','g','r','g','g']],[1100,['r','b','g','r','b','g','g','r']]]},
- trono:{nome:'Antecâmara do Trono',limite:1460,ondas:[]}
+const ONDAS_G=[[520,['g','g','r','g','g','r']],[1130,['g','r','g','b','r','g','g']],[1800,['b','g','r','g','r','b','g','g']]];
+const CAMPS={
+ zorvath:{dir:'cruzada_zorvath_v88',rotulo:'Capitão Cristalino',alias:{},
+  selos:[{bit:1,arte:'selo_arquivo',nome:'Selo do Arquivo',cor:'#78d7ff'},{bit:2,arte:'selo_arsenal',nome:'Selo do Arsenal',cor:'#ffb983'}],
+  salas:{
+   galeria:{nome:'Galeria dos Raios',limite:2310,porta:2230,ondas:ONDAS_G},
+   encruzilhada:{nome:'Encruzilhada Imperial',limite:1100,foco:660,ondas:[]},
+   arquivo:{nome:'Arquivo Cristalino',limite:1640,selo:1,altar:1180,saida:1500,ondas:[[520,['r','g','r','g','g','b','r']]]},
+   arsenal:{nome:'Arsenal Imperial',limite:1970,selo:2,altar:1510,saida:1810,ondas:[[560,['b','g','g','r','g','g']],[1100,['r','b','g','r','b','g','g','r']]]},
+   trono:{nome:'Antecâmara do Trono',limite:1460,ondas:[]}},
+  planos:{
+   galeria:[{tipo:'lasers',x0:930,x1:1370,n:5},{tipo:'lasers',x0:1560,x1:2000,n:5}],
+   arquivo:[{tipo:'prismas',x:760,depois:1}],
+   arsenal:[{tipo:'rachaduras',x0:200,x1:1900,passo:90,evita:[1510,1810]}],
+   trono:[{tipo:'capitao',x:680,portaX:1300}]}},
+ // A Forja Rubra (Kuroen): armadilhas e enigmas próprios — fendas em xadrez, sinos que badalam, poças de lava e o Mini-Kuroen
+ kuroen:{dir:'cruzada_forja_v89',rotulo:'Mini-Kuroen',alias:{porta_fechada:'portao_fechado',porta_aberta:'portao_aberto'},
+  selos:[{bit:1,arte:'selo_galeria',on:'selo_galeria_rubi',nome:'Selo dos Sinos',cor:'#ff9a4a'},{bit:2,arte:'selo_patio',on:'selo_patio_rubi',nome:'Selo do Pátio',cor:'#ff5a3a'}],
+  salas:{
+   galeria:{nome:'Galeria das Brasas',limite:2310,porta:2230,ondas:ONDAS_G},
+   encruzilhada:{nome:'Encruzilhada da Forja',limite:1100,foco:660,ondas:[]},
+   arquivo:{nome:'Sala dos Sinos',limite:1640,selo:1,altar:1180,saida:1500,ondas:[[520,['r','g','r','g','g','b','r']]]},
+   arsenal:{nome:'Pátio de Cinzas',limite:1970,selo:2,altar:1510,saida:1810,ondas:[[560,['b','g','g','r','g','g']],[1100,['r','b','g','r','b','g','g','r']]]},
+   trono:{nome:'Salão do Mestre',limite:1460,ondas:[]}},
+  planos:{
+   galeria:[{tipo:'jatos',x0:930,x1:2000,passo:120}],
+   arquivo:[{tipo:'sinos',pos:[640,820,1000],depois:1,portaX:1090}],
+   arsenal:[{tipo:'brasas',evita:[1510,1810]}],
+   trono:[{tipo:'capitao',variante:'mestre',x:680,portaX:1300}]}}
 };
-const PLANOS={
- galeria:[{tipo:'lasers',x0:930,x1:1370,n:5},{tipo:'lasers',x0:1560,x1:2000,n:5}],
- arquivo:[{tipo:'prismas',x:760,depois:1}],
- arsenal:[{tipo:'rachaduras',x0:200,x1:1900,passo:90,evita:[1510,1810]}],
- trono:[{tipo:'capitao',x:680,portaX:1300}]
-};
+let CAMP=CAMPS.zorvath,SELOS=CAMP.selos,SALAS=CAMP.salas,PLANOS=CAMP.planos,DIR=CAMP.dir;
+function usarCampanha(id){CAMP=CAMPS[id]||CAMPS.zorvath;SELOS=CAMP.selos;SALAS=CAMP.salas;PLANOS=CAMP.planos;DIR=CAMP.dir}
 const ENTRADA_Y=BAND_TOP+12, ALTAR_Y=BAND_MID+24;
 const FADE=.44, TRANSICAO=FADE*2;
 const inStage=()=>modeRun&&modeRun.id==='stage'&&modeRun.stage;
@@ -40,7 +55,7 @@ const humanos=(S,vivos)=>vivos.filter(a=>S.servidor?!a.srvBot:a===p);
 function aviso(big,small){   // mesmo cartaz da fase (#arcBanner)
  let el=document.getElementById('arcBanner');
  if(!el){el=document.createElement('div');el.id='arcBanner';el.setAttribute('role','status');const bt=document.getElementById('battle');if(!bt)return;bt.appendChild(el)}
- el.className='';void el.offsetWidth;const art=img('faixa');el.innerHTML=art?`<div class="czf" style="background-image:url(assets/cruzada_zorvath_v88/faixa.webp?v=1)"><b>${big}</b>${small?`<small>${small}</small>`:''}</div>`:`<b>${big}</b>${small?`<small>${small}</small>`:''}`;el.className='show go';
+ el.className='';void el.offsetWidth;const art=img('faixa');el.innerHTML=art?`<div class="czf" style="background-image:url(assets/${DIR}/faixa.webp?v=1)"><b>${big}</b>${small?`<small>${small}</small>`:''}</div>`:`<b>${big}</b>${small?`<small>${small}</small>`:''}`;el.className='show go';
 }
 function dano(a,pc,fonte){   // dano de ambiente: o dono é o "fantasma" da fase (equipe 1)
  try{const n=Math.round(a.max*pc);if(fonte&&a.inv>0)return;const P=modeRun.stage.pecas;hit(a,n,(P&&P.dono)||b,0,0)}catch(e){}
@@ -48,9 +63,11 @@ function dano(a,pc,fonte){   // dano de ambiente: o dono é o "fantasma" da fase
 
 /* ------------------------------ montagem ------------------------------ */
 function montar(def,sala='galeria'){
- if(def.id!=='zorvath')return null;
+
+ if(!CAMPS[def.id])return null;
+ usarCampanha(def.id);
  let plano=PLANOS[sala]||[];
- if(/[?&]sempecas=1/.test(location.search))plano=plano.filter(q=>!['lasers','rachaduras'].includes(q.tipo));   // só para a simulação de equilíbrio (compara com/sem armadilhas)
+ if(/[?&]sempecas=1/.test(location.search))plano=plano.filter(q=>!['lasers','rachaduras','jatos','brasas'].includes(q.tipo));   // só para a simulação de equilíbrio (compara com/sem armadilhas)
  const P={t:0,pecas:[],dono:(typeof b!=='undefined'?b:null)};   // dono do dano de ambiente: o "fantasma" da fase (b no começo)
  for(const q of plano){
   if(q.tipo==='lasers'){
@@ -68,8 +85,17 @@ function montar(def,sala='galeria'){
     for(let r=0;r<3;r++)lajes.push({x,y:BAND_TOP+(r+.5)*(BAND_BOT-BAND_TOP)/3,e:0,t:0,boom:0,rest:0,i:lajes.length});
    }
    P.pecas.push({...q,lajes});
+  }else if(q.tipo==='jatos'){
+   const fendas=[];let k=0;   // fendas em xadrez: um grupo avisa e jorra, depois o outro — a segurança é trocar de casa
+   for(let x=q.x0;x<=q.x1;x+=q.passo){for(let r=0;r<3;r++)fendas.push({x:x+(r%2?q.passo/2:0),y:BAND_TOP+(r+.5)*(BAND_BOT-BAND_TOP)/3,g:(k+r)%2,e:0,i:fendas.length,hit:null});k++}
+   P.pecas.push({...q,fendas,periodo:3.6,tempo:0});
+  }else if(q.tipo==='sinos'){
+   const sinos=q.pos.map((x,i)=>({x,y:BAND_MID+(i===1?-30:32),i,off:i*1.45,prog:0,mudo:false,tocou:-1}));
+   P.pecas.push({...q,sinos,estado:'espera',tm:0,aberta:false,periodo:4.4});
+  }else if(q.tipo==='brasas'){
+   P.pecas.push({...q,pocas:[],cd:1.2});
   }else if(q.tipo==='capitao'){
-   P.pecas.push({...q,estado:'espera',chefe:null,tm:0,bombT:4,aberta:false});
+   P.pecas.push({...q,estado:'espera',chefe:null,tm:0,bombT:4,aberta:false,rage:0,ciclo:0});
   }
  }
  return P;
@@ -87,7 +113,7 @@ function portais(S){
 }
 function seloDisponivel(S,R){
  return !!(R.selo&&!(S.selos&R.selo)&&S.nextTrig>=R.ondas.length&&
-  S.pecas.pecas.every(q=>q.tipo!=='prismas'||q.aberta));
+  S.pecas.pecas.every(q=>(q.tipo!=='prismas'&&q.tipo!=='sinos')||q.aberta));
 }
 function limparSala(S){
  actors=actors.filter(a=>a.team===0);
@@ -102,7 +128,7 @@ function mudarSala(S,id){
  S.camX=R.foco??640;S.pecas=montar(S.def,id);S.trickle=CFG.trickle;
  const concluida=!!(S.selos&R.selo);
  S.nextTrig=concluida?R.ondas.length:0;
- if(concluida)for(const q of S.pecas.pecas)if(q.tipo==='prismas'){q.estado='ok';q.aberta=true}
+ if(concluida)for(const q of S.pecas.pecas){if(q.tipo==='prismas'){q.estado='ok';q.aberta=true}else if(q.tipo==='sinos'){q.estado='ok';q.aberta=true;q.sinos.forEach(z=>{z.mudo=true;z.prog=1})}}
  actors.forEach((a,i)=>{a.x=R.foco?R.foco+(i?55:-55):i?265:330;a.y=BAND_MID+(i?34:0);a.a=0});
  buildArenaBackground();
 }
@@ -175,7 +201,8 @@ prepareArenaMode=function(){
  NET.ids.clear();NET.cam=null;NET.first=false;
  const fade=document.getElementById('czFade');if(fade)fade.style.opacity='0';
  const S=inStage();
- if(!S||S.def.id!=='zorvath')return;
+ if(!S||!CAMPS[S.def.id])return;
+ usarCampanha(S.def.id);
  S.limiteOnda=S.duo?CFG.maxDupla:CFG.maxSolo;
  Object.assign(S,{sala:'galeria',selos:0,visita:0,transicao:null,pecas:montar(S.def)});
  S.explorar=(dt,vivos)=>explorar(S,dt,vivos);
@@ -187,6 +214,9 @@ function fase(q,P,S,dt){
  if(q.tipo==='capitao')return capitao(q,P,S,dt);
  if(q.tipo==='lasers')return lasers(q,P,S,dt);
  if(q.tipo==='prismas')return prismas(q,P,S,dt);
+ if(q.tipo==='jatos')return jatos(q,P,S,dt);
+ if(q.tipo==='sinos')return sinos(q,P,S,dt);
+ if(q.tipo==='brasas'&&!(S.selos&SALAS[S.sala].selo))return brasas(q,P,S,dt);
  if(q.tipo==='rachaduras'&&!(S.selos&SALAS[S.sala].selo))return rachaduras(q,P,S,dt);
 }
 
@@ -197,9 +227,9 @@ function capitao(q,P,S,dt){
   if(S.phase==='walk'&&lead>=q.x&&window.ArcadeAPI){
    q.estado='luta';S.phase='capitao';S.lockCx=q.portaX-300;
    for(const a of alvos())a.pecaAlvo=null;
-   aviso('CAPITÃO CRISTALINO','Guardião do portão do trono');
+   aviso(q.variante==='mestre'?'MINI-KUROEN':'CAPITÃO CRISTALINO',q.variante==='mestre'?'O mestre da forja barra o salão':'Guardião do portão do trono');
    const a=ArcadeAPI.spawnMob('e',Math.min(q.portaX-80,S.camX+360),BAND_MID);
-   if(a){a.max=a.hp=Math.round(a.max*CFG.capHp);a.r+=6;a.label='Capitão Cristalino';const m=a.mob;m.cfg={...m.cfg,dmg:m.cfg.dmg*CFG.capDmg,cd:m.cfg.cd*.75};m.chefe=true;q.chefe=a;q.bombT=4}
+   if(a){a.max=a.hp=Math.round(a.max*CFG.capHp);a.r+=6;a.label=CAMP.rotulo;const m=a.mob;m.cfg={...m.cfg,dmg:m.cfg.dmg*CFG.capDmg,cd:m.cfg.cd*.75};m.chefe=true;q.chefe=a;q.bombT=4;q.base={dmg:m.cfg.dmg,cd:m.cfg.cd};q.rage=0;q.ciclo=0}
   }
   return;
  }
@@ -207,20 +237,32 @@ function capitao(q,P,S,dt){
   const a=q.chefe;
   if(a&&a.hp>0&&actors.includes(a)){
    q.bombT-=dt;
+   if(q.variante==='mestre'&&q.rage>0){   // Lâmina Rubra: golpes mais fortes e mais rápidos por alguns segundos
+    q.rage-=dt;if(q.rage<=0){q.rage=0;a.mob.cfg={...a.mob.cfg,...q.base}}
+   }
    if(q.bombT<=0){
-    q.bombT=6.5;a.mob.czChuva=1;a.mob.windup=0;a.moving=false;
-    try{float(a.x,a.y-70,'CHUVA DE CRISTAIS','#e0b0ff')}catch{}
+    q.bombT=6.5;q.ciclo++;
+    if(q.variante==='mestre'&&q.ciclo%2===0){
+     q.rage=4.2;a.mob.cfg={...a.mob.cfg,dmg:q.base.dmg*1.55,cd:q.base.cd*.6};
+     try{float(a.x,a.y-70,'LÂMINA RUBRA','#ff8a3a');ring(a.x,a.y,90,'#ff7a2a',.5)}catch{}
+    }else{
+     a.mob.czChuva=1;a.mob.windup=0;a.moving=false;
+     try{float(a.x,a.y-70,q.variante==='mestre'?'RASTRO DE BRASAS':'CHUVA DE CRISTAIS',q.variante==='mestre'?'#ffb070':'#e0b0ff')}catch{}
+    }
    }
    const antes=a.mob.czChuva||0;
    a.mob.czChuva=Math.max(0,antes-dt);
    if(antes>.33&&a.mob.czChuva<=.33){
-    for(const t of alvos())for(let k=0;k<2;k++)S.bombs.push({x:Math.max(40,t.x+(Math.random()-.5)*150),y:Math.min(BAND_BOT-6,Math.max(BAND_TOP+6,t.y+(Math.random()-.5)*90)),t:1.15,dur:1.15,r:74,dmg:a.mob.cfg.dmg*1.2*CFG.bomba,owner:a});
+    if(q.variante==='mestre'){   // rastro: fileira de brasas que sai do mestre em direção a cada herói
+     for(const t of alvos()){const dir=t.x>=a.x?1:-1,ly=Math.min(BAND_BOT-6,Math.max(BAND_TOP+6,t.y));
+      for(let k=0;k<5;k++)S.bombs.push({x:Math.max(40,a.x+dir*(80+k*82)),y:ly+(k%2?10:-10),t:.9+k*.16,dur:.9+k*.16,r:62,dmg:a.mob.cfg.dmg*.9*CFG.bomba,owner:a})}
+    }else for(const t of alvos())for(let k=0;k<2;k++)S.bombs.push({x:Math.max(40,t.x+(Math.random()-.5)*150),y:Math.min(BAND_BOT-6,Math.max(BAND_TOP+6,t.y+(Math.random()-.5)*90)),t:1.15,dur:1.15,r:74,dmg:a.mob.cfg.dmg*1.2*CFG.bomba,owner:a});
    }
   }else{
    q.estado='fim';q.tm=0;q.aberta=true;S.phase='fim';
    S.proj=[];S.bombs=[];
    for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*.2);
-   aviso('PORTÃO DO TRONO ABERTO','O Zorvath aguarda na Caçada');
+   if(q.variante==='mestre')aviso('SALÃO DO MESTRE LIVRE','Kuroen aguarda na Caçada');else aviso('PORTÃO DO TRONO ABERTO','O Zorvath aguarda na Caçada');
   }
   if(!q.aberta)for(const t of alvos())if(t.x>q.portaX-30)t.x=q.portaX-30;
   return;
@@ -335,7 +377,80 @@ function rachaduras(q,P,S,dt){
   }
  }
 }
-// o aliado bot anda até o prisma que a peça mandar (só enquanto o puzzle pede ajuda)
+
+/* ---- Forja Rubra ---- */
+// Jatos: fendas no chão em xadrez. Um grupo brilha (aviso), depois jorra; em seguida o outro. Fique numa casa que não jorra.
+function faseFenda(q,f){
+ const u=((q.tempo%q.periodo)+q.periodo)%q.periodo,ini=f.g?1.45:0;
+ if(u>=ini&&u<ini+1)return 1;if(u>=ini+1&&u<ini+1.45)return 2;return 0;
+}
+function jatos(q,P,S,dt){
+ if(S.phase==='fight'){q.tempo=0;for(const f of q.fendas){f.e=0;f.hit=null}return}
+ q.tempo+=dt;
+ for(const f of q.fendas){
+  const e=faseFenda(q,f);
+  if(e===2){
+   if(f.e!==2)f.hit=new Set();
+   for(const a of alvos()){if(f.hit.has(a))continue;if(Math.hypot(a.x-f.x,(a.y-f.y)*1.3)<46){f.hit.add(a);dano(a,CFG.jato,true)}}
+  }
+  f.e=e;
+ }
+}
+// Sinos: cada sino badala num ritmo; fique ao pé dele enquanto está calmo (≈1,6 s) para silenciá-lo, mas saia antes da badalada.
+const faseSino=(q,z,t)=>((t+z.off)%q.periodo+q.periodo)%q.periodo;
+function sinos(q,P,S,dt){
+ const vivos=alvos(),condutores=humanos(S,vivos);
+ const lead=Math.max(0,...(condutores.length?condutores:vivos).map(a=>a.x));
+ if(q.estado==='espera'){
+  if(S.phase==='walk'&&S.nextTrig>=q.depois&&lead>=q.pos[0]-420){
+   q.estado='ativo';q.tm=0;S.phase='puzzle';S.lockCx=q.pos[1]+40;
+   aviso('SALA DOS SINOS','Silencie os três sinos ficando ao pé de cada um');
+  }
+  return;
+ }
+ if(q.estado==='ativo'){
+  q.tm+=dt;
+  for(const z of q.sinos){
+   const u=faseSino(q,z,P.t),ciclo=Math.floor((P.t+z.off)/q.periodo);
+   if(u>=3.7&&z.tocou!==ciclo){   // badalada: onda de choque ao redor do sino
+    z.tocou=ciclo;
+    if(!z.mudo){for(const a of vivos)if(Math.hypot(a.x-z.x,(a.y-z.y)*1.3)<104)dano(a,CFG.sino,true);try{ring(z.x,z.y,104,'#ff9a4a',.45)}catch{}}
+   }
+   if(!z.mudo&&u<2.9){
+    if(vivos.some(a=>Math.hypot(a.x-z.x,(a.y-z.y)*1.3)<62)){z.prog=Math.min(1,z.prog+dt/1.6);if(z.prog>=1){z.mudo=true;try{ring(z.x,z.y,70,'#ffe2a0',.4);float(z.x,z.y-80,'SINO SILENCIADO','#ffd8a0')}catch{}}}
+   }
+  }
+  // aliado bot: vai ao pé do próximo sino calmo
+  const ali=vivos.find(a=>S.servidor?a.srvBot:a!==p);
+  if(ali){const z=q.sinos.find(k=>!k.mudo&&faseSino(q,k,P.t)<2.2);ali.pecaAlvo=z?{x:z.x,y:z.y}:null}
+  if(q.sinos.every(z=>z.mudo)){
+   q.estado='ok';q.aberta=true;S.phase='walk';S.lockCx=null;for(const z of actors)z.pecaAlvo=null;
+   for(const x of alvos())x.hp=Math.min(x.max,x.hp+x.max*CFG.curaPrisma);
+   aviso('SINOS SILENCIADOS','Siga pela passagem do fundo');
+  }
+ }
+ if(!q.aberta)for(const a of alvos())if(a.x>q.portaX-26)a.x=q.portaX-26;
+}
+// Pátio de Cinzas: brasas caem e deixam poças de lava que queimam por alguns segundos
+function brasas(q,P,S,dt){
+ const vivos=alvos(),R=SALAS[S.sala];
+ if(S.phase==='walk'&&!S.guest){
+  q.cd-=dt;
+  if(q.cd<=0&&q.pocas.length<7&&vivos.length){
+   q.cd=1.15+Math.random()*.5;
+   const t=vivos[Math.floor(Math.random()*vivos.length)];
+   const x=Math.max(60,Math.min(R.limite-60,t.x+(Math.random()-.4)*260)),y=BAND_TOP+16+Math.random()*(BAND_BOT-BAND_TOP-32);
+   if(!(q.evita||[]).some(v=>Math.abs(x-v)<90))q.pocas.push({x,y,e:1,t:0,tick:0});
+  }
+ }
+ for(const o of q.pocas){
+  o.t+=dt;
+  if(o.e===1&&o.t>=.9){o.e=2;o.t=0;try{ring(o.x,o.y,50,'#ff6a2a',.35)}catch{}}
+  else if(o.e===2){o.tick-=dt;if(o.tick<=0){o.tick=.5;for(const a of vivos)if(Math.hypot(a.x-o.x,(a.y-o.y)*1.3)<50)dano(a,CFG.poca,true)}if(o.t>=6){o.e=3;o.t=0}}
+  else if(o.e===3&&o.t>=.5)o.e=4;
+ }
+ q.pocas=q.pocas.filter(o=>o.e!==4);
+}
 
 /* ---------- aliado bot: leva dano das armadilhas como todo mundo, mas sabe escapar ---------- */
 const ehAliadoBot=a=>a&&a.team===0&&!a.mob&&(a.srvBot||(typeof p!=='undefined'&&a!==p&&!(window.__SRV&&window.__SRV.on)));
@@ -349,6 +464,9 @@ function fugaDoBot(a){
    else if(q.tipo==='rachaduras'&&!(S.selos&SALAS[S.sala].selo)){for(const l of q.lajes)if(l.e===1&&Math.hypot(x-l.x,(y-l.y)*1.4)<82+m)r+=3}
    else if(q.tipo==='prismas'&&!a.pecaAlvo&&q.estado&&q.estado!=='espera'&&q.estado!=='ok'){   // sem missão nos prismas: não pisa neles à toa
     for(const pos of q.pos)if(Math.hypot(x-pos.x,(y-pos.y)*1.15)<62+m)r+=1}
+   else if(q.tipo==='jatos'){for(const f of q.fendas)if(f.e&&Math.hypot(x-f.x,(y-f.y)*1.3)<70+m)r+=3}
+   else if(q.tipo==='sinos'&&q.estado==='ativo'){for(const z of q.sinos)if(!z.mudo&&faseSino(q,z,P.t)>=2.5&&Math.hypot(x-z.x,(y-z.y)*1.3)<118+m)r+=3}
+   else if(q.tipo==='brasas'){for(const o of q.pocas)if(o.e===1||o.e===2)if(Math.hypot(x-o.x,(y-o.y)*1.3)<68+m)r+=o.e===2?3:2}
   }
   for(const bm of S.bombs||[])if(Math.hypot(x-bm.x,y-bm.y)<bm.r+36+m)r+=3;
   return r;
@@ -406,11 +524,13 @@ stepArenaMode=function(dt){
 
 /* ------------------------------ desenho ------------------------------ */
 const ARTE={};
+const imgDe=(dir,n)=>{const k=dir+'/'+n;if(ARTE[k]===undefined){const im=ARTE[k]=new Image();im.src='assets/'+dir+'/'+n+'.webp?v='+(dir==='cruzada_forja_v89'?1:2)}const i=ARTE[k];return i&&i.complete&&i.naturalWidth?i:null};
 const img=n=>{const i=arte(n);return i&&i.complete&&i.naturalWidth?i:null};
 function sprite(n,x,yBase,h,alpha){const i=img(n);if(!i)return false;const w=h*i.naturalWidth/i.naturalHeight;ctx.save();if(alpha!=null)ctx.globalAlpha=alpha;ctx.drawImage(i,x-w/2,yBase-h,w,h);ctx.restore();return true}   // arte pintada (opcional): assets/cruzada_zorvath_v88/<nome>.webp
 function arte(nome){
- if(ARTE[nome]!==undefined)return ARTE[nome];
- const im=ARTE[nome]=new Image();im.src='assets/cruzada_zorvath_v88/'+nome+'.webp?v=2';
+ const arq=(CAMP.alias&&CAMP.alias[nome])||nome,k=DIR+'/'+arq;
+ if(ARTE[k]!==undefined)return ARTE[k];
+ const im=ARTE[k]=new Image();im.src='assets/'+DIR+'/'+arq+'.webp?v='+(DIR==='cruzada_forja_v89'?1:2);
  return im;
 }
 function brilho(x,y,r,cor,a){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,cor+Math.round(a*255).toString(16).padStart(2,'0'));g.addColorStop(1,cor+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore()}
@@ -443,7 +563,8 @@ function pintaPilar(q,p){
 const CEL=256;
 function celula(im,r,c,x,y,w,h,aditivo){ctx.save();if(aditivo)ctx.globalCompositeOperation='lighter';ctx.drawImage(im,c*CEL,r*CEL,CEL,CEL,x,y,w,h);ctx.restore()}
 // cada criatura: folha, escala relativa e a coluna da linha de ataque que aparece em cada quadro de "carga do disparo" (s0)
-const MOBS={'zorvath:g':{f:'mob_soldado',k:1,s0:[0,1,2,3]},'zorvath:r':{f:'mob_atirador',k:1,s0:[0,2,3,4]},'zorvath:b':{f:'mob_guarda',k:.8,s0:[0,1,2,3]},'zorvath:e':{f:'mob_capitao',k:1,s0:[0,2,3,4]}};
+const MOBS={'zorvath:g':{f:'mob_soldado',k:1,s0:[0,1,2,3]},'zorvath:r':{f:'mob_atirador',k:1,s0:[0,2,3,4]},'zorvath:b':{f:'mob_guarda',k:.8,s0:[0,1,2,3]},'zorvath:e':{f:'mob_capitao',k:1,s0:[0,2,3,4]},
+ 'kuroen:g':{d:'cruzada_forja_v89',f:'mob_alma',k:1,s0:[0,1,2,3]},'kuroen:r':{d:'cruzada_forja_v89',f:'mob_arqueiro',k:1,s0:[0,2,3,4]},'kuroen:b':{d:'cruzada_forja_v89',f:'mob_colosso',k:.8,s0:[0,1,2,3]},'kuroen:e':{d:'cruzada_forja_v89',f:'mob_kuroen',k:1,s0:[0,2,3,4]}};
 function pintaMob(c,im,pose,i,o,cfg){
  let r=0,col=0;
  if(pose==='idle'){r=0;col=i%2}else if(pose==='walk'){r=0;col=2+Math.floor(i*4/6)%4}
@@ -457,7 +578,7 @@ function pintaMob(c,im,pose,i,o,cfg){
 if(window.MobArt&&MobArt.paint){
  const pP=MobArt.paint;
  MobArt.paint=function(c,key,pose,frame,o){
-  const cfg=MOBS[key],im=cfg&&img(cfg.f);
+  const cfg=MOBS[key],im=cfg&&imgDe(cfg.d||'cruzada_zorvath_v88',cfg.f);
   if(im){pintaMob(c,im,pose,frame,o||{},cfg);return}
   return pP.apply(this,arguments);
  };
@@ -486,6 +607,37 @@ function pintaChuva(bm){
 }
 
 let P_T=0;
+
+/* ---- desenho da Forja Rubra ---- */
+function pintaFenda(f){
+ const nome=f.e===2?'fenda_jato':f.e===1?'fenda_aviso':'fenda_apagada';
+ if(f.e===1)brilho(f.x,f.y+6,46,'#ff8a3a',.25+.25*Math.sin(P_T*14));
+ if(!sprite(nome,f.x,f.y+30,f.e===2?128:92)){
+  ctx.save();ctx.globalAlpha=f.e?.9:.35;ctx.fillStyle=f.e===2?'#ffd060':f.e===1?'#ff7a2a':'#3a1208';ctx.beginPath();ctx.ellipse(f.x,f.y+8,32,12,0,0,TAU);ctx.fill();
+  if(f.e===2)ctx.fillRect(f.x-14,f.y-90,28,96);ctx.restore();
+ }
+ if(f.e===2)brilho(f.x,f.y-30,80,'#ffb050',.35);
+}
+function pintaSino(q,z){
+ const u=faseSino(q,z,P_T),aviso=!z.mudo&&u>=2.9,toque=!z.mudo&&u>=3.7&&u<4.1;
+ ctx.save();ctx.strokeStyle=z.mudo?'#7a6a58':aviso?'#ff7a3a':'#ffc070';ctx.globalAlpha=z.mudo?.35:.6+.25*Math.sin(P_T*5);ctx.lineWidth=2;
+ ctx.beginPath();ctx.ellipse(z.x,z.y+4,62,24,0,0,TAU);ctx.stroke();
+ if(!z.mudo&&z.prog>0){ctx.strokeStyle='#ffe2a0';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(z.x,z.y+4,62,24,0,-Math.PI/2,-Math.PI/2+TAU*z.prog);ctx.stroke()}
+ if(aviso){ctx.strokeStyle='#ff5a2a';ctx.globalAlpha=.3+.4*((u-2.9)/.8);ctx.setLineDash([8,6]);ctx.beginPath();ctx.ellipse(z.x,z.y+4,104,40,0,0,TAU);ctx.stroke()}
+ ctx.restore();
+ if(toque)brilho(z.x,z.y,120,'#ffb060',.4);
+ const nm=(aviso||toque)?'sino_'+z.i+'_tocando':'sino_'+z.i+'_apagado';
+ if(!sprite(nm,z.x,z.y+34,112,z.mudo?.6:1)){cristal(z.x,z.y+10,56,20,'#ffb060',aviso?1:.3)}
+}
+function pintaPoca(o){
+ const k=o.e===1?Math.min(1,o.t/.9):1;
+ if(o.e===1){ctx.save();ctx.globalAlpha=.3+.4*k;ctx.strokeStyle='#ff7a2a';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.ellipse(o.x,o.y+4,50,20,0,0,TAU);ctx.stroke();ctx.restore()}
+ const a=o.e===3?1-o.t/.5:o.e===1?.55+.3*k:1;
+ if(!sprite(o.e===1?'poca_seca':'poca_cheia',o.x,o.y+30,76,Math.max(0,a))){
+  ctx.save();ctx.translate(o.x,o.y+4);ctx.scale(1,.42);ctx.globalAlpha=Math.max(0,a)*.8;ctx.fillStyle=o.e===1?'#6a2410':'#ff6a1a';ctx.beginPath();ctx.arc(0,0,48,0,TAU);ctx.fill();ctx.restore();
+ }
+ if(o.e===2)brilho(o.x,o.y,60,'#ff8a3a',.18);
+}
 function pintaPrisma(q,p){
  const ativo=q.estado==='entrada';
  const confirmado=(q.confirmados||0)&(1<<p.i);
@@ -554,7 +706,7 @@ function pintaPortal(q,selos){
  }
  ctx.restore();
  if(q.destino==='trono'){
-  SELOS.forEach((s,i)=>sprite(s.arte,q.x+(i===0?-62:62),base-14,38,selos&s.bit?1:.28));
+  SELOS.forEach((s,i)=>sprite((selos&s.bit&&s.on)||s.arte,q.x+(i===0?-62:62),base-14,38,selos&s.bit?1:.28));
  }
 }
 function pintaSelo(R){
@@ -615,8 +767,11 @@ integratedDepth=function(){
     for(const p of q.pos)list.push({kind:'cz-prisma',y:p.y,priority:1,paint(){pintaPrisma(q,p)}});
 
    }
+   else if(q.tipo==='jatos')for(const f of q.fendas)list.push({kind:'cz-fenda',y:f.y+(f.e===2?34:0),priority:1,paint(){pintaFenda(f)}});
+   else if(q.tipo==='sinos')for(const z of q.sinos)list.push({kind:'cz-sino',y:z.y+8,priority:1,paint(){pintaSino(q,z)}});
+   else if(q.tipo==='brasas'&&!(S.selos&SALAS[S.sala].selo))for(const o of q.pocas)list.push({kind:'cz-poca',y:o.y-34,priority:0,paint(){pintaPoca(o)}});
    else if(q.tipo==='capitao'){
-    if(q.aberta)list.push({kind:'cz-trono',y:BAND_TOP-15,priority:0,paint(){pintaTrono(q.portaX,P.t)}});
+    if(q.aberta&&S.def.id==='zorvath')list.push({kind:'cz-trono',y:BAND_TOP-15,priority:0,paint(){pintaTrono(q.portaX,P.t)}});
     list.push({kind:'cz-porta2',y:BAND_TOP-14,priority:0,paint(){pintaPorta(q,q.portaX,q.aberta)}});
    }
    else if(q.tipo==='rachaduras'&&!(S.selos&SALAS[S.sala].selo))for(const l of q.lajes)list.push({kind:'cz-laje',y:l.y-30,priority:0,paint(){pintaLaje(l)}});
@@ -630,7 +785,9 @@ integratedDepth=function(){
  }catch(e){return list}
 };
 
-const NOMES_ARTE=['avatar_capitao','mob_soldado','mob_atirador','mob_guarda','mob_capitao','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...SELOS.map(s=>s.arte),...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])];
+const NOMES_ZOR=['avatar_capitao','mob_soldado','mob_atirador','mob_guarda','mob_capitao','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...SELOS.map(s=>s.arte),...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])];
+const NOMES_FORJA=['avatar_kuroen','mob_alma','mob_arqueiro','mob_colosso','mob_kuroen','fenda_apagada','fenda_aviso','fenda_jato','poca_seca','poca_cheia','porta_fechada','porta_aberta','faixa','selo_galeria','selo_galeria_rubi','selo_patio','selo_patio_rubi',...[0,1,2].flatMap(i=>['sino_'+i+'_apagado','sino_'+i+'_tocando'])];
+const nomesArte=()=>CAMP===CAMPS.kuroen?NOMES_FORJA:NOMES_ZOR;
 
 /* ---------- convidado (Cruzada online): o navegador só espelha o que o servidor manda ---------- */
 const NET={ids:new Map(),cam:null};
@@ -669,7 +826,7 @@ function netAplica(cz){
  const vistos=new Set();
  for(const d of cz.mo){
   const id=d[0];vistos.add(id);let a=NET.ids.get(id);
-  if(!a){a=window.ArcadeAPI&&ArcadeAPI.spawnMob(d[5],d[1],d[2],{small:!!d[6]});if(!a)continue;if(d[11]){a.label='Capitão Cristalino';a.r+=6;a.mob.chefe=true}a.mob.entered=true;a.inv=0;NET.ids.set(id,a)}
+  if(!a){a=window.ArcadeAPI&&ArcadeAPI.spawnMob(d[5],d[1],d[2],{small:!!d[6]});if(!a)continue;if(d[11]){a.label=CAMP.rotulo;a.r+=6;a.mob.chefe=true}a.mob.entered=true;a.inv=0;NET.ids.set(id,a)}
   a.x=d[1];a.y=d[2];a.hp=d[3];a.max=d[4];const m=a.mob;m.face=d[7]?Math.PI:0;m.netPose={name:d[8],i:d[9]};m.shield=d[12];m.flash=d[13]?.1:0;m.t=d[14];m.netEntrada=d[15];
  }
  for(const [id,a] of [...NET.ids]){
@@ -713,6 +870,9 @@ function pack(){
   if(q.tipo==='prismas')return{es:q.estado,i:q.idx,c:q.confirmados||0,l:q.pos.map(p=>Math.round(p.lit*100)/100),a:q.aberta?1:0};
   if(q.tipo==='rachaduras')return{l:(modeRun.stage.selos&SALAS[modeRun.stage.sala].selo)?[]:q.lajes.filter(l=>l.e>0).map(l=>[l.i,l.e,Math.round(l.t*100)/100,Math.round(l.boom*100)/100])};
   if(q.tipo==='capitao')return{es:q.estado,a:q.aberta?1:0};
+  if(q.tipo==='jatos')return{e:q.fendas.map(f=>f.e)};
+  if(q.tipo==='sinos')return{es:q.estado,a:q.aberta?1:0,s:q.sinos.map(z=>z.mudo?2:Math.round(z.prog*100)/100)};
+  if(q.tipo==='brasas')return{p:(modeRun.stage.selos&SALAS[modeRun.stage.sala].selo)?[]:q.pocas.map(o=>[Math.round(o.x),Math.round(o.y),o.e,Math.round(o.t*100)/100])};
   return{}})};
 }
 function aplica(d){
@@ -723,7 +883,10 @@ function aplica(d){
   else if(q.tipo==='prismas'){q.estado=x.es;q.idx=x.i;q.confirmados=x.c||0;q.pos.forEach((p,k)=>{p.lit=x.l[k]||0});q.aberta=!!x.a}
   else if(q.tipo==='rachaduras'){for(const l of q.lajes){l.e=0;l.t=0;l.boom=0}for(const d of x.l){const l=q.lajes[d[0]];if(l){l.e=d[1];l.t=d[2];l.boom=d[3]}}}
   else if(q.tipo==='capitao'){q.estado=x.es;q.aberta=!!x.a}
+  else if(q.tipo==='jatos'){q.fendas.forEach((f,k)=>{f.e=x.e[k]|0})}
+  else if(q.tipo==='sinos'){q.estado=x.es;q.aberta=!!x.a;q.sinos.forEach((z,k)=>{const v=x.s[k];z.mudo=v===2;z.prog=v===2?1:v||0})}
+  else if(q.tipo==='brasas'){q.pocas=(x.p||[]).map(d=>({x:d[0],y:d[1],e:d[2],t:d[3],tick:0}))}
  });
 }
-window.CruzadaPecas={irPara:id=>{const S=inStage();if(S)mudarSala(S,id)},SALAS,ENTRADA_Y,ALTAR_Y,portais,netSala,imagens:()=>NOMES_ARTE.map(arte),netAplica,pack,aplica,CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
+window.CruzadaPecas={irPara:id=>{const S=inStage();if(S)mudarSala(S,id)},ENTRADA_Y,ALTAR_Y,portais,netSala,imagens:()=>nomesArte().map(arte),usarCampanha,CAMPS,get SALAS(){return SALAS},netAplica,pack,aplica,CFG,PLANOS,montar,estadoPilar,get P(){return inStage()?modeRun.stage.pecas:null}};
 })();

@@ -46,6 +46,9 @@ const ELITE={
  hadrion:{name:'Espectro Chorão',kind:'homing',hair:'crown',extras:['halo'],desc:'Dispara almas que perseguem.'},
  genesis:{name:'Armadura Alquímica',kind:'shield',hair:'bald',extras:['hat'],desc:'Escudo que absorve os primeiros golpes.'}
 };
+// campanhas da Cruzada: cada uma é uma marcha por salas (js/cruzada_pecas.js) até o mini-chefe
+const CRUZ_DIR={zorvath:'cruzada_zorvath_v88',kuroen:'cruzada_forja_v89'};
+const ehCruz=id=>!!CRUZ_DIR[id];
 const eliteOf=def=>ELITE[def.id]||ELITE.zorvath;
 const RANGED_KINDS=['volley','homing','bomb'];
 const TYPES={
@@ -110,7 +113,7 @@ function newStage(def,team){
 function spawnMob(type,x,y,opt={}){
  const small=!!opt.small,el=eliteOf(S.def),isE=type==='e';
  let cfg=small?{...TYPES.g,hp:45,scale:1.5,r:12,speed:112,dmg:18,reach:42}:TYPES[type];
- const ajuste=S.def.id==='zorvath'&&LEGIAO[type];
+ const ajuste=ehCruz(S.def.id)&&LEGIAO[type];
  if(ajuste)cfg={...cfg,hp:cfg.hp*ajuste.hp,dmg:cfg.dmg*ajuste.dmg};
  const th=theme(S.def),L=mobLooks(S.def)[small?0:typeIndex[type]];
  const a=actor(x,y,[],S.def.color||'#c04bff');
@@ -354,7 +357,7 @@ function drawMob(a){
  ctx.restore();
  if(a.hp>0&&a.max>0&&!m.chefe){
   const w=m.small?24:m.type==='b'?42:34;
-  const y=a.y+2-52*m.cfg.scale*(S.def.id==='zorvath'&&m.type==='b'?.8:1);
+  const y=a.y+2-52*m.cfg.scale*(ehCruz(S.def.id)&&m.type==='b'?.8:1);
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle='#160d2c';ctx.fillRect(-w/2,0,w,7);
   ctx.strokeStyle='#f4c6cd';ctx.lineWidth=1;ctx.strokeRect(-w/2+.5,.5,w-1,6);
@@ -407,11 +410,14 @@ const ART49={},ART_TOP=18,ART_BOT=BAND_BOT+16,ART_OV=64;
 function stageArt(id){
  const e=ART49[id];if(e)return e.tile||null;
  const im=new Image();const rec=ART49[id]={tile:null,im};
- im.onload=()=>{try{rec.tile=id.startsWith('zorvath')?im:seamless(im)}catch(err){console.warn('[Eldoria] cenário da Cruzada',id,err);return}
+ im.onload=()=>{try{rec.tile=/^(zorvath|kuroen)/.test(id)?im:seamless(im)}catch(err){console.warn('[Eldoria] cenário da Cruzada',id,err);return}
   if(inStage()&&arteDaSala(S.def)===id)buildArenaBackground();};
  im.onerror=()=>{rec.failed=true};
  const sala=id.split(':')[1];
- im.src=id==='zorvath'?'assets/cruzada_zorvath_v88/galeria.webp?v=1':
+ const camp=id.split(':')[0];
+ if(camp==='kuroen'){const SC={kuroen:'galeria_brasas',galeria:'galeria_brasas',encruzilhada:'encruzilhada_forja',arquivo:'galeria_brasas',arsenal:'patio_cinzas',trono:'salao_mestre'};
+  im.src='assets/cruzada_forja_v89/'+SC[sala||'galeria']+'.webp?v=1'}
+ else im.src=id==='zorvath'?'assets/cruzada_zorvath_v88/galeria.webp?v=1':
    sala&&sala!=='trono'?'assets/cruzada_zorvath_v88/'+sala+'.webp?v='+(sala==='encruzilhada'?2:1):'assets/cruzada_v49/'+(sala?'zorvath':id)+'.webp?v=1';
  return null;
 }
@@ -445,11 +451,11 @@ function drawStageArt(g,tile,zorvath,trono){
  g.drawImage(tile,0,0,W0,2,0,0,WORLD_W,Math.ceil(top)+2);   // acima dela, o céu continua
  for(let x=0;x<WORLD_W;x+=btw)g.drawImage(tile,0,0,W0,hz,Math.floor(x),top,Math.ceil(btw)+1,bh+1);
 }
-const arteDaSala=def=>S?.sala&&def.id==='zorvath'&&S.sala!=='galeria'?'zorvath:'+S.sala:def.id;
+const arteDaSala=def=>S?.sala&&ehCruz(def.id)&&S.sala!=='galeria'?def.id+':'+S.sala:def.id;
 function buildStageBG(def){
  const th=theme(def).bg,r=rng(9173+def.id.length*131);
  const id=arteDaSala(def);
- const art=stageArt(id)||(id.startsWith('zorvath:')&&stageArt('zorvath'));
+ const art=stageArt(id)||(/^(zorvath|kuroen):/.test(id)&&stageArt(id.split(':')[0]));
  if(art){const cv=buildArtBG(def,art,th,r,!!(art===ART49[id]?.tile&&S?.sala==='trono'));cv.__art=art===ART49[id]?.tile;return cv}
  const cv=document.createElement('canvas');cv.width=WORLD_W;cv.height=WORLD_H;const g=cv.getContext('2d');
  const sky=g.createLinearGradient(0,0,0,WORLD_H*GROUND);sky.addColorStop(0,th.sky[0]);sky.addColorStop(1,th.sky[1]);g.fillStyle=sky;g.fillRect(0,0,WORLD_W,WORLD_H);
@@ -479,12 +485,12 @@ function buildStageBG(def){
 
 function buildArtBG(def,art,th,r,trono=false){
  const cv=document.createElement('canvas');cv.width=WORLD_W;cv.height=WORLD_H;const g=cv.getContext('2d');g.imageSmoothingQuality='high';
- drawStageArt(g,art,def.id==='zorvath',trono);
+ drawStageArt(g,art,ehCruz(def.id),trono);
  const yb=BAND_BOT+16;
- if(def.id==='zorvath'){g.fillStyle='#a386be';g.fillRect(0,yb-2,WORLD_W,2)}
+ if(ehCruz(def.id)){g.fillStyle=def.id==='kuroen'?'#8a3a22':'#a386be';g.fillRect(0,yb-2,WORLD_W,2)}
  const face=g.createLinearGradient(0,yb,0,yb+22);face.addColorStop(0,'rgba(0,0,0,.55)');face.addColorStop(1,'#0a0f14');g.fillStyle=face;g.fillRect(0,yb,WORLD_W,22);
  const fg=g.createLinearGradient(0,yb+22,0,WORLD_H);fg.addColorStop(0,'#0a0f14');fg.addColorStop(1,'#04070a');g.fillStyle=fg;g.fillRect(0,yb+22,WORLD_W,WORLD_H-yb-22);
- if(def.id!=='zorvath')for(let i=0;i<45;i++){const x=r()*WORLD_W,w=40+r()*110,hh=14+r()*34;g.fillStyle=th.mid;g.globalAlpha=.32;g.beginPath();g.moveTo(x,yb+60);g.lineTo(x+w*.5,yb+60-hh);g.lineTo(x+w,yb+60);g.fill();g.globalAlpha=1}
+ if(!ehCruz(def.id))for(let i=0;i<45;i++){const x=r()*WORLD_W,w=40+r()*110,hh=14+r()*34;g.fillStyle=th.mid;g.globalAlpha=.32;g.beginPath();g.moveTo(x,yb+60);g.lineTo(x+w*.5,yb+60-hh);g.lineTo(x+w,yb+60);g.fill();g.globalAlpha=1}
  const v=g.createLinearGradient(0,0,0,WORLD_H);v.addColorStop(0,'#00000040');v.addColorStop(.3,'#00000000');g.fillStyle=v;g.fillRect(0,0,WORLD_W,WORLD_H);
  cv.__art=true;return cv;
 }
@@ -495,7 +501,7 @@ const moveAntes=move;
 move=function(a,dx,dy){
  if(inStage()&&S.transicao&&a.team===0)return true;
  const blocked=moveAntes.apply(this,arguments);
- if(inStage()&&a.team===0&&S.def.id==='zorvath'){
+ if(inStage()&&a.team===0&&ehCruz(S.def.id)){
   const y=a.y;
   clampStageY(a);
   const porta=S.pecas?.pecas.find(q=>(q.tipo==='prismas'||q.tipo==='capitao')&&!q.aberta);
@@ -565,7 +571,7 @@ function stageStep(dt){
  // câmera "só para a frente"
  const lead=Math.max(...alive.map(a=>a.x));
  if(S.phase==='walk'){
-  const humanos=S.servidor&&S.def.id==='zorvath'?alive.filter(a=>!a.srvBot):[];
+  const humanos=S.servidor&&ehCruz(S.def.id)?alive.filter(a=>!a.srvBot):[];
   const retaguarda=humanos.length===2?Math.min(...humanos.map(a=>a.x))+S.viewW/2-38:Infinity;
   S.camX=Math.max(S.camX,Math.min(WORLD_W-S.viewW/2,lead+S.viewW*.12,retaguarda));
   const nextX=S.nextTrig<WAVES.length?TRIG[S.nextTrig]:BOSS_TRIG;
@@ -653,7 +659,7 @@ hit=function(t,n,o,k,an,id){
   if(m.shield<=0)ring(t.x,t.y,60,'#9ad8ff',.5);
   if(n<=0)return true;
  }
- const impacta=inStage()&&S.def.id==='zorvath'&&o?.mob&&t?.team===0;
+ const impacta=inStage()&&ehCruz(S.def.id)&&o?.mob&&t?.team===0;
  const antes=t?.hp;
  const r=prevHitFn(t,n,o,impacta?k*1.35:k,an,id);
  if(impacta&&t.hp<antes&&!t.blockFlash)t.hitReact=Math.max(t.hitReact,.28);
@@ -675,7 +681,7 @@ integratedDepth=function(){
 };
 const prevScenery=drawArenaScenery;
 drawArenaScenery=function(){
- if(!inStage()||S.def.id!=='zorvath')return prevScenery.apply(this,arguments);
+ if(!inStage()||!ehCruz(S.def.id))return prevScenery.apply(this,arguments);
  ctx.fillStyle='#140b26';ctx.fillRect(0,0,cw,ch);
  if(groundCache&&oy>0){
   ctx.drawImage(groundCache,0,0,groundCache.width,1,ox,0,groundCache.width*scale,oy+1);
@@ -758,7 +764,7 @@ endArenaMode=function(win,draw){
  let extra='';
  if(win){
   const old=save.cleared[def.id];save.cleared[def.id]=old?Math.min(old,sec):sec;
-  const idx=roster().findIndex(d=>d.id===def.id),nxt=roster()[idx+1],rival=def.id==='zorvath'?'Capitão Cristalino':def.name;
+  const idx=roster().findIndex(d=>d.id===def.id),nxt=roster()[idx+1],rival=def.id==='zorvath'?'Capitão Cristalino':def.id==='kuroen'?'Kuroen, o Incandescente':def.name;
   extra=old?(sec<old?' Novo recorde!':''):(nxt?` Fase liberada: ${nxt.name.split(',')[0]}.`:' Cruzada completa!');
   $('#resultTitle').textContent='Fase concluída!';
   $('#resultText').textContent=`Cruzada Arcade · ${rival} caiu em ${mmss(sec)}.${extra} `+$('#resultText').textContent.replace(/^[^·]*·\s*/,'');
@@ -781,6 +787,7 @@ start=function(){
   $('#battle').dataset.arena='stage';
   $('#botkit').innerHTML='';
   if(S.def.id==='zorvath')banner('A MARCHA CRISTALINA','Legião Cristalina','intro');
+  else if(S.def.id==='kuroen')banner('A FORJA RUBRA','Legião Rubra','intro');
   else banner('FASE '+(roster().findIndex(d=>d.id===S.def.id)+1),S.def.name.split(',')[0]+' · '+theme(S.def).tag,'intro');
  }
  return r;
@@ -864,7 +871,7 @@ document.addEventListener('click',e=>{
 
 /* ------------------------------ ganchos de teste ------------------------------ */
 window.ArcadeAPI={
- get S(){return S},curaFx,dropFood,THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
+ ehCruz,get S(){return S},curaFx,dropFood,THEMES,ELITE,TYPES,WAVES,BAND_TOP,BAND_BOT,TRIG,BOSS_TRIG,WORLD_W,WORLD_H,
  get save(){return load()},setSave(s){save={...load(),...s};write(save)},
  openLobby,startStage,startWave,nascerNaLateral,roster,unlocked,imagemFase(id){stageArt(id);return ART49[id].im},
  mobLooks,mobPose,spawnMob:(t,x,y,o)=>S&&spawnMob(t,x,y,o)

@@ -115,12 +115,35 @@ function abrir(){
   if(a==='marcha'){t.close();abrirMarcha();return}
   if(a==='forja'){
    if(!forjaLiberada()){const ok=await janela('/conta/cruzada2_pin',KEY2,'2ª CRUZADA · EM TESTE');if(ok)desenha();return}
-   try{toast('A Forja Rubra ainda está em construção.')}catch{}
+   t.close();abrirForja();
   }
  });
  t.addEventListener('close',()=>t.remove());
  document.body.appendChild(t);t.showModal();
 }
-window.CruzadaOnline={abrir,abrirMarcha};
+/* ---------- 2ª Cruzada (teste): entrada offline — solo ou com aliado controlado pelo jogo ---------- */
+function abrirForja(){
+ if(document.getElementById('czForja'))return;
+ const A='assets/cruzada_forja_v89/';
+ const d=document.createElement('dialog');d.id='czForja';d.className='czfj';
+ d.innerHTML=`<div class="czfj-box"><button class="czl-back" type="button" data-f="voltar"><span aria-hidden="true">←</span> Voltar</button>
+  <img class="czfj-capa" src="${A}capa_lobby.webp?v=1" alt="">
+  <div class="czfj-txt"><small>2ª CRUZADA · EM TESTE</small><h1>A Forja Rubra</h1><p>Chefe da fase: <b>Mini-Kuroen</b></p>
+  <ol><li><img src="${A}fenda_jato.webp?v=1" alt=""><div><b>Galeria das Brasas</b><small>Fendas jorram fogo em xadrez: troque de casa.</small></div></li>
+  <li><img src="${A}selo_galeria_rubi.webp?v=1" alt=""><div><b>Sala dos Sinos</b><small>Silencie os sinos entre as badaladas.</small></div></li>
+  <li><img src="${A}selo_patio_rubi.webp?v=1" alt=""><div><b>Pátio de Cinzas</b><small>Poças de lava se espalham pelo chão.</small></div></li>
+  <li><img src="${A}avatar_kuroen.webp?v=1" alt=""><div><b>Salão do Mestre</b><small>Enfrente o Mini-Kuroen.</small></div></li></ol>
+  <div class="czfj-bt"><button type="button" class="czl-start" data-f="solo">Solo</button><button type="button" class="czl-start sec" data-f="duo">Com aliado (jogo controla)</button></div>
+  <small class="czfj-nota">Versão de teste: só neste aparelho, sem online.</small></div></div>`;
+ d.addEventListener('click',e=>{
+  const b=e.target.closest('[data-f]');if(!b)return;
+  if(b.dataset.f==='voltar'){d.close();return}
+  d.close();
+  try{ArcadeAPI.setSave({sel:'kuroen',team:b.dataset.f==='duo'?'duo':'solo'});ArcadeAPI.startStage()}catch(err){console.error('[Eldoria] Forja Rubra',err);try{toast('Não consegui abrir a Forja Rubra')}catch{}}
+ });
+ d.addEventListener('close',()=>d.remove());
+ document.body.appendChild(d);d.showModal();
+}
+window.CruzadaOnline={abrir,abrirMarcha,abrirForja};
 window.CruzadaPin={forjaLiberada,liberada,pin:ler,pedir:janela,sair(){gravar('')}};
 })();

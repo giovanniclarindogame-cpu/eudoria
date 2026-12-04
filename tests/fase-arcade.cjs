@@ -167,7 +167,7 @@ const run=(p,fn,arg)=>p.evaluate(fn,arg);
   ok(out.malrath.bombs>=1&&out.malrath.bombHit,'Imediato Bombardeiro (Malrath): bomba com aviso que explode e machuca');
   ok(out.hadrion.homing,'Espectro Chorão (Hadrion): dispara almas que perseguem');
   ok(out.genesis.afterA&&out.genesis.afterB,'Armadura Alquímica (Gênesis): o escudo absorve os primeiros golpes e depois quebra');
-  ok(Object.entries(out).every(([id,r])=>r.hp===(id==='zorvath'?405:300)),'o especial tem a vida prevista para cada fase solo');
+  ok(Object.entries(out).every(([id,r])=>r.hp===(id==='zorvath'||id==='kuroen'?405:300)),'o especial tem a vida prevista para cada fase solo (Zorvath e Kuroen usam a Legião das Cruzadas)');
   ok(errs.length===0,'especiais sem erros de JavaScript '+errs.join('|'));
   await ctx.close();
  }
