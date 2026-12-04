@@ -35,14 +35,20 @@ const DICAS_CACADA=[
  'Em dupla, um chama a atenção enquanto o outro ataca.'
 ];
 const ehCacada=custom=>{try{return !!(custom&&custom.cacada)||!!(typeof modeRun!=='undefined'&&modeRun&&modeRun.hunt)||!!(window.OnlineV46&&OnlineV46.match&&OnlineV46.match.caca)}catch{return false}};
-const ehCruzada=()=>modeRun?.stage?.def?.id==='zorvath';
+const ehCruzada=()=>['zorvath','kuroen'].includes(modeRun?.stage?.def?.id);
 const DICAS_CRUZADA=[
  'Observe a ordem das luzes antes de pisar nos prismas.',
  'As linhas no piso avisam onde os pilares vão disparar.',
  'Procure os dois selos imperiais para abrir a antecâmara do trono.'
 ];
+const DICAS_FORJA=[
+ 'As fendas jorram em xadrez: troque de casa quando uma brilhar.',
+ 'Silencie cada sino enquanto está calmo e saia antes da badalada.',
+ 'Poças de lava queimam aos poucos: não fique parado no Pátio de Cinzas.',
+ 'Quando o Mini-Kuroen acender a lâmina, mantenha distância.'
+];
 function extrasModo(custom){
- if(ehCruzada())return [...Object.keys(CruzadaPecas.SALAS).map(id=>ArcadeAPI.imagemFase(id==='galeria'?'zorvath':'zorvath:'+id)),...CruzadaPecas.imagens()];
+ if(ehCruzada()){const c=modeRun.stage.def.id;return [...Object.keys(CruzadaPecas.SALAS).map(id=>ArcadeAPI.imagemFase(id==='galeria'?c:c+':'+id)),...CruzadaPecas.imagens()]}
  return ehCacada(custom)?extrasCacada():[];
 }
 const ARTE_BOSS='assets/chefes_v78/zorvath/',EXTRAS=new Map();
@@ -97,7 +103,7 @@ function mostrar(ids,custom){
  el.innerHTML=`<div class="c51-bg"></div><div class="c51-wrap">
   <header><small>${esc(custom?custom.topo:rotuloModo())}</small><b>${esc(custom?custom.titulo:'PREPARANDO A ARENA')}</b></header>
   <div class="c51-vs">${lado(esq,esq!=null?nomeHeroi(esq):'Você','left')}<div class="c51-vsx"><b>${cruz?(dir==null?'➜':'+'):'VS'}</b></div>${cruz&&dir==null?'':lado(dir,dir!=null?nomeHeroi(dir):(custom?'Rival':rivalNome),'right')}</div>
-  <div class="c51-bar"><i></i></div><p class="c51-msg">Carregando…</p><p class="c51-dica">${esc(cruz?DICAS_CRUZADA[Math.floor(Math.random()*DICAS_CRUZADA.length)]:DICAS[Math.floor(Math.random()*DICAS.length)])}</p></div>`;
+  <div class="c51-bar"><i></i></div><p class="c51-msg">Carregando…</p><p class="c51-dica">${esc(cruz?((modeRun?.stage?.def?.id==='kuroen')?DICAS_FORJA:DICAS_CRUZADA)[Math.floor(Math.random()*(modeRun?.stage?.def?.id==='kuroen'?DICAS_FORJA:DICAS_CRUZADA).length)]:DICAS[Math.floor(Math.random()*DICAS.length)])}</p></div>`;
  el.hidden=false;el.classList.remove('sai');document.body.classList.add('c51-on');
  C.on=true;
 }
