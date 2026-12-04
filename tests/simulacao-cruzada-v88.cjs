@@ -32,7 +32,7 @@ const TEAM=process.argv[2]||'solo',LV=+process.argv[3]||1,MODO=process.argv[4]||
      const porta=portas.find(q=>q.destino==='trono')||portas[0];
      const combate=sala.ondas[S.nextTrig];
      const cap=pecas()?.find(q=>q.tipo==='capitao');
-     const puzzle=pecas()?.find(q=>q.tipo==='prismas');
+     const puzzle=pecas()?.find(q=>q.tipo==='prismas'&&!q.aberta);
      const nx=porta?.x??(combate?combate[0]+25:cap?cap.x+20:puzzle?puzzle.x-400:sala.altar);
      const ny=porta?CruzadaPecas.ENTRADA_Y:combate||cap||puzzle?p.y:CruzadaPecas.ALTAR_Y;
      const fd=p.hp<p.max*.9&&S.food.find(f=>f.x>p.x-60&&f.x<nx&&f.x>S.camX-S.viewW/2+40);
