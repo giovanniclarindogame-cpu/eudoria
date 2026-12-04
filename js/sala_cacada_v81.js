@@ -62,11 +62,11 @@ function heroisLoop(){
   const cs=document.querySelectorAll('#caca81off canvas.v46-sprite');
   if(!cs.length){rafH=0;return}
   const t=performance.now()/1000;
-  cs.forEach(c=>{const g=c.getContext('2d');g.clearRect(0,0,200,200);g.save();g.translate(100,172);g.fillStyle='rgba(4,10,40,.45)';g.beginPath();g.ellipse(0,8,34,9,0,0,6.2832);g.fill();g.imageSmoothingEnabled=false;
+  cs.forEach(c=>{const g=contextoPreviaCampeao(c,200);if(!g)return;g.clearRect(0,0,200,200);g.save();g.translate(100,172);g.fillStyle='rgba(4,10,40,.45)';g.beginPath();g.ellipse(0,8,34,9,0,0,6.2832);g.fill();g.imageSmoothingEnabled=false;
    const keep=lobbyActor.skin;lobbyActor.skin=+c.dataset.skin;try{drawAnimatedFighter(g,lobbyActor,150,t)}catch{}lobbyActor.skin=keep;g.restore();
    // enquanto a arte animada de um campeão ainda baixa (o Astral demora), mostra o retrato dele no lugar
    if(!c._pronto){
-    let n=0;try{const d=g.getImageData(60,30,80,110).data;for(let i=3;i<d.length;i+=16)if(d[i]>40)n++}catch{}
+    let n=0;try{const d=g.getImageData(60*c.width/200,30*c.height/200,80*c.width/200,110*c.height/200).data;for(let i=3;i<d.length;i+=16)if(d[i]>40)n++}catch{}
     if(n>40)c._pronto=true;
     else{const id=+c.dataset.skin,im=retratos[id]||(retratos[id]=Object.assign(new Image(),{src:art(id)}));
      if(im.complete&&im.naturalWidth){const h=150,w=im.naturalWidth*h/im.naturalHeight;g.save();g.globalAlpha=.9;g.drawImage(im,100-w/2,172-h+6,w,h);g.restore()}}

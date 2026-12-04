@@ -24,6 +24,19 @@ const PORT=8813,sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(await p.evaluate(()=>!document.getElementById('czPin')&&CruzadaPin.forjaLiberada()&&/EM TESTE/.test(document.querySelector('.czs-card.forja').textContent)),'senha 3108 libera a 2ª para teste');
   await p.click('.czs-card[data-czs=marcha]');await p.waitForTimeout(500);
   ok(await p.evaluate(()=>!!document.getElementById('czEntrada')&&!document.getElementById('czSeletor')),'a 1ª Cruzada abre a tela da Marcha Cristalina');
+  await p.click('#czEntrada [data-cz-voltar]');
+  await p.evaluate(()=>CruzadaOnline.abrir());
+  await p.click('.czs-card.forja');
+  await p.locator('.czl-mode').filter({hasText:'Com aliado'}).click();
+  await p.getByRole('button',{name:'Iniciar com aliado'}).click();
+  await p.waitForFunction(()=>modeRun?.stage?.def?.id==='kuroen');
+  ok(await p.evaluate(()=>modeRun.stage.duo&&actors.filter(a=>a.team===0).length===2),'a tela da Forja inicia localmente com aliado');
+  await p.evaluate(async()=>{
+   await Promise.all(CruzadaPecas.imagens().map(im=>im.decode().catch(()=>{})));
+   window.arenaQA.begin();
+   const bot=actors.find(a=>a.team===0&&a!==window.arenaQA.player);
+   for(let quadro=0;quadro<10;quadro++)modeAI(1/60,bot);
+  });
   ok(errs.length===0,'sem erro de JavaScript: '+errs.join('|'));
  }finally{await b.close();sv.kill()}
 })();

@@ -1254,10 +1254,32 @@ function refreshLobbyDaily(){const badge=$('#lobbyFreeBadge');if(!badge||!accoun
 function saveLobbyPrefs(){try{localStorage.setItem(LOBBY_PREFS_KEY,JSON.stringify(lobbyPrefs));return true}catch{return false}}
 function lobbyMotionEnabled(){return lobbyPrefs.motion&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches}
 function applyLobbyMotion(){const el=$('#homeScreen');el.dataset.motion=lobbyMotionEnabled()?'on':'off';lobbyPainted=false}
+const canvasPreviaCampeao=new WeakSet();
+function contextoPreviaCampeao(canvas,tamanho){
+  if(!canvas)return null;
+  const g=canvas.getContext('2d');if(!g)return null;
+  // O desenho usa coordenadas lógicas fixas, mas o canvas acompanha os pixels da tela.
+  const css=Math.min(canvas.clientWidth,canvas.clientHeight);
+  const px=Math.max(tamanho,Math.min(tamanho*2,Math.round(css*Math.min(devicePixelRatio||1,3))));
+  if(canvas.width!==px||canvas.height!==px){canvas.width=px;canvas.height=px}
+  if(!canvasPreviaCampeao.has(canvas)){
+    canvas.style.imageRendering='auto';
+    const draw=g.drawImage;
+    g.drawImage=function(...args){
+      // Os pintores do combate usam amostragem pixelada. Só a prévia suaviza a ampliação.
+      this.imageSmoothingEnabled=true;
+      this.imageSmoothingQuality='high';
+      return draw.apply(this,args);
+    };
+    canvasPreviaCampeao.add(canvas);
+  }
+  g.setTransform(px/tamanho,0,0,px/tamanho,0,0);
+  return g;
+}
 function drawLobbyHero(t){
   if(appScreen!=='home'||state!=='select'||!account.profile||!$('#profileScreen').hidden||document.hidden||!$('#lobbySettings').hidden)return;
   const animated=lobbyMotionEnabled();if(lobbyPainted&&(!animated||t-lobbyPaintAt<50))return;
-  const el=$('#lobbyHero');if(!el)return;const g=el.getContext('2d');if(!g)return;
+  const g=contextoPreviaCampeao($('#lobbyHero'),440);if(!g)return;
   lobbyPaintAt=t;g.clearRect(0,0,440,440);g.save();g.translate(220,222);
   g.fillStyle='#05150d77';g.beginPath();g.ellipse(0,45,92,45,0,0,TAU);g.fill();
   const drawn=drawAnimatedFighter(g,lobbyActor,260,animated?t/1000:0);g.restore();

@@ -16,9 +16,24 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(base.salas.includes('Sala dos Sinos')&&base.salas.includes('Pátio de Cinzas')&&base.salas.includes('Salão do Mestre'),'as salas da Forja têm nomes próprios');
  const arte=await p.evaluate(async()=>{const ims=CruzadaPecas.imagens();await Promise.all(ims.map(i=>new Promise(r=>{if(i.complete)r();else{i.onload=i.onerror=r}})));return ims.filter(i=>!i.naturalWidth).map(i=>i.src)});
  ok(arte.length===0,'toda a arte da Forja carrega'+(arte.length?': '+arte.join(','):''));
+ const proj=await p.evaluate(()=>{
+  const S=modeRun.stage;
+  const arq=ArcadeAPI.spawnMob('r',450,300);
+  const golpe={x:460,y:298,vx:-300,vy:0,t:.1,owner:arq,r:9};
+  S.proj.push(golpe);
+  const item=integratedDepth().find(x=>x.kind==='arc-proj');
+  const draw=ctx.drawImage,rot=ctx.rotate;
+  let sprite=null,angulo=null;
+  ctx.drawImage=function(im,...args){sprite={src:im.src,args};return draw.call(this,im,...args)};
+  ctx.rotate=function(a){angulo=a;return rot.call(this,a)};
+  try{item?.paint()}finally{ctx.drawImage=draw;ctx.rotate=rot;S.proj=[]}
+  return {sprite,angulo};
+ });
+ ok(proj.sprite?.src.includes('fx_flecha_corte.webp')&&proj.sprite.args[0]===256&&proj.sprite.args[4]===-103&&Math.abs(proj.angulo)===Math.PI,
+  'o projétil da arqueira desenha o quadro da flecha orientado pelo voo');
  /* ---------- fendas ---------- */
  const J=await p.evaluate(()=>{
-  const S=modeRun.stage,q=S.pecas.pecas[0];S.nextTrig=9;S.trickle=1e9;S.phase='walk';
+  const S=modeRun.stage,q=S.pecas.pecas[0];S.nextTrig=9;S.trickle=1e9;S.phase='walk';S.queue=[];S.mobs=[];actors=actors.filter(a=>a.team===0);
   const f=q.fendas.find(z=>z.g===0);S.camX=f.x;p.hp=p.max;
   let vistos=new Set(),dmg=0,hp0=p.hp;const ph=hit;hit=function(t,n,o){if(t===p&&o===S.pecas.dono){dmg=dmg||n;window.__hits=(window.__hits||0)+1}return ph.apply(this,arguments)};
   for(let i=0;i<60*5;i++){p.x=f.x;p.y=f.y;p.inv=0;S.camX=f.x;for(const z of q.fendas)vistos.add(z.e);step(1/60)}hit=ph;
@@ -28,15 +43,35 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   return{vistos:[...vistos].sort().join(),pc:dmg/p.max,fora,hits:window.__hits}});
  ok(J.vistos==='0,1,2','as fendas passam por apagada, aviso e jato');
  ok(J.pc>.1&&J.pc<.3,'quem fica na fenda leva ~17% de dano: '+(J.pc*100).toFixed(1)+'%');
- const J2=await p.evaluate(()=>{ // fica entre fendas dos dois grupos, mas num vão: alterna de grupo conforme o aviso
-  const S=modeRun.stage,q=S.pecas.pecas[0];S.nextTrig=9;S.trickle=1e9;S.phase='walk';p.hp=p.max;p.inv=0;q.tempo=0;
-  let dano=0;const f0=q.fendas[0];
-  for(let i=0;i<60*8;i++){ // sempre vai para a posição de uma fenda que NÃO está em aviso/jato nem vai estar nos próximos 0,6 s
-   const seg=q.fendas.filter(z=>z.e===0).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-   const grupoAtivo=q.fendas.some(z=>z.e!==0&&z.g===seg.g);
-   if(seg&&!grupoAtivo){p.x=seg.x;p.y=seg.y}p.inv=0;const h=p.hp;step(1/60);if(p.hp<h)dano++}
-  return dano});
+ const J2=await p.evaluate(()=>{
+  const S=modeRun.stage,q=S.pecas.pecas[0],dt=1/60;
+  const casas=[q.fendas.find(z=>z.g===0),q.fendas.find(z=>z.g===1)];
+  S.nextTrig=9;S.trickle=1e9;S.phase='walk';S.proj=[];S.bombs=[];q.tempo=0;p.hp=p.max;
+  let dano=0;
+  for(let i=0;i<60*8;i++){
+   const [a,b]=casas;
+   const grupoAtivo=q.fendas.some(z=>z.g===a.g&&z.e!==0);
+   const casa=grupoAtivo?b:a;
+   p.x=casa.x;p.y=casa.y;p.inv=0;S.camX=p.x;
+   const hp=p.hp;stepArenaMode(dt);
+   if(p.hp<hp)dano++;
+  }
+  return dano;
+ });
  ok(J2===0,'trocar de grupo ao ver o aviso evita todo o dano');
+ const ondaFendas=await p.evaluate(()=>{
+  const S=modeRun.stage,q=S.pecas.pecas[0],dt=1/60,antes=q.tempo;
+  S.phase='fight';S.queue=[{t:999}];
+  const vistos=new Set();
+  for(let i=0;i<240;i++){
+   p.inv=10;stepArenaMode(dt);
+   q.fendas.forEach(f=>vistos.add(f.e));
+  }
+  S.queue=[];
+  stepArenaMode(dt);
+  return q.tempo>antes+4&&vistos.size===3&&S.phase==='walk';
+ });
+ ok(ondaFendas,'as fendas seguem com pausa, aviso e fogo durante a onda e mantêm o ciclo no fim');
  /* ---------- sinos ---------- */
  const SN=await p.evaluate(()=>{
   const S=modeRun.stage;S.transicao={destino:'arquivo',t:.43};for(let i=0;i<60;i++)step(1/60);
@@ -61,13 +96,33 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(SN2.estado==='ok'&&SN2.aberta&&SN2.mudos&&SN2.fase==='walk','silenciar os três sinos abre a passagem ('+SN2.segs.toFixed(0)+' s, dano '+(SN2.dano*100).toFixed(0)+'%)');
  const pk=await p.evaluate(()=>{const d=CruzadaPecas.pack();return JSON.stringify(d.q[0].s)});
  ok(pk==='[2,2,2]','o estado dos sinos vai pela rede');
- const L=await p.evaluate(()=>{const S=modeRun.stage;const r={};for(const id of ['galeria','arquivo','arsenal','trono']){CruzadaPecas.irPara(id);S.nextTrig=CruzadaPecas.SALAS[id].ondas.length;for(const q of S.pecas.pecas)if(q.tipo==='sinos')q.aberta=true;r[id]=CruzadaPecas.portais(S).map(x=>x.destino)}return r});
- ok(JSON.stringify(L)===JSON.stringify({galeria:['arquivo'],arquivo:['arsenal'],arsenal:['trono'],trono:[]}),'a Forja é uma marcha em linha, sem encruzilhada nem selos');
+ const rota=await p.evaluate(()=>{
+  const S=modeRun.stage,etapas=['galeria','arquivo','arsenal','trono'],visitadas=[];
+  CruzadaPecas.irPara(etapas[0]);
+  for(const id of etapas){
+   visitadas.push(S.sala);
+   const sala=CruzadaPecas.SALAS[id];
+   if(!sala.prox)break;
+   const saida=CruzadaPecas.portais(S)[0];
+   if(saida.aberta)return {erro:'saída liberada antes das ondas',id};
+   S.nextTrig=sala.ondas.length;
+   const sinos=S.pecas.pecas.find(q=>q.tipo==='sinos');
+   if(sinos){
+    if(CruzadaPecas.portais(S)[0].aberta)return {erro:'saída liberada antes dos sinos',id};
+    sinos.aberta=true;sinos.estado='ok';
+   }
+   p.x=sala.porta;p.y=226;S.camX=sala.porta-180;p.inv=1;
+   for(let quadro=0;quadro<70;quadro++)step(1/60);
+   if(S.transicao)return {erro:'transição ficou aberta',id};
+  }
+  return visitadas;
+ });
+ ok(JSON.stringify(rota)===JSON.stringify(['galeria','arquivo','arsenal','trono']),'os portões exigem ondas e sinos e levam pelas quatro salas em ordem: '+JSON.stringify(rota));
  ok(await p.evaluate(()=>Object.values(CruzadaPecas.SALAS).map(r=>r.limite).join())!=='2310,1100,1640,1970,1460','as salas têm tamanhos diferentes da Cruzada 1');
  /* ---------- pátio ---------- */
  const PT=await p.evaluate(()=>{
   const S=modeRun.stage;S.transicao={destino:'arsenal',t:.43};for(let i=0;i<60;i++)step(1/60);
-  const q=S.pecas.pecas.find(x=>x.tipo==='brasas');S.phase='walk';S.nextTrig=0;S.trickle=1e9;p.hp=p.max;p.x=330;p.y=300;S.camX=330;
+  const q=S.pecas.pecas.find(x=>x.tipo==='brasas');S.phase='walk';S.nextTrig=0;S.trickle=1e9;p.hp=p.max;p.x=330;p.y=300;S.camX=330;S.queue=[];S.mobs=[];actors=actors.filter(a=>a.team===0);
   let maxPocas=0;for(let i=0;i<60*8;i++){p.x=330;p.y=300;p.inv=1;step(1/60);maxPocas=Math.max(maxPocas,q.pocas.length)}
   const o=q.pocas.find(z=>z.e===2)||(()=>{q.pocas.push({x:400,y:300,e:2,t:0,tick:0});return q.pocas.at(-1)})();
   p.inv=0;p.hp=p.max;const h=p.hp;for(let i=0;i<70;i++){p.x=o.x;p.y=o.y;p.inv=0;step(1/60)}
@@ -88,6 +143,16 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(M.ini.estado==='luta'&&M.ini.label==='Brasagor','Brasagor surge como chefe do salão');
  ok(M.rage>30,'a Lâmina Rubra acende em ciclos alternados');
  ok(M.bombas>=4,'o Rastro de Brasas lança fileiras de bombas ('+M.bombas+')');
+ const final=await p.evaluate(()=>{
+  const S=modeRun.stage,q=S.pecas.pecas.find(x=>x.tipo==='capitao');
+  updateUI();
+  const avatar=document.querySelector('.fighterhud.enemy .arena-portrait')?.getAttribute('src');
+  q.chefe.hp=0;step(1/60);
+  for(let i=0;i<120;i++)step(1/60);
+  return {avatar,resultado:document.querySelector('#resultText').textContent,venceu:modeRun.settled};
+ });
+ ok(final.avatar?.includes('cruzada_forja_v89/avatar_kuroen.webp'),'o HUD usa o retrato de Brasagor');
+ ok(final.venceu&&/Brasagor caiu/.test(final.resultado)&&!/Fase liberada/.test(final.resultado),'derrotar Brasagor conclui a Cruzada com o nome correto');
  /* ---------- seletor ---------- */
  await p.evaluate(()=>{localStorage.setItem('eldoria.cruzada2.pin','3108')});
  ok(await p.evaluate(()=>typeof CruzadaOnline.abrirForja==='function'),'o seletor abre a tela da Forja quando liberado');
