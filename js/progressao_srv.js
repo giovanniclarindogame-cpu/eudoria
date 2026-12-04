@@ -46,7 +46,10 @@ function premio(m){
  if(!m.ganhou){partes.push(m.motivo==='limite'?'Você já recebeu a recompensa de hoje neste modo (só a 1ª vitória do dia paga).':m.motivo==='derrota'?'Sem recompensa: neste modo só a 1ª vitória do dia paga.':'Sem recompensa nesta partida (repetida contra a mesma pessoa).')}
  else{
   if(m.moedas>0)partes.push(`+${m.moedas} moedas`);
-  if(m.heroi)partes.push(m.heroi.maxed&&!m.heroi.ups?`${nome(m.heroi.id)} no nível máximo`:`${nome(m.heroi.id)} +${m.heroi.ganho} XP${m.heroi.ups?` · NÍVEL ${m.heroi.lv}!`:''}`);
+  const herois=m.herois||(m.heroi?[m.heroi]:[]);
+  for(const h of herois){
+   partes.push(h.maxed&&!h.ups?`${nome(h.id)} no nível máximo`:`${nome(h.id)} +${h.ganho} XP${h.ups?` · NÍVEL ${h.lv}!`:''}`);
+  }
   if(m.conta)partes.push(`conta +${m.conta.ganho} XP${m.primeira?' (1ª vitória do dia: em dobro)':''}${m.conta.ups?` · NÍVEL ${m.conta.lv}!`:''}`);
  }
  const txt='Servidor: '+partes.join(' · ');

@@ -160,7 +160,7 @@ function subirConta(p, xp) {
   p.coins += moedas; return { ups, ganho: xp, lv: k.lv, moedas };
 }
 // r: 0 = vitória, 1 = empate, 2 = derrota. f: fator do anti-farm. Retorna o que mostrar ao jogador.
-function conceder(c, { modo, r, hero, f = 1, dano = 0 }, agora = Date.now()) {
+function conceder(c, { modo, r, hero, time, f = 1, dano = 0 }, agora = Date.now()) {
   const p = adotar(c); viraDia(p, agora);
   const xpHeroi = Object.hasOwn(XP_HEROI, modo) ? XP_HEROI[modo] : null;
   if (!xpHeroi || !Number.isInteger(r) || r < 0 || r > 2) return { ganhou: false, f };
@@ -177,10 +177,18 @@ function conceder(c, { modo, r, hero, f = 1, dano = 0 }, agora = Date.now()) {
   const primeira = r === 0 && f === 1 && !p.dia.primeiraVitoria;
   if (primeira) p.dia.primeiraVitoria = true;
   const mo = moedasDoDia(p, Math.round((MOEDAS[modo]?.[r] ?? 0) * f)); p.coins += mo;
-  const h = Number.isInteger(hero) && hero >= 0 && hero < 10 ? subirHeroi(p, hero, Math.round(xpHeroi[r] * f)) : null;
+  const idValido = id => Number.isInteger(id) && id >= 0 && id < 10;
+  const ids = modo === 'trio'
+    ? (Array.isArray(time) && time.length === 3 && new Set(time).size === 3 && time.every(idValido) ? time : [])
+    : (idValido(hero) ? [hero] : []);
+  const totalXp = Math.round(xpHeroi[r] * f);
+  const herois = ids.map((id, i) => {
+    const parte = Math.floor(totalXp / ids.length) + Number(i < totalXp % ids.length);
+    return { id, ...subirHeroi(p, id, parte) };
+  });
   const k = subirConta(p, Math.round(XP_CONTA[r] * f * (primeira ? 2 : 1)));
   p.v++;
-  return { ganhou: true, f, primeira, moedas: mo + k.moedas, heroi: h && { id: hero, ...h }, conta: k, prog: publico(p) };
+  return { ganhou: true, f, primeira, moedas: mo + k.moedas, heroi: herois[0] ?? null, ...(modo === 'trio' ? { herois } : {}), conta: k, prog: publico(p) };
 }
 
 

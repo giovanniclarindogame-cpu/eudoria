@@ -11,23 +11,28 @@ const WebSocket = require('../servidor/node_modules/ws');
 const servidor = path.join(__dirname, '../servidor');
 const dia = Date.UTC(2026, 5, 10, 12);
 const K = 'eldoria-champions-v1';
+const premiosDosHerois = m => m.herois ?? (m.heroi ? [m.heroi] : []);
+const timeDoHeroi = hero => [hero, (hero + 1) % 10, (hero + 2) % 10];
 
 function conferirTabela() {
   for (const modo of ['1v1', '2v2', 'trio', 'coroa']) {
     const c = { chaves: {} };
-    const conceder = (r, f = 1, agora = dia) => progressao.conceder(c, { modo, r, f, hero: 3 }, agora);
+    const conceder = (r, f = 1, agora = dia) => progressao.conceder(c, { modo, r, f, hero: 3, time: timeDoHeroi(3) }, agora);
     const bloqueio = conceder(0, 0);
     assert.equal(bloqueio.ganhou, false);
     assert.equal(bloqueio.prog.conta.total, 0);
-    assert.equal(conceder(0, .5).conta.ganho, 25);
+    const pelaMetade = conceder(0, .5);
+    assert.equal(pelaMetade.conta.ganho, 25);
+    if (modo === 'trio') assert.deepEqual(pelaMetade.herois.map(h => h.ganho), [20, 20, 20]);
     const primeira = conceder(0);
     assert.equal(primeira.primeira, true);
     assert.equal(primeira.conta.ganho, 100);
-    assert.equal(primeira.heroi.ganho, 120);
+    assert.equal(premiosDosHerois(primeira).reduce((s, h) => s + h.ganho, 0), 120);
     for (const [resultado, conta, heroi] of [[0, 50, 120], [1, 30, 60], [2, 20, 30]]) {
       const ganho = conceder(resultado);
       assert.equal(ganho.conta.ganho, conta);
-      assert.equal(ganho.heroi.ganho, heroi);
+      const esperado = modo === 'trio' ? Array(3).fill(heroi / 3) : [heroi];
+      assert.deepEqual(premiosDosHerois(ganho).map(h => h.ganho), esperado);
     }
     assert.equal(conceder(0, 1, dia + 864e5).conta.ganho, 100);
     console.log(modo + ' — vitória, empate, derrota, bônus diário e anti-farm');
@@ -45,17 +50,20 @@ function conferirTabela() {
   for (const modo of ['1v1', '2v2', 'trio', 'coroa', 'cacada', 'cruzada']) {
     for (let hero = 0; hero < 10; hero++) {
       const c = { chaves: {} };
-      const ganho = ['cacada', 'cruzada'].includes(modo) ? 160 : 120;
-      const premio = progressao.conceder(c, { modo, r: 0, hero }, dia);
-      assert.equal(premio.heroi.id, hero);
-      assert.equal(premio.heroi.ganho, ganho);
-      assert.deepEqual(premio.prog.heroLv, { [hero]: { lv: 2, xp: ganho - 100 } });
+      const ganho = modo === 'trio' ? 40 : ['cacada', 'cruzada'].includes(modo) ? 160 : 120;
+      const time = timeDoHeroi(hero);
+      const selecionados = modo === 'trio' ? time : [hero];
+      const premio = progressao.conceder(c, { modo, r: 0, hero, time }, dia);
+      assert.deepEqual(premiosDosHerois(premio).map(h => [h.id, h.ganho]), selecionados.map(id => [id, ganho]));
+      const nivel = ganho >= 100 ? { lv: 2, xp: ganho - 100 } : { lv: 1, xp: ganho };
+      assert.deepEqual(premio.prog.heroLv, Object.fromEntries(selecionados.map(id => [id, nivel])));
       c.prog.heroLv[hero] = { lv: 9, xp: progressao.NEED_HEROI(9) - 1 };
-      const subiu = progressao.conceder(c, { modo, r: 0, hero }, dia + 864e5);
+      const subiu = progressao.conceder(c, { modo, r: 0, hero, time }, dia + 864e5);
       assert.equal(subiu.heroi.ups, 1);
       assert.equal(subiu.heroi.maxed, true);
-      const maximo = progressao.conceder(c, { modo, r: 0, hero }, dia + 2 * 864e5);
+      const maximo = progressao.conceder(c, { modo, r: 0, hero, time }, dia + 2 * 864e5);
       assert.equal(maximo.heroi.ganho, 0);
+      if (modo === 'trio') assert.deepEqual(maximo.herois.map(h => h.ganho), [0, 40, 40]);
       assert.deepEqual(maximo.prog.heroLv[hero], { lv: 10, xp: 0 });
     }
   }
@@ -119,8 +127,12 @@ async function verificarRede() {
       assert.equal(premio.r, vencer ? 0 : 2, modo + ' resultado da vaga ' + slot);
       const [contaXp, heroiXp] = typeof xp === 'function' ? xp(j, vencer) : xp;
       assert.equal(premio.conta?.ganho ?? 0, contaXp);
-      assert.equal(premio.heroi?.ganho ?? 0, heroiXp);
+      assert.equal(premiosDosHerois(premio).reduce((s, h) => s + h.ganho, 0), heroiXp);
       if (j.heroiEsperado != null) assert.equal(premio.heroi?.id, j.heroiEsperado);
+      if (j.timeEsperado) {
+        assert.deepEqual(premio.herois.map(h => [h.id, h.ganho]), j.timeEsperado.map(id => [id, heroiXp / 3]));
+        for (const id of j.timeEsperado) assert.deepEqual(premio.prog.heroLv[id], { lv: 1, xp: heroiXp / 3 });
+      }
       const remoto = await post('entrar', { codigo: j.codigo });
       assert.deepEqual(remoto.prog.conta, premio.prog.conta);
       assert.deepEqual(remoto.prog.heroLv, premio.prog.heroLv);
@@ -180,14 +192,14 @@ async function verificarRede() {
 
     const times = [[6, 7, 8], [9, 3, 5]];
     const trio = await jogar('trio', cacadaContas, { teams: times });
-    for (const j of trio) j.heroiEsperado = times[j.mensagens.match.slot][0];
+    for (const j of trio) j.timeEsperado = times[j.mensagens.match.slot];
     await esperar(() => {
       if (trio[0].mensagens.premio) return true;
       if (trio[0].mensagens.snap.st === 'fight') trio[0].send({ t: 'teste', hp1: 0 });
       return false;
     }, 'vitória no Trio');
     await finalizar('trio', trio, [0], (_, vence) => vence ? [50, 120] : [20, 30]);
-    console.log('Trio — XP fica no primeiro campeão da equipe escolhida');
+    console.log('Trio — XP dividido entre os três campeões e salvo para cada um');
 
     const contasDuelo = contas.slice(2, 4);
     for (let h = 0; h < 10; h += 2) {
