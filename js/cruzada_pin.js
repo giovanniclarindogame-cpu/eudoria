@@ -38,9 +38,9 @@ const MODOS={
 };
 const ARTE='assets/cruzada_zorvath_v88/';
 const FORJA={
- arte:'assets/cruzada_forja_v89/',titulo:'A Forja Rubra',boss:'Mini-Kuroen',capa:'capa_lobby.webp',avatar:'avatar_kuroen.webp',
- sub:'A marcha até o Salão do Mestre',intro:'Atravesse as quatro salas em linha reta, sobreviva às armadilhas da forja e derrote o Mini-Kuroen.',salas:'4 salas',
- rota:[['fenda_jato.webp','Galeria das Brasas','Fendas jorram fogo em xadrez: troque de casa.'],['selo_galeria_rubi.webp','Sala dos Sinos','Silencie os sinos entre as badaladas.'],['selo_patio_rubi.webp','Pátio de Cinzas','Poças de lava se espalham pelo chão.'],['avatar_kuroen.webp','Salão do Mestre','Enfrente o Mini-Kuroen.']],
+ arte:'assets/cruzada_forja_v89/',titulo:'A Forja Rubra',boss:'Brasagor',capa:'capa_lobby.webp',avatar:'avatar_kuroen.webp',
+ sub:'A marcha até o Salão do Mestre',intro:'Atravesse as quatro salas em linha reta, sobreviva às armadilhas da forja e derrote Brasagor, o Ferreiro Rubro.',salas:'4 salas',
+ rota:[['fenda_jato.webp','Galeria das Brasas','Fendas jorram fogo em xadrez: troque de casa.'],['selo_galeria_rubi.webp','Sala dos Sinos','Silencie os sinos entre as badaladas.'],['selo_patio_rubi.webp','Pátio de Cinzas','Poças de lava se espalham pelo chão.'],['avatar_kuroen.webp','Salão do Mestre','Enfrente Brasagor.']],
  modos:{solo:{nome:'Solo',detalhe:'Só você',acao:'Iniciar Cruzada',entrar:()=>iniciarForja('solo')},duo:{nome:'Com aliado',detalhe:'O jogo controla seu parceiro',acao:'Iniciar com aliado',entrar:()=>iniciarForja('duo')}}
 };
 function iniciarForja(team){try{ArcadeAPI.setSave({sel:'kuroen',team});ArcadeAPI.startStage()}catch(err){console.error('[Eldoria] Forja Rubra',err);try{toast('Não consegui abrir a Forja Rubra')}catch{}}}
@@ -115,7 +115,7 @@ function abrir(){
   t.innerHTML=`<div class="czs-page"><header class="czs-head"><button class="czl-back" type="button" data-czs="voltar"><span aria-hidden="true">←</span> Lobby</button><div class="czl-title"><span>CRUZADA ARCADE</span><h1 id="czsTitulo">Escolha a travessia</h1></div></header>
    <div class="czs-cards">
     <button type="button" class="czs-card" data-czs="marcha"><img src="${ARTE}capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>1ª CRUZADA</small><b>A Marcha Cristalina</b><em>Chefe: Capitão Cristalino</em><i class="czs-tag ok">DISPONÍVEL</i></span></button>
-    <button type="button" class="czs-card forja ${lib?'teste':'trava'}" data-czs="forja"><img src="assets/cruzada_forja_v89/capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>2ª CRUZADA</small><b>A Forja Rubra</b><em>Chefe: Mini-Kuroen</em><i class="czs-tag">${lib?'EM BREVE · EM TESTE':'EM BREVE'}</i></span></button>
+    <button type="button" class="czs-card forja ${lib?'teste':'trava'}" data-czs="forja"><img src="assets/cruzada_forja_v89/capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>2ª CRUZADA</small><b>A Forja Rubra</b><em>Chefe: Brasagor</em><i class="czs-tag">${lib?'EM BREVE · EM TESTE':'EM BREVE'}</i></span></button>
    </div></div>`;};
  desenha();
  t.addEventListener('click',async e=>{

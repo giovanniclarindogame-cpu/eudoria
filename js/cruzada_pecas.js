@@ -30,8 +30,8 @@ const CAMPS={
    arquivo:[{tipo:'prismas',x:760,depois:1}],
    arsenal:[{tipo:'rachaduras',x0:200,x1:1900,passo:90,evita:[1510,1810]}],
    trono:[{tipo:'capitao',x:680,portaX:1300}]}},
- // A Forja Rubra (Kuroen): armadilhas e enigmas próprios — fendas em xadrez, sinos que badalam, poças de lava e o Mini-Kuroen
- kuroen:{dir:'cruzada_forja_v89',rotulo:'Mini-Kuroen',linear:true,alias:{porta_fechada:'portao_fechado',porta_aberta:'portao_aberto'},
+ // A Forja Rubra (Kuroen): armadilhas e enigmas próprios — fendas em xadrez, sinos que badalam, poças de lava e Brasagor
+ kuroen:{dir:'cruzada_forja_v89',rotulo:'Brasagor',linear:true,alias:{porta_fechada:'portao_fechado',porta_aberta:'portao_aberto'},
   selos:[],
   // marcha em linha reta (sem encruzilhada nem selos): cada sala tem outro tamanho, outra cadência de ondas e outro enigma
   salas:{
@@ -232,7 +232,7 @@ function capitao(q,P,S,dt){
   if(S.phase==='walk'&&lead>=q.x&&window.ArcadeAPI){
    q.estado='luta';S.phase='capitao';S.lockCx=q.portaX-300;
    for(const a of alvos())a.pecaAlvo=null;
-   aviso(q.variante==='mestre'?'MINI-KUROEN':'CAPITÃO CRISTALINO',q.variante==='mestre'?'O mestre da forja barra o salão':'Guardião do portão do trono');
+   aviso(q.variante==='mestre'?'BRASAGOR':'CAPITÃO CRISTALINO',q.variante==='mestre'?'O mestre da forja barra o salão':'Guardião do portão do trono');
    const a=ArcadeAPI.spawnMob('e',Math.min(q.portaX-80,S.camX+360),BAND_MID);
    if(a){a.max=a.hp=Math.round(a.max*CFG.capHp);a.r+=6;a.label=CAMP.rotulo;const m=a.mob;m.cfg={...m.cfg,dmg:m.cfg.dmg*CFG.capDmg,cd:m.cfg.cd*.75};m.chefe=true;q.chefe=a;q.bombT=4;q.base={dmg:m.cfg.dmg,cd:m.cfg.cd};q.rage=0;q.ciclo=0}
   }

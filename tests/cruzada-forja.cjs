@@ -1,4 +1,4 @@
-// Cruzada 2 · A Forja Rubra (v89): fendas em xadrez, sinos, poças de lava, Mini-Kuroen e a entrada do seletor.
+// Cruzada 2 · A Forja Rubra (v89): fendas em xadrez, sinos, poças de lava, Brasagor e a entrada do seletor.
 const { chromium } = require('playwright');
 const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else console.log('ok  -',m)};
 (async()=>{
@@ -85,7 +85,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   let rage=0,bombas=0;
   for(let i=0;i<60*20;i++){p.inv=1;p.hp=p.max;if(a&&a.hp<=0)break;a.hp=a.max;step(1/60);bombas=Math.max(bombas,S.bombs.length);if(q.rage>0)rage++}
   return{ini,rage,bombas}});
- ok(M.ini.estado==='luta'&&M.ini.label==='Mini-Kuroen','o Mini-Kuroen surge como chefe do salão');
+ ok(M.ini.estado==='luta'&&M.ini.label==='Brasagor','Brasagor surge como chefe do salão');
  ok(M.rage>30,'a Lâmina Rubra acende em ciclos alternados');
  ok(M.bombas>=4,'o Rastro de Brasas lança fileiras de bombas ('+M.bombas+')');
  /* ---------- seletor ---------- */
