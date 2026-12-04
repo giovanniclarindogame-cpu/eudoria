@@ -37,57 +37,67 @@ const MODOS={
  amigo:{nome:'Com amigo',detalhe:'Online · por convite',acao:'Abrir amigos',entrar:()=>AmigosV68.abrir()}
 };
 const ARTE='assets/cruzada_zorvath_v88/';
-function telaCruzada(){
- const escolhas=Object.entries(MODOS).map(([id,modo])=>`
+const FORJA={
+ arte:'assets/cruzada_forja_v89/',titulo:'A Forja Rubra',boss:'Mini-Kuroen',capa:'capa_lobby.webp',avatar:'avatar_kuroen.webp',
+ sub:'A marcha até o Salão do Mestre',intro:'Atravesse as quatro salas em linha reta, sobreviva às armadilhas da forja e derrote o Mini-Kuroen.',salas:'4 salas',
+ rota:[['fenda_jato.webp','Galeria das Brasas','Fendas jorram fogo em xadrez: troque de casa.'],['selo_galeria_rubi.webp','Sala dos Sinos','Silencie os sinos entre as badaladas.'],['selo_patio_rubi.webp','Pátio de Cinzas','Poças de lava se espalham pelo chão.'],['avatar_kuroen.webp','Salão do Mestre','Enfrente o Mini-Kuroen.']],
+ modos:{solo:{nome:'Solo',detalhe:'Só você',acao:'Iniciar Cruzada',entrar:()=>iniciarForja('solo')},duo:{nome:'Com aliado',detalhe:'O jogo controla seu parceiro',acao:'Iniciar com aliado',entrar:()=>iniciarForja('duo')}}
+};
+function iniciarForja(team){try{ArcadeAPI.setSave({sel:'kuroen',team});ArcadeAPI.startStage()}catch(err){console.error('[Eldoria] Forja Rubra',err);try{toast('Não consegui abrir a Forja Rubra')}catch{}}}
+function telaCruzada(F){
+ const MODOS_=F?F.modos:MODOS,ARTE_=F?F.arte:ARTE;
+ const escolhas=Object.entries(MODOS_).map(([id,modo])=>`
   <label class="czl-mode"><input type="radio" name="tipoCruzada" value="${id}" ${id==='solo'?'checked':''}>
    <span><b>${modo.nome}</b><small>${modo.detalhe}</small></span></label>`).join('');
+ const R_=F?F.rota.map(([im,n,d],i)=>`<li><img src="${ARTE_}${im}?v=1" alt=""${i===3?' class="czl-avatar"':''}><div><b>${n}</b><small>${d}</small></div></li>`).join(''):null;
  return `<div class="czl-page">
   <header class="czl-head">
    <button class="czl-back" type="button" data-cz-voltar autofocus><span aria-hidden="true">←</span> Lobby</button>
-   <div class="czl-title"><span>CRUZADA ARCADE</span><h1 id="czlTitle">A Marcha Cristalina</h1></div>
+   <div class="czl-title"><span>CRUZADA ARCADE</span><h1 id="czlTitle">${F?F.titulo:'A Marcha Cristalina'}</h1></div>
   </header>
   <div class="czl-content">
    <figure class="czl-cover">
-    <img src="${ARTE}capa_lobby.webp?v=1" width="864" height="648" alt="">
-    <figcaption><span>CHEFE DA FASE</span><b>Capitão Cristalino</b></figcaption>
+    <img src="${ARTE_}capa_lobby.webp?v=1" width="864" height="648" alt="">
+    <figcaption><span>CHEFE DA FASE</span><b>${F?F.boss:'Capitão Cristalino'}</b></figcaption>
    </figure>
    <section class="czl-info" aria-labelledby="czlRouteTitle">
     <div class="czl-intro">
-     <h2 id="czlRouteTitle">O caminho até o trono</h2>
-     <p>Escolha uma ala na Encruzilhada e reúna os dois Selos Imperiais para abrir a Antecâmara.</p>
-     <div class="czl-facts"><span>5 salas</span><span>${Math.floor(ARENA_MODES.stage.seconds/60)} min de limite</span><small>Prêmio na <strong>1ª vitória do dia</strong></small></div>
+     <h2 id="czlRouteTitle">${F?'O caminho até o Mestre':'O caminho até o trono'}</h2>
+     <p>${F?F.intro:'Escolha uma ala na Encruzilhada e reúna os dois Selos Imperiais para abrir a Antecâmara.'}</p>
+     <div class="czl-facts"><span>${F?F.salas:'5 salas'}</span><span>${Math.floor(ARENA_MODES.stage.seconds/60)} min de limite</span>${F?'<small>Fase em teste · sem prêmio</small>':'<small>Prêmio na <strong>1ª vitória do dia</strong></small>'}</div>
     </div>
-    <ol class="czl-route">
+    <ol class="czl-route">${R_||`
      <li><img src="${ARTE}pilar_2.webp?v=2" alt=""><div><b>Galeria dos Raios</b><small>Desvie dos feixes de cristal.</small></div></li>
      <li><img src="${ARTE}selo_arquivo.webp?v=2" alt=""><div><b>Arquivo Cristalino</b><small>Decifre a ordem dos prismas.</small></div></li>
      <li><img src="${ARTE}selo_arsenal.webp?v=2" alt=""><div><b>Arsenal Imperial</b><small>Cuidado com o piso rachado.</small></div></li>
      <li><img src="${ARTE}avatar_capitao.webp?v=1" alt="" class="czl-avatar"><div><b>Antecâmara do Trono</b><small>Enfrente o Capitão Cristalino.</small></div></li>
-    </ol>
+    `}</ol>
    </section>
   </div>
   <form class="czl-footer">
    <fieldset class="czl-modes"><legend class="czl-sr">Modo de entrada</legend>${escolhas}</fieldset>
-   <button class="czl-start" type="submit">${MODOS.solo.acao}</button>
+   <button class="czl-start" type="submit">${MODOS_.solo.acao}</button>
   </form>
  </div>`;
 }
-function abrirMarcha(){
- if(!liberada()){janela().then(ok=>{if(ok)abrir()});return}
+function abrirMarcha(F){
+ if(!F&&!liberada()){janela().then(ok=>{if(ok)abrir()});return}
+ const MODOS_=F?F.modos:MODOS;
  if(document.getElementById('czEntrada'))return;
  const tela=document.createElement('dialog');
  tela.id='czEntrada';
  tela.setAttribute('aria-labelledby','czlTitle');
- tela.innerHTML=telaCruzada();
+ tela.innerHTML=telaCruzada(F);
  const form=tela.querySelector('form');
  const botao=tela.querySelector('.czl-start');
  tela.querySelector('[data-cz-voltar]').addEventListener('click',()=>tela.close());
  tela.addEventListener('close',()=>tela.remove());
- form.addEventListener('change',()=>{botao.textContent=MODOS[form.elements.tipoCruzada.value].acao});
+ form.addEventListener('change',()=>{botao.textContent=MODOS_[form.elements.tipoCruzada.value].acao});
  form.addEventListener('submit',e=>{
   e.preventDefault();
   const id=form.elements.tipoCruzada.value;
   tela.close();
-  try{MODOS[id].entrar()}catch(err){
+  try{MODOS_[id].entrar()}catch(err){
    console.error(err);
    try{toast(id==='amigo'?'Amigos indisponível agora':'Online indisponível agora')}catch{}
   }
@@ -105,7 +115,7 @@ function abrir(){
   t.innerHTML=`<div class="czs-page"><header class="czs-head"><button class="czl-back" type="button" data-czs="voltar"><span aria-hidden="true">←</span> Lobby</button><div class="czl-title"><span>CRUZADA ARCADE</span><h1 id="czsTitulo">Escolha a travessia</h1></div></header>
    <div class="czs-cards">
     <button type="button" class="czs-card" data-czs="marcha"><img src="${ARTE}capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>1ª CRUZADA</small><b>A Marcha Cristalina</b><em>Chefe: Capitão Cristalino</em><i class="czs-tag ok">DISPONÍVEL</i></span></button>
-    <button type="button" class="czs-card forja ${lib?'teste':'trava'}" data-czs="forja"><span class="czs-fogo" aria-hidden="true">🔥</span><span class="czs-txt"><small>2ª CRUZADA</small><b>A Forja Rubra</b><em>${lib?'Em construção · liberada para teste':'Em breve'}</em><i class="czs-tag">${lib?'EM TESTE':'🔒 EM BREVE'}</i></span></button>
+    <button type="button" class="czs-card forja ${lib?'teste':'trava'}" data-czs="forja"><img src="assets/cruzada_forja_v89/capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>2ª CRUZADA</small><b>A Forja Rubra</b><em>Chefe: Mini-Kuroen</em><i class="czs-tag">${lib?'EM BREVE · EM TESTE':'EM BREVE'}</i></span></button>
    </div></div>`;};
  desenha();
  t.addEventListener('click',async e=>{
@@ -115,35 +125,12 @@ function abrir(){
   if(a==='marcha'){t.close();abrirMarcha();return}
   if(a==='forja'){
    if(!forjaLiberada()){const ok=await janela('/conta/cruzada2_pin',KEY2,'2ª CRUZADA · EM TESTE');if(ok)desenha();return}
-   t.close();abrirForja();
+   t.close();abrirMarcha(FORJA);
   }
  });
  t.addEventListener('close',()=>t.remove());
  document.body.appendChild(t);t.showModal();
 }
-/* ---------- 2ª Cruzada (teste): entrada offline — solo ou com aliado controlado pelo jogo ---------- */
-function abrirForja(){
- if(document.getElementById('czForja'))return;
- const A='assets/cruzada_forja_v89/';
- const d=document.createElement('dialog');d.id='czForja';d.className='czfj';
- d.innerHTML=`<div class="czfj-box"><button class="czl-back" type="button" data-f="voltar"><span aria-hidden="true">←</span> Voltar</button>
-  <img class="czfj-capa" src="${A}capa_lobby.webp?v=1" alt="">
-  <div class="czfj-txt"><small>2ª CRUZADA · EM TESTE</small><h1>A Forja Rubra</h1><p>Chefe da fase: <b>Mini-Kuroen</b></p>
-  <ol><li><img src="${A}fenda_jato.webp?v=1" alt=""><div><b>Galeria das Brasas</b><small>Fendas jorram fogo em xadrez: troque de casa.</small></div></li>
-  <li><img src="${A}selo_galeria_rubi.webp?v=1" alt=""><div><b>Sala dos Sinos</b><small>Silencie os sinos entre as badaladas.</small></div></li>
-  <li><img src="${A}selo_patio_rubi.webp?v=1" alt=""><div><b>Pátio de Cinzas</b><small>Poças de lava se espalham pelo chão.</small></div></li>
-  <li><img src="${A}avatar_kuroen.webp?v=1" alt=""><div><b>Salão do Mestre</b><small>Enfrente o Mini-Kuroen.</small></div></li></ol>
-  <div class="czfj-bt"><button type="button" class="czl-start" data-f="solo">Solo</button><button type="button" class="czl-start sec" data-f="duo">Com aliado (jogo controla)</button></div>
-  <small class="czfj-nota">Versão de teste: só neste aparelho, sem online.</small></div></div>`;
- d.addEventListener('click',e=>{
-  const b=e.target.closest('[data-f]');if(!b)return;
-  if(b.dataset.f==='voltar'){d.close();return}
-  d.close();
-  try{ArcadeAPI.setSave({sel:'kuroen',team:b.dataset.f==='duo'?'duo':'solo'});ArcadeAPI.startStage()}catch(err){console.error('[Eldoria] Forja Rubra',err);try{toast('Não consegui abrir a Forja Rubra')}catch{}}
- });
- d.addEventListener('close',()=>d.remove());
- document.body.appendChild(d);d.showModal();
-}
-window.CruzadaOnline={abrir,abrirMarcha,abrirForja};
+window.CruzadaOnline={abrir,abrirMarcha,abrirForja:()=>abrirMarcha(FORJA)};
 window.CruzadaPin={forjaLiberada,liberada,pin:ler,pedir:janela,sair(){gravar('')}};
 })();
