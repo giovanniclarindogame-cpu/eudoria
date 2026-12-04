@@ -19,6 +19,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  if(await fecharTemporada.isVisible())await fecharTemporada.click();
  const jogar=p.locator('#homeScreen [data-v40-play]').filter({visible:true}).first();
  await jogar.click();
+ await p.locator('#czSeletor .czs-card[data-czs=marcha]').click();   // janela de escolha: 1ª Cruzada
  const tela=p.getByRole('dialog',{name:'A Marcha Cristalina'});
  await tela.waitFor();
  ok(await tela.getByText('6 min de limite').isVisible(),'o lobby informa o limite de 6 minutos');
