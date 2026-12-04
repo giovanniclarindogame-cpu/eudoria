@@ -7,7 +7,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   await p.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'))});
   await p.goto('http://localhost:8000/index.html?allheroes=1&inicio=0');await p.waitForTimeout(1200);
   await p.getByText('ENTRAR',{exact:true}).click();await p.fill('input','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1600);
-  await p.click('[data-hunt-home]');await p.waitForTimeout(1500);await p.click('[data-hunt-team='+team+']');await p.click('[data-hunt-start]');await p.waitForTimeout(1200);
+  await p.click('[data-hunt-home]');await p.click('[data-cacs=zorvath]');await p.waitForTimeout(1500);await p.click('[data-hunt-team='+team+']');await p.click('[data-hunt-start]');await p.waitForTimeout(1200);
   const r=await p.evaluate(()=>{const e=document.querySelector('#caca81off');if(!e)return null;const a=e.getBoundingClientRect(),sl=[...e.querySelectorAll('.c81-slot')];
    return{cheia:a.width>=innerWidth-1&&a.height>=innerHeight-1,slots:sl.length,sprites:e.querySelectorAll('canvas.v46-sprite').length,boss:!!e.querySelector('canvas.c81-cv'),tiles:e.querySelectorAll('.v46-tile').length,tag:e.querySelector('.v45-tag').textContent,fora:sl.some(s=>{const r=s.getBoundingClientRect();return r.bottom>innerHeight||r.right>innerWidth})}});
   ok(r&&r.cheia&&r.boss&&r.tiles===10,`${team}: a sala abre em tela cheia com o chefe e os 10 campeões`);

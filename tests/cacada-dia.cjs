@@ -8,7 +8,11 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   await p.goto('http://localhost:8000/index.html?semcarga=1&allheroes=1&boss=zorvath&inicio=0&cacada=1&semsala=1');await p.waitForTimeout(1200);
   await p.getByText('ENTRAR',{exact:true}).click();await p.fill('input','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1200);
   ok(await p.locator('.hunt-home').count()===1,`${vp.width}x${vp.height}: cartão da Caçada aparece na tela inicial`);
-  await p.click('[data-hunt-home]');await p.waitForTimeout(500);
+  await p.click('[data-hunt-home]');await p.waitForTimeout(300);
+  ok(await p.locator('[data-cacs=zorvath] .czs-tag.ok').count()===1&&(await p.locator('[data-cacs=kuroen] .czs-tag').innerText())==='EM BREVE','seletor da Caçada: Zorvath disponível e Kuroen em breve');
+  await p.click('[data-cacs=kuroen]');await p.waitForTimeout(200);
+  ok(await p.locator('#czSeletor').count()===1,'tocar em Kuroen (em breve) não sai do seletor');
+  await p.click('[data-cacs=zorvath]');await p.waitForTimeout(500);
   ok(await p.locator('.hunt-page').count()===1,`${vp.width}x${vp.height}: lobby da caçada abre`);
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sem rolagem horizontal');
   ok(await p.locator('.hunt-skill').count()===9,'6 habilidades + golpe, defesa e esquiva listados');
