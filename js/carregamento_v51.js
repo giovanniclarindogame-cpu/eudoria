@@ -45,7 +45,7 @@ const DICAS_FORJA=[
  'As fendas jorram em xadrez: troque de casa quando uma brilhar.',
  'Silencie cada sino enquanto está calmo e saia antes da badalada.',
  'Poças de lava queimam aos poucos: não fique parado no Pátio de Cinzas.',
- 'Quando o Mini-Kuroen acender a lâmina, mantenha distância.'
+ 'Quando Brasagor acender a lâmina, mantenha distância.'
 ];
 function extrasModo(custom){
  if(ehCruzada()){const c=modeRun.stage.def.id;return [...Object.keys(CruzadaPecas.SALAS).map(id=>ArcadeAPI.imagemFase(id==='galeria'?c:c+':'+id)),...CruzadaPecas.imagens()]}
