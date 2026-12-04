@@ -468,7 +468,7 @@ function paintSprites(){
  const cs=document.querySelectorAll('#onlineV45:not([hidden]) canvas.v46-sprite');
  if(!cs.length){spriteLoop=false;return}
  const t=performance.now()/1000;
- cs.forEach(c=>{const g=c.getContext('2d');g.clearRect(0,0,200,200);g.save();g.translate(100,172);g.fillStyle='rgba(4,10,40,.45)';g.beginPath();g.ellipse(0,8,34,9,0,0,6.2832);g.fill();g.imageSmoothingEnabled=false;
+ cs.forEach(c=>{const g=contextoPreviaCampeao(c,200);if(!g)return;g.clearRect(0,0,200,200);g.save();g.translate(100,172);g.fillStyle='rgba(4,10,40,.45)';g.beginPath();g.ellipse(0,8,34,9,0,0,6.2832);g.fill();g.imageSmoothingEnabled=false;
   const keep=lobbyActor.skin;lobbyActor.skin=+c.dataset.skin;try{drawAnimatedFighter(g,lobbyActor,150,t)}catch{}lobbyActor.skin=keep;g.restore()});
  document.querySelectorAll('#onlineV45 img[data-face]').forEach(im=>{const u=faceSrc(+im.dataset.face);if(u&&im.getAttribute('src')!==u)im.setAttribute('src',u)});
  requestAnimationFrame(paintSprites);

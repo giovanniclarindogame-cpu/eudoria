@@ -59,6 +59,19 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   return dano;
  });
  ok(J2===0,'trocar de grupo ao ver o aviso evita todo o dano');
+ const ondaFendas=await p.evaluate(()=>{
+  const S=modeRun.stage,q=S.pecas.pecas[0],dt=1/60,antes=q.tempo;
+  S.phase='fight';S.queue=[{t:999}];
+  const vistos=new Set();
+  for(let i=0;i<240;i++){
+   p.inv=10;stepArenaMode(dt);
+   q.fendas.forEach(f=>vistos.add(f.e));
+  }
+  S.queue=[];
+  stepArenaMode(dt);
+  return q.tempo>antes+4&&vistos.size===3&&S.phase==='walk';
+ });
+ ok(ondaFendas,'as fendas seguem com pausa, aviso e fogo durante a onda e mantêm o ciclo no fim');
  /* ---------- sinos ---------- */
  const SN=await p.evaluate(()=>{
   const S=modeRun.stage;S.transicao={destino:'arquivo',t:.43};for(let i=0;i<60;i++)step(1/60);
