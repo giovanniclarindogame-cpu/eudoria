@@ -5,7 +5,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  const br=await chromium.launch();
  for(const [w,h,touch] of [[844,390,true],[1280,720,false]]){
  const pg=await (await br.newContext({viewport:{width:w,height:h},hasTouch:touch})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
- await pg.goto('http://localhost:8000/index.html?allheroes=1');await pg.waitForTimeout(900);await pg.getByText('ENTRAR',{exact:true}).click();await pg.fill('#profileName','Teste');await pg.getByText('Continuar',{exact:true}).click();await pg.waitForTimeout(2200);
+ await pg.goto('http://localhost:8000/index.html?allheroes=1&cacada=0');await pg.waitForTimeout(900);await pg.getByText('ENTRAR',{exact:true}).click();await pg.fill('#profileName','Teste');await pg.getByText('Continuar',{exact:true}).click();await pg.waitForTimeout(2200);
  const tag=`[${w}×${h}]`;
  const home=await pg.evaluate(()=>{const v=document.querySelector('.v40-home'),r=v?.getBoundingClientRect();const nav=document.querySelector('#lobbyNav');
   const vis=s=>{const e=document.querySelector(s);if(!e)return false;const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1&&b.left>=-1&&b.top>=-1};

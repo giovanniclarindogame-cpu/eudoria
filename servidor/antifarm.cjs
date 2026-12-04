@@ -2,7 +2,7 @@
 /*
  * Anti-farm (combinar vitórias): quantas vezes as MESMAS duas pessoas se enfrentaram nas últimas 24 h.
  * Por par (conta, ou nome quando não há conta): 1ª–3ª partida = recompensa cheia · 4ª–5ª = metade · 6ª em diante = sem recompensa.
- * Vale só entre pessoas (bots não contam) e só nos modos com rival humano (1v1, 2v2, trio). Guardado em DADOS/pares.json.
+ * Vale só entre pessoas (bots não contam) e só nos modos com rival humano (1v1, 2v2, trio, coroa). Guardado em DADOS/pares.json.
  */
 const fs = require('fs'), path = require('path');
 const DADOS = process.env.DADOS || path.join(__dirname, 'dados'), ARQ = path.join(DADOS, 'pares.json');

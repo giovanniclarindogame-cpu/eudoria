@@ -112,7 +112,7 @@ function weekStrip(def){
 }
 function lobbyMarkup(def){
  const rec=save.best[def.id],wins=save.wins[def.id]||0,tries=save.tries[def.id]||0;
- const prize=ARENA_MODES.guardian.prize;
+ const premio=window.ProgSrv?.ativo()?'XP na 1ª vitória online':'◉ até '+ARENA_MODES.guardian.prize+' moedas';
  const skillBtn=(s,i)=>`<button class="hunt-skill" data-hunt-skill="${i}" aria-label="${s.name}">${iconImg(s.icon)}<span>${s.name}</span></button>`;
  const basic=(s,i)=>`<button class="hunt-skill basic" data-hunt-basic="${i}" aria-label="${s.name}">${iconImg(s.icon)}<span>${s.name}</span></button>`;
  return `<div class="hunt-page" style="--boss:${def.color}">
@@ -124,7 +124,7 @@ function lobbyMarkup(def){
    <div class="hunt-tabs" role="tablist"><button role="tab" class="on" data-hunt-tab="a" aria-selected="true">Chefe</button><button role="tab" data-hunt-tab="s" aria-selected="false">Habilidades</button></div>
    <div class="hunt-pane" data-hunt-pane="a">
    <article class="hunt-card"><span class="eyebrow">CHEFE DE HOJE</span><p class="hunt-hook">${curta(def.story)}</p>
-    <div class="hunt-chips"><span>${def.generic?'2 fases':'3 formas'}</span><span>${mmss(ARENA_MODES.guardian.seconds)} de limite</span><span>◉ até ${prize} moedas</span><span>Vida ${save.team==='solo'?def.hp:def.hpDuo}</span></div></article>
+    <div class="hunt-chips"><span>${def.generic?'2 fases':'3 formas'}</span><span>${mmss(ARENA_MODES.guardian.seconds)} de limite</span><span>${premio}</span><span>Vida ${save.team==='solo'?def.hp:def.hpDuo}</span></div></article>
    <article class="hunt-card"><span class="eyebrow">COMO ELE LUTA</span>
     <div class="hunt-pride">${iconImg(def.systemIcon||'forms','hunt-ico big')}<div><div class="pride-demo"><i></i></div><p>${def.systemShort||curta(def.system[1],95)}</p></div></div>
     <details class="hunt-more"><summary>Ver história e detalhes</summary>

@@ -15,7 +15,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const MAX_LV=100;
 const need=lv=>80+20*lv;
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const firstWinReady=()=>{try{return !!account.profile&&rec().firstWin!==dayKey()}catch{return false}};
+const firstWinReady=()=>!!account.profile&&(window.ProgSrv?.ativo()
+ ? ProgSrv.temConta()&&ProgSrv.primeiraVitoriaDisponivel()
+ : rec().firstWin!==dayKey());
 const XP={win:50,loss:20,draw:30,training:10,gift:25,mission:40};
 const FRAMES=[
  {id:'azul',name:'Guardião',lv:1},
@@ -112,7 +114,9 @@ function render(){
     <div><b>${account.wins||0}</b><small>Vitórias</small></div>
     <div><b>${nOwned}/${heroes.length}</b><small>Campeões</small></div>
    </div>
-   <p class="v42-how">XP: vitória +${XP.win} (1ª do dia em dobro) · derrota +${XP.loss} · treino +${XP.training} · presente +${XP.gift} · missões +${XP.mission}. Cada nível dá moedas.</p>
+   <p class="v42-how">${window.ProgSrv?.ativo()
+    ? `XP da conta no online: vitória +${XP.win} (1ª válida do dia em dobro), empate +${XP.draw}, derrota +${XP.loss}. Na Caçada e na Cruzada, só a 1ª vitória de cada modo no dia dá XP.`
+    : `XP: vitória +${XP.win} (1ª do dia em dobro) · derrota +${XP.loss} · treino +${XP.training} · presente +${XP.gift} · missões +${XP.mission}. Cada nível dá moedas.`}</p>
   </section>
   <section class="v42-pick">
    <div class="v42-tabs" role="tablist"><button type="button" role="tab" data-v42-tab="fotos" aria-selected="${tab==='fotos'}">Fotos</button><button type="button" role="tab" data-v42-tab="molduras" aria-selected="${tab==='molduras'}">Molduras</button></div>
@@ -153,7 +157,7 @@ openProfile=function(){if(!account.profile)return prevOpen.apply(this,arguments)
 /* ---------- XP: partidas (qualquer modo) ---------- */
 let paid=false;   // um pagamento por resultado: libera de novo quando a tela de resultado some
 function outcomeXp(){
- if(paid)return;
+ if(paid||window.ProgSrv?.ativo())return;
  try{if(battleActivity==='training')return}catch{}
  paid=true;
  const title=($q('#resultTitle')?.textContent||'').trim();

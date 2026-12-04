@@ -81,6 +81,7 @@ const acc=()=>JSON.stringify({version:8,profile:{name:'T',avatar:0,skin:0},owned
   const pr=X.msgs.find(m=>m.t==='premio'),pr2=Y.msgs.find(m=>m.t==='premio');
   console.log('PREMIO',JSON.stringify(pr&&{r:pr.r,modo:pr.modo,ganhou:pr.ganhou,moedas:pr.moedas}));
   ok(pr&&pr.modo==='cruzada'&&pr.ganhou&&pr.moedas>=160&&pr2&&pr2.ganhou,'os dois jogadores recebem o prêmio da Cruzada (1ª vitória do dia)');
+  ok([pr,pr2].every(m=>m?.conta?.ganho===100&&m?.heroi?.ganho===160),'os dois recebem 100 XP de conta na primeira vitória elegível e 160 XP de campeão');
   X.ws.close();Y.ws.close();
  }finally{sv.kill()}
 })();

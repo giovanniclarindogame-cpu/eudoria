@@ -102,7 +102,7 @@ SRV.start=function(o){
  SL.forEach(aplicarProgressao);
  if(window.ItensV85)SL.forEach((a,i)=>ItensV85.equip(a,(o.it&&o.it[i])||null));   // acessório de cada vaga (vem do perfil; o servidor confere o id)
  SRV.bot=SL.map((_,i)=>!!(o.bots&&o.bots[i]));SL.forEach((a,i)=>{a.cwBot=SRV.bot[i]&&!!coroa;a.srvBot=SRV.bot[i];if(SRV.bot[i])a.oldBot=false});   // srvBot: o jogo decide quando o bot usa o item
- SRV.on=true;SRV.over=false;SRV.roundDone=false;SRV.snapT=0;SRV.dmg=SL.map(()=>0);SRV.ac=SL.map(()=>0);   // anti-farm: dano causado e ações de cada vaga na partida
+ SRV.on=true;SRV.over=false;SRV.pveWin=false;SRV.roundDone=false;SRV.snapT=0;SRV.dmg=SL.map(()=>0);SRV.ac=SL.map(()=>0);   // anti-farm: dano causado e ações de cada vaga na partida
  return state;
 };
 // vaga que vira bot (jogador saiu) ou volta a ser jogador (voltou)
@@ -238,7 +238,22 @@ step=function(dt){
  if(SRV.cruz&&state==='fight'){for(const a of actors.slice())if(a.mob&&a.hp>0){try{botAI(dt,a)}catch(e){}}}   // monstros da fase pensam aqui
  if(SRV.caca&&state==='fight'&&b&&b.hp>0){try{botAI(dt,b)}catch(e){}trackVel(b,dt)}   // o chefe da Caçada pensa aqui (a IA do jogo está desligada para os jogadores, mas o chefe precisa dela)
  SRV.snapT-=dt;if(SRV.snapT<=0){SRV.snapT=1/30;snap()}
- if(state==='end'&&!SRV.over){SRV.over=true;const m={t:'over',w:SRV.coroa?-1:SRV.cruz?(/Fase conclu/.test((document.getElementById('resultTitle')||{}).textContent||'')?1:0):SRV.caca?(/derrotad/.test((document.getElementById('resultTitle')||{}).textContent||'')?0:1):winner()};SRV.w=m.w;if(SRV.coroa){const cw=V3Crown.pack();m.rk=V3Crown.rankSlots();m.hs=cw.hs;m.ks=cw.ks}net(-1,m)}
+ if(state==='end'&&!SRV.over){
+  SRV.over=true;
+  // O navegador espera w=0 na vitória da Caçada e w=1 na vitória da Cruzada.
+  const w=SRV.coroa?-1:SRV.cruz?Number(SRV.pveWin):SRV.caca?Number(!SRV.pveWin):winner();
+  const m={t:'over',w};
+  if(SRV.coroa){const cw=V3Crown.pack();m.rk=V3Crown.rankSlots();m.hs=cw.hs;m.ks=cw.ks}
+  SRV.w=SRV.coroa?m.rk[0]:w;
+  net(-1,m);
+ }
+};
+const prevEndArenaMode=endArenaMode;
+endArenaMode=function(win,draw){
+ const emCurso=SRV.on&&(SRV.caca||SRV.cruz)&&modeRun&&!modeRun.settled;
+ const r=prevEndArenaMode.apply(this,arguments);
+ if(emCurso&&modeRun.settled)SRV.pveWin=!!win&&!draw;
+ return r;
 };
 const prevFinish=finish;
 finish=function(){
