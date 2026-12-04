@@ -42,6 +42,24 @@ function conferirTabela() {
     assert.equal(conceder(0).motivo, 'limite');
     console.log(modo + ' — somente a primeira vitória do modo tem XP');
   }
+  for (const modo of ['1v1', '2v2', 'trio', 'coroa', 'cacada', 'cruzada']) {
+    for (let hero = 0; hero < 10; hero++) {
+      const c = { chaves: {} };
+      const ganho = ['cacada', 'cruzada'].includes(modo) ? 160 : 120;
+      const premio = progressao.conceder(c, { modo, r: 0, hero }, dia);
+      assert.equal(premio.heroi.id, hero);
+      assert.equal(premio.heroi.ganho, ganho);
+      assert.deepEqual(premio.prog.heroLv, { [hero]: { lv: 2, xp: ganho - 100 } });
+      c.prog.heroLv[hero] = { lv: 9, xp: progressao.NEED_HEROI(9) - 1 };
+      const subiu = progressao.conceder(c, { modo, r: 0, hero }, dia + 864e5);
+      assert.equal(subiu.heroi.ups, 1);
+      assert.equal(subiu.heroi.maxed, true);
+      const maximo = progressao.conceder(c, { modo, r: 0, hero }, dia + 2 * 864e5);
+      assert.equal(maximo.heroi.ganho, 0);
+      assert.deepEqual(maximo.prog.heroLv[hero], { lv: 10, xp: 0 });
+    }
+  }
+  console.log('Dez campeões × seis modos — XP individual, subida de nível e teto de nível 10');
   for (const modo of ['dojo', 'guardian', 'torneio', 'zona']) {
     assert.equal(progressao.conceder(c, { modo, r: 0, hero: 3 }, dia).ganhou, false);
   }
@@ -170,6 +188,28 @@ async function verificarRede() {
     }, 'vitória no Trio');
     await finalizar('trio', trio, [0], (_, vence) => vence ? [50, 120] : [20, 30]);
     console.log('Trio — XP fica no primeiro campeão da equipe escolhida');
+
+    for (let h = 0; h < 10; h += 2) {
+      const dupla = [];
+      for (const hero of [h, h + 1]) {
+        const c = await post('criar', { chaves: { [K]: JSON.stringify({ profile: { name: 'XP ' + hero }, ownedHeroes: [hero] }) } });
+        dupla.push({ codigo: c.codigo, hero });
+      }
+      const duelo = await jogar('1v1', dupla);
+      for (const j of duelo) j.heroiEsperado = j.hero;
+      await esperar(() => {
+        if (duelo[0].mensagens.premio) return true;
+        if (duelo[0].mensagens.snap.st === 'fight') duelo[0].send({ t: 'teste', hp0: 1000, hp1: 500, time: 0 });
+        return false;
+      }, 'fim do duelo dos campeões ' + h + '/' + (h + 1));
+      const resultados = await finalizar('1v1', duelo, [0], (_, vence) => vence ? [100, 120] : [20, 30]);
+      for (const { premio } of resultados) {
+        const { id, ganho } = premio.heroi;
+        const esperado = ganho === 120 ? { lv: 2, xp: 20 } : { lv: 1, xp: 30 };
+        assert.deepEqual(premio.prog.heroLv, { [id]: esperado });
+        console.log('Campeão ' + id + ' — +' + ganho + ' XP no duelo, salvo no campeão correto');
+      }
+    }
   } finally {
     for (const ws of sockets) ws.terminate();
     const terminou = new Promise(resolve => sv.once('close', resolve));

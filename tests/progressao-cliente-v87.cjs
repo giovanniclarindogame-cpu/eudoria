@@ -75,6 +75,20 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    ProgSrv.aplicar({primeiraVitoria:null});
    return consumida&&ContaV42.firstWinReady();
   }),'a interface usa o dia de Brasília e esconde o bônus já recebido');
+  // Na versão normal, o resultado exibe o XP confirmado pelo servidor.
+  const online=await p.evaluate(()=>{
+   ArcadeAPI.startStage();state='fight';count=0;
+   const heroi=p.skin,nome=CHAMPIONS[heroi].name;
+   account.heroLv={[heroi]:{lv:9,xp:400}};
+   endArenaMode(true,false);
+   const antes=document.getElementById('resultText').textContent;
+   const ficou=account.heroLv[heroi].lv===9&&account.heroLv[heroi].xp===400;
+   ProgSrv.premio({ganhou:true,moedas:0,heroi:{id:heroi,ganho:160,ups:1,lv:10,maxed:true},prog:{v:10,heroLv:{[heroi]:{lv:10,xp:0}}}});
+   const depois=document.getElementById('resultText').textContent;
+   return {antes,ficou,depois,nome,lv:V3Levels.rec(heroi).lv};
+  });
+  ok(online.ficou&&!online.antes.includes('+0 XP'),'aguardar confirmação online não exibe XP zerado nem altera o campeão');
+  ok(online.depois.includes(online.nome+' +160 XP · NÍVEL 10!')&&online.lv===10,'receber a confirmação registra e mostra a subida para nível 10');
   ok(errs.length===0,'sem erro de JavaScript: '+errs.join(' | '));
  }finally{await b.close();sv.kill()}
 })();
