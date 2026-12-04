@@ -178,16 +178,17 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   p.x=390;ali.x=620;S.camX=640;step(dt);
   const seguiuJogador=S.phase==='walk'&&S.camX===640;
   p.x=1140;S.nextTrig=1;step(dt);
-  const emOnda=S.phase==='fight'&&S.pecas.pecas.every(q=>q.pil.every(l=>l.estado==='ocioso'));
+  const emOnda=S.phase==='fight';
+  const tempoInicio=S.pecas.pecas[0].tempo;let disparouNaOnda=false;
   const chegada=Math.max(...S.queue.map(q=>q.t));
-  for(let i=0;i<60*9;i++){p.inv=10;ali.inv=10;step(dt)}
+  for(let i=0;i<60*9;i++){p.inv=10;ali.inv=10;step(dt);disparouNaOnda||=S.phase==='fight'&&S.pecas.pecas[0].pil.some(l=>l.estado==='fogo')}
   const limite=S.mobs.length<=4&&S.queue.length>0;
   for(let i=0;i<20&&(S.queue.length||S.mobs.length);i++){
    S.queue.forEach(q=>q.t=0);
    S.mobs.forEach(a=>a.hp=0);
    step(dt);
   }
-  const retomouSemDisparo=S.phase==='walk'&&S.pecas.pecas.every(q=>q.pil.every(l=>l.estado==='ocioso'));
+  const cicloContinuou=S.phase==='walk'&&S.pecas.pecas[0].tempo>tempoInicio+8.9;
   S.phase='fight';S.nextTrig=2;step(dt);
   const pocao=S.food.some(f=>f.kind==='apple'&&Math.hypot(f.x-p.x,f.y-p.y)<70);
   S.selos=1;CruzadaPecas.irPara('arquivo');S.trickle=0;
@@ -197,10 +198,10 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   S.selos=3;CruzadaPecas.irPara('arsenal');step(dt);
   const pisoSeguro=S.pecas.pecas[0].lajes.every(l=>l.e===0);
   S.selos=0;CruzadaPecas.irPara('arquivo');
-  return{seguiuJogador,emOnda,chegada,limite,retomouSemDisparo,revisita,pisoSeguro,pocao};
+  return{seguiuJogador,emOnda,chegada,limite,cicloContinuou,disparouNaOnda,revisita,pisoSeguro,pocao};
  });
  ok(fluxo.seguiuJogador,'bot adiantado não arrasta a câmera nem dispara a onda sozinho');
- ok(fluxo.emOnda&&fluxo.chegada<8&&fluxo.limite&&fluxo.retomouSemDisparo,'raios param durante a onda, há até quatro inimigos ativos e os avisos voltam antes de disparar');
+ ok(fluxo.emOnda&&fluxo.chegada<8&&fluxo.limite&&fluxo.cicloContinuou&&fluxo.disparouNaOnda,'raios continuam durante as ondas e mantêm seu ciclo no fim da onda, com até quatro inimigos ativos');
  ok(fluxo.pocao,'a última onda da sala deixa uma poção ao alcance do jogador');
  ok(fluxo.revisita&&fluxo.pisoSeguro,'alas concluídas não reiniciam o enigma nem as armadilhas em uma revisita');
  /* ---------- arte pintada: soldado, projétil de cristal e chuva do Capitão ---------- */

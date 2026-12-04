@@ -34,7 +34,7 @@ function paintSprites(){
  if(fid!==foeShown){foeShown=fid;document.querySelectorAll('.kof-screen [data-foe]').forEach(c=>{c.dataset.skin=fid});const im=document.querySelector('.kx-art.right img');if(im)im.src=faceOf(fid)}
  // retratos recortados do rosto (ficam prontos depois de carregar)
  if(t-faceT>.25){faceT=t;document.querySelectorAll('.kx-tile img[data-face]').forEach(im=>{try{const id=+im.dataset.face,u=window.v3FaceSrc&&v3FaceSrc({skin:id,kit:CHAMPIONS[id].kit});if(u&&im.getAttribute('src')!==u)im.setAttribute('src',u)}catch{}})}
- cs.forEach(c=>{const g=c.getContext('2d');g.clearRect(0,0,200,200);g.save();g.translate(100,172);g.fillStyle='#04120d88';g.beginPath();g.ellipse(0,8,34,9,0,0,6.2832);g.fill();g.imageSmoothingEnabled=false;
+ cs.forEach(c=>{const g=contextoPreviaCampeao(c,200);if(!g)return;g.clearRect(0,0,200,200);g.save();g.translate(100,172);g.fillStyle='#04120d88';g.beginPath();g.ellipse(0,8,34,9,0,0,6.2832);g.fill();g.imageSmoothingEnabled=false;
   // mesmo repouso da tela inicial: usa o ator do santuário (só ele recebe a animação de repouso), sem inclinar nem deformar
   const id=+c.dataset.skin,keep=lobbyActor.skin;lobbyActor.skin=id;
   try{drawAnimatedFighter(g,lobbyActor,150,t)}catch{}lobbyActor.skin=keep;g.restore()});

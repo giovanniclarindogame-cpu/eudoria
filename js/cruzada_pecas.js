@@ -288,13 +288,8 @@ function zonaSuperada(q,S){
 }
 function lasers(q,P,S,dt){
  zonaSuperada(q,S);
- if(S.phase==='fight'){
-  q.tempo=0;
-  for(const p of q.pil)p.estado=p.ultimo='ocioso';
-  return;
- }
  q.tempo=(q.tempo||0)+dt;
- // Após a onda, cada pilar retoma pelo começo do ciclo e dá o aviso inteiro.
+ // Na chegada à sala, cada pilar inicia pelo aviso completo antes do primeiro disparo.
  const ciclo=q.tempo-q.pil.at(-1).off;
  for(const p of q.pil){
   const e=ciclo+p.off<0?'ocioso':estadoPilar(q,p,ciclo);
@@ -391,7 +386,6 @@ function faseFenda(q,f){
  if(u>=ini&&u<ini+1)return 1;if(u>=ini+1&&u<ini+1.45)return 2;return 0;
 }
 function jatos(q,P,S,dt){
- if(S.phase==='fight'){q.tempo=0;for(const f of q.fendas){f.e=0;f.hit=null}return}
  q.tempo+=dt;
  for(const f of q.fendas){
   const e=faseFenda(q,f);

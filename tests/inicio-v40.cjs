@@ -4,7 +4,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
 (async()=>{
  const br=await chromium.launch();
  for(const [w,h,touch] of [[844,390,true],[1280,720,false]]){
- const pg=await (await br.newContext({viewport:{width:w,height:h},hasTouch:touch})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+ const pg=await (await br.newContext({viewport:{width:w,height:h},hasTouch:touch,deviceScaleFactor:3})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  // Isola a interface da fila de produção. A partida real é coberta pelas suítes online.
  const servidor='ws://localhost:8999';
  await pg.routeWebSocket(servidor+'/**',ws=>ws.onMessage(raw=>{
@@ -20,6 +20,11 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
    modeName:document.querySelector('.v40-mode-txt b')?.textContent}});
  ok(home.full&&home.nav==='none',`${tag} início novo ocupa a tela e esconde o menu lateral antigo`);
  ok(home.play&&home.mode&&home.side&&home.top&&home.hero,`${tag} JOGAR, cartão do modo, atalhos, moedas e campeão animado visíveis`);
+ ok(await pg.evaluate(()=>{
+  const c=document.querySelector('.v40-hero-wrap canvas');
+  const px=Math.max(440,Math.min(880,Math.round(Math.min(c.clientWidth,c.clientHeight)*devicePixelRatio)));
+  return c.width===px&&c.height===px&&getComputedStyle(c).imageRendering==='auto';
+ }),'prévia ajustada aos pixels da tela de alta densidade');
  ok(home.modeName==='Duelo 1×1',`${tag} modo padrão: ${home.modeName}`);
  await pg.waitForTimeout(800);
  const cena=await pg.evaluate(()=>{const imgs=[...document.querySelectorAll('.v41-scene img')],bg=['.v41-far','.v41-wall','.v41-front-l'].map(q=>getComputedStyle(document.querySelector(q)).backgroundImage);

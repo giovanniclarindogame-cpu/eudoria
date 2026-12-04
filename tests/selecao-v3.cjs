@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else console.log('ok  -',m)};
 (async()=>{
- const br=await chromium.launch();const p=await (await br.newContext({viewport:{width:1000,height:450},hasTouch:true})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ const br=await chromium.launch();const p=await (await br.newContext({viewport:{width:1000,height:450},hasTouch:true,deviceScaleFactor:3})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  const boot=async()=>{await p.goto('http://localhost:8000/index.html?semcarga=1&allheroes=1');await p.waitForTimeout(900);
   const en=p.getByText('ENTRAR',{exact:true}).first();if(await en.isVisible()){await en.click();await p.waitForTimeout(500)}
   if(await p.locator('#profileName').isVisible()){await p.fill('#profileName','Teste');await p.getByText('Continuar',{exact:true}).click()}
@@ -13,6 +13,11 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await toMode('1v1');
  let r=await p.evaluate(()=>({kx:!!document.querySelector('.kx'),title:document.querySelector('.kx-title h1')?.textContent,rows:document.querySelectorAll('.kx-team.left .kx-row').length,foe:document.querySelectorAll('.kx-team.right .kx-row').length,full:document.querySelectorAll('.kx-team.left .kx-row.full').length,go:!document.querySelector('[data-kof-go]').disabled,state:state}));
  ok(r.kx&&/LUTADOR/.test(r.title)&&r.rows===1&&r.foe===1&&r.full===1&&r.go&&r.state!=='fight','Duelo 1×1 abre a seleção com 1 vaga, já com o campeão atual e Lutar liberado');
+ ok(await p.evaluate(()=>{
+  const c=document.querySelector('.kx-fighter canvas');
+  const px=Math.max(200,Math.min(400,Math.round(Math.min(c.clientWidth,c.clientHeight)*devicePixelRatio)));
+  return c.width===px&&c.height===px&&getComputedStyle(c).imageRendering==='auto';
+ }),'prévia ajustada aos pixels da tela de alta densidade');
  await p.click('[data-kof-pick="3"]');
  r=await p.evaluate(()=>({names:[...document.querySelectorAll('.kx-team.left .kx-row.full span')].map(e=>e.textContent)}));
  ok(r.names.length===1&&r.names[0]===(await p.evaluate(()=>CHAMPIONS[3].name)),'tocar em outro herói troca o escolhido (1 vaga)');
