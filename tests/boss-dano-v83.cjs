@@ -6,7 +6,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await p.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'))});
  await p.goto('http://localhost:8000/index.html?allheroes=1&inicio=0&semsala=1');await p.waitForTimeout(1200);
  await p.getByText('ENTRAR',{exact:true}).click();await p.fill('input','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1600);
- await p.click('[data-hunt-home]');await p.waitForTimeout(1500);
+ await p.click('[data-hunt-home]');await p.click('[data-cacs=zorvath]');await p.waitForTimeout(1500);
  const tabs=await p.evaluate(()=>[...document.querySelectorAll('[data-hunt-tab]')].map(x=>x.textContent.trim()));
  ok(tabs.join()==='Chefe,Habilidades','o lobby só tem as abas Chefe e Habilidades ('+tabs+')');
  ok(!/semana|CHEFES DA SEMANA|Dicas/i.test(await p.evaluate(()=>document.querySelector('.hunt-page').textContent)),'nenhum texto de dica/semana no lobby');
