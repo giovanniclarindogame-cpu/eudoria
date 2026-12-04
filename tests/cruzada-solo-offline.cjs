@@ -35,13 +35,13 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  }
  await tela.getByRole('button',{name:'Lobby'}).click();
  await tela.waitFor({state:'detached'});
- await jogar.click();
+ await jogar.click();await p.locator('#czSeletor .czs-card[data-czs=marcha]').click();
  await tela.getByText('Com amigo',{exact:true}).click();
  await tela.getByRole('button',{name:'Abrir amigos'}).click();
  await p.locator('#amigosV68').waitFor();
  ok(await tela.count()===0,'Com amigo abre a lista de amigos sem encobrir a tela');
  await p.locator('#amigosV68 [data-a68-fechar]').click();
- await jogar.click();
+ await jogar.click();await p.locator('#czSeletor .czs-card[data-czs=marcha]').click();
  await tela.getByRole('button',{name:'Iniciar Cruzada'}).click();
  let on=false;for(let i=0;i<40&&!on;i++){await p.waitForTimeout(500);on=await p.evaluate(()=>typeof modeRun!=='undefined'&&!!modeRun&&modeRun.id==='stage'&&!!modeRun.stage)}
  ok(on,'servidor fora do ar: Cruzada solo abre a fase offline');
