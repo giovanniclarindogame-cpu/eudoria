@@ -20,12 +20,12 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  const J=await p.evaluate(()=>{
   const S=modeRun.stage,q=S.pecas.pecas[0];S.nextTrig=9;S.trickle=1e9;S.phase='walk';
   const f=q.fendas.find(z=>z.g===0);S.camX=f.x;p.hp=p.max;
-  let vistos=new Set(),dmg=0,hp0=p.hp;
-  for(let i=0;i<60*5;i++){p.x=f.x;p.y=f.y;p.inv=0;S.camX=f.x;for(const z of q.fendas)vistos.add(z.e);step(1/60);if(p.hp<hp0&&!dmg)dmg=hp0-p.hp}
+  let vistos=new Set(),dmg=0,hp0=p.hp;const ph=hit;hit=function(t,n,o){if(t===p&&o===S.pecas.dono){dmg=dmg||n;window.__hits=(window.__hits||0)+1}return ph.apply(this,arguments)};
+  for(let i=0;i<60*5;i++){p.x=f.x;p.y=f.y;p.inv=0;S.camX=f.x;for(const z of q.fendas)vistos.add(z.e);step(1/60)}hit=ph;
   // casa do outro grupo, mesmo período: nunca leva dano
   const g=q.fendas.find(z=>z.g===1&&Math.hypot(z.x-f.x,z.y-f.y)>90);p.hp=p.max;hp0=p.hp;let seguro=0;
   const fora=q.fendas.every(z=>z===g||Math.hypot(z.x-(g.x),(z.y-g.y)*1.3)>=50);
-  return{vistos:[...vistos].sort().join(),pc:dmg/p.max,fora}});
+  return{vistos:[...vistos].sort().join(),pc:dmg/p.max,fora,hits:window.__hits}});
  ok(J.vistos==='0,1,2','as fendas passam por apagada, aviso e jato');
  ok(J.pc>.1&&J.pc<.3,'quem fica na fenda leva ~17% de dano: '+(J.pc*100).toFixed(1)+'%');
  const J2=await p.evaluate(()=>{ // fica entre fendas dos dois grupos, mas num vão: alterna de grupo conforme o aviso
