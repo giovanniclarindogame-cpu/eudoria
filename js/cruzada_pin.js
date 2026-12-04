@@ -40,7 +40,7 @@ const ARTE='assets/cruzada_zorvath_v88/';
 const FORJA={
  arte:'assets/cruzada_forja_v89/',titulo:'A Forja Rubra',boss:'Brasagor',capa:'capa_lobby.webp',avatar:'avatar_kuroen.webp',
  sub:'A marcha até o Salão do Mestre',intro:'Atravesse as quatro salas em linha reta, sobreviva às armadilhas da forja e derrote Brasagor, o Ferreiro Rubro.',salas:'4 salas',
- rota:[['fenda_jato.webp','Galeria das Brasas','Fendas jorram fogo em xadrez: troque de casa.'],['selo_galeria_rubi.webp','Sala dos Sinos','Silencie os sinos entre as badaladas.'],['selo_patio_rubi.webp','Pátio de Cinzas','Poças de lava se espalham pelo chão.'],['avatar_kuroen.webp','Salão do Mestre','Enfrente Brasagor.']],
+ rota:[['fenda_jato.webp','Galeria das Brasas','Fendas jorram fogo em xadrez: troque de casa.'],['sino_0_apagado.webp','Sala dos Sinos','Silencie os sinos entre as badaladas.'],['laje_brasas.webp','Pátio de Cinzas','Poças de lava se espalham pelo chão.'],['avatar_kuroen.webp','Salão do Mestre','Enfrente Brasagor.']],
  modos:{solo:{nome:'Solo',detalhe:'Só você',acao:'Iniciar Cruzada',entrar:()=>iniciarForja('solo')},duo:{nome:'Com aliado',detalhe:'O jogo controla seu parceiro',acao:'Iniciar com aliado',entrar:()=>iniciarForja('duo')}}
 };
 function iniciarForja(team){try{ArcadeAPI.setSave({sel:'kuroen',team});ArcadeAPI.startStage()}catch(err){console.error('[Eldoria] Forja Rubra',err);try{toast('Não consegui abrir a Forja Rubra')}catch{}}}
