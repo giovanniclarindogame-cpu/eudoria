@@ -25,6 +25,9 @@ const ESPERA_BOT = process.env.ESPERA_BOT != null ? +process.env.ESPERA_BOT : 30
 const ESPERA_COOP = process.env.ESPERA_COOP != null ? +process.env.ESPERA_COOP : 20000;   // modos contra o chefe (dupla): 20 s procurando dupla, depois entra um bot
 // Cruzada pública. Para voltar ao modo teste, defina CRUZADA_PIN no servidor (vazio = pública). A senha é conferida AQUI; o jogo só guarda o que o jogador digitou.
 const CRUZADA_PIN = process.env.CRUZADA_PIN != null ? process.env.CRUZADA_PIN : '';
+// 2ª Cruzada (Forja Rubra): em construção, só entra quem sabe a senha de teste (CRUZADA2_PIN; vazio = pública)
+const CRUZADA2_PIN = process.env.CRUZADA2_PIN != null ? process.env.CRUZADA2_PIN : '3108';
+const pinCruzada2Ok = pin => !CRUZADA2_PIN || String(pin == null ? '' : pin) === CRUZADA2_PIN;
 const pinCruzadaOk = pin => !CRUZADA_PIN || String(pin == null ? '' : pin) === CRUZADA_PIN;
 const espera = modo => (modo === 'cacada' || modo === 'cruzada') ? Math.min(ESPERA_BOT, ESPERA_COOP) : ESPERA_BOT;   // fila sem encher: bots entram no lugar
 const TEMPO_VOLTA = +process.env.TEMPO_VOLTA || 90000;
@@ -517,6 +520,7 @@ function rotaConta(req, res) {
     if (rota === '/conta/criar') { const r = contas.criar(m.chaves); if (r.erro) return responder(res, r.erro === 'cheio' ? 503 : 400, r); log(`conta criada (${contas.total()} no total)`); return responder(res, 200, r); }
     if (rota === '/conta/entrar') { const r = contas.entrar(m.codigo); return r ? responder(res, 200, r) : responder(res, 404, { erro: 'codigo' }); }
     if (rota === '/conta/acao') { const c = contas.porCodigo(m.codigo); if (!c) return responder(res, 404, { erro: 'codigo' }); const r = progressao.acao(c, String(m.acao || ''), String(m.id || '')); contas.marcar(c); return responder(res, r.ok ? 200 : 400, r); }
+    if (rota === '/conta/cruzada2_pin') return responder(res, pinCruzada2Ok(m.pin) ? 200 : 403, { ok: pinCruzada2Ok(m.pin) });
     if (rota === '/conta/cruzada_pin') return responder(res, pinCruzadaOk(m.pin) ? 200 : 403, { ok: pinCruzadaOk(m.pin), publica: !CRUZADA_PIN });
     if (rota === '/conta/salvar') { const r = contas.salvar(m.codigo, m.chaves, m.base, m.pv); if (r.erro) return responder(res, r.erro === 'codigo' ? 404 : 400, r); return responder(res, r.conflito ? 409 : 200, r); }
     responder(res, 404, { erro: 'rota' });
