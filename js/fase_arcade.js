@@ -759,7 +759,7 @@ updateUI=function(){
  const barra=painel.querySelector('#bhbar');
  if(barra)barra.style.width=100*fracao+'%';
  const img=painel.querySelector('.arena-portrait');
- const src=capitao?(S.def.id==='kuroen'?'assets/cruzada_forja_v89/avatar_kuroen.webp?v=1':AVATAR_CAPITAO):HuntAPI.bust(S.def);
+ const src=capitao?(S.def.id==='kuroen'?'assets/cruzada_forja_v89/avatar_kuroen.webp?v=2':AVATAR_CAPITAO):HuntAPI.bust(S.def);
  if(img&&img.getAttribute('src')!==src)img.src=src;
  const recurso=$('#enemyResource');
  if(recurso&&capitao)hudText(recurso,theme(S.def).tag.toUpperCase());

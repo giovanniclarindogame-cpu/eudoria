@@ -49,7 +49,7 @@ function telaCruzada(F){
  const escolhas=Object.entries(MODOS_).map(([id,modo])=>`
   <label class="czl-mode"><input type="radio" name="tipoCruzada" value="${id}" ${id==='solo'?'checked':''}>
    <span><b>${modo.nome}</b><small>${modo.detalhe}</small></span></label>`).join('');
- const R_=F?F.rota.map(([im,n,d],i)=>`<li><img src="${ARTE_}${im}?v=1" alt=""${i===3?' class="czl-avatar"':''}><div><b>${n}</b><small>${d}</small></div></li>`).join(''):null;
+ const R_=F?F.rota.map(([im,n,d],i)=>`<li><img src="${ARTE_}${im}?v=${im==='avatar_kuroen.webp'?2:1}" alt=""${i===3?' class="czl-avatar"':''}><div><b>${n}</b><small>${d}</small></div></li>`).join(''):null;
  return `<div class="czl-page">
   <header class="czl-head">
    <button class="czl-back" type="button" data-cz-voltar autofocus><span aria-hidden="true">←</span> Lobby</button>
@@ -57,7 +57,7 @@ function telaCruzada(F){
   </header>
   <div class="czl-content">
    <figure class="czl-cover">
-    <img src="${ARTE_}capa_lobby.webp?v=1" width="864" height="648" alt="">
+    <img src="${ARTE_}capa_lobby.webp?v=${F?2:1}" width="864" height="648" alt="">
     <figcaption><span>CHEFE DA FASE</span><b>${F?F.boss:'Capitão Cristalino'}</b></figcaption>
    </figure>
    <section class="czl-info" aria-labelledby="czlRouteTitle">
@@ -115,7 +115,7 @@ function abrir(){
   t.innerHTML=`<div class="czs-page"><header class="czs-head"><button class="czl-back" type="button" data-czs="voltar"><span aria-hidden="true">←</span> Lobby</button><div class="czl-title"><span>CRUZADA ARCADE</span><h1 id="czsTitulo">Escolha a travessia</h1></div></header>
    <div class="czs-cards">
     <button type="button" class="czs-card" data-czs="marcha"><img src="${ARTE}capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>1ª CRUZADA</small><b>A Marcha Cristalina</b><em>Chefe: Capitão Cristalino</em><i class="czs-tag ok">DISPONÍVEL</i></span></button>
-    <button type="button" class="czs-card forja ${lib?'teste':'trava'}" data-czs="forja"><img src="assets/cruzada_forja_v89/capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>2ª CRUZADA</small><b>A Forja Rubra</b><em>Chefe: Brasagor</em><i class="czs-tag">${lib?'EM BREVE · EM TESTE':'EM BREVE'}</i></span></button>
+    <button type="button" class="czs-card forja ${lib?'teste':'trava'}" data-czs="forja"><img src="assets/cruzada_forja_v89/capa_lobby.webp?v=2" alt=""><span class="czs-txt"><small>2ª CRUZADA</small><b>A Forja Rubra</b><em>Chefe: Brasagor</em><i class="czs-tag">${lib?'EM BREVE · EM TESTE':'EM BREVE'}</i></span></button>
    </div></div>`;};
  desenha();
  t.addEventListener('click',async e=>{
