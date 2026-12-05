@@ -11,7 +11,7 @@
  */
 (function(){
 if(typeof prepareArenaMode==='undefined'||typeof stepArenaMode==='undefined'||typeof integratedDepth==='undefined')return;
-const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=414,BAND_MID=(BAND_TOP+BAND_BOT)/2;
+const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=664,BAND_MID=(BAND_TOP+BAND_BOT)/2;
 // números de equilíbrio (simulação: tests/simulacao-cruzada-v88.cjs)
 const CFG={jato:.17,sino:.15,poca:.035,maxSolo:3,maxDupla:4,laser:.17,laje:.10,erro:.06,ondas:1.7,capHp:2.5,capDmg:1.45,bomba:1.3,cura:0,curaPrisma:.04,curaSelo:.03,duo:1.6,trickle:7.5,trickleMax:5};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
 const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
@@ -82,12 +82,12 @@ function montar(def,sala='galeria'){
    const ev=q.evita||[];
    for(let x=q.x0;x<=q.x1;x+=q.passo||90){
     if(ev.some(v=>Math.abs(x-v)<110))continue;   // pedestal do selo e porta de saída ficam livres
-    for(let r=0;r<3;r++)lajes.push({x,y:BAND_TOP+(r+.5)*(BAND_BOT-BAND_TOP)/3,e:0,t:0,boom:0,rest:0,i:lajes.length});
+    for(let r=0;r<7;r++)lajes.push({x,y:BAND_TOP+(r+.5)*(BAND_BOT-BAND_TOP)/7,e:0,t:0,boom:0,rest:0,i:lajes.length});
    }
    P.pecas.push({...q,lajes});
   }else if(q.tipo==='jatos'){
    const fendas=[];let k=0;   // fendas em xadrez: um grupo avisa e jorra, depois o outro — a segurança é trocar de casa
-   for(let x=q.x0;x<=q.x1;x+=q.passo){for(let r=0;r<3;r++)fendas.push({x:x+(r%2?q.passo/2:0),y:BAND_TOP+(r+.5)*(BAND_BOT-BAND_TOP)/3,g:(k+r)%2,e:0,i:fendas.length,hit:null});k++}
+   for(let x=q.x0;x<=q.x1;x+=q.passo){for(let r=0;r<7;r++)fendas.push({x:x+(r%2?q.passo/2:0),y:BAND_TOP+(r+.5)*(BAND_BOT-BAND_TOP)/7,g:(k+r)%2,e:0,i:fendas.length,hit:null});k++}
    P.pecas.push({...q,fendas,periodo:3.6,tempo:0});
   }else if(q.tipo==='sinos'){
    const sinos=q.pos.map((x,i)=>({x,y:BAND_MID+(i===1?-30:32),i,off:i*1.45,prog:0,mudo:false,tocou:-1}));
