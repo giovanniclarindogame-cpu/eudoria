@@ -631,6 +631,13 @@ function pintaSino(q,z){
  if(aviso){ctx.strokeStyle='#ff5a2a';ctx.globalAlpha=.3+.4*((u-2.9)/.8);ctx.setLineDash([8,6]);ctx.beginPath();ctx.ellipse(z.x,z.y,104,104/1.3,0,0,TAU);ctx.stroke()}
  ctx.restore();
  if(toque)brilho(z.x,z.y,120,'#ffb060',.4);
+ // corda que prende o sino ao teto (antes ele flutuava): trança escura com fios claros, balança de leve e mais forte na badalada
+ {const topo=z.y-74,sw=Math.sin(P_T*2.2+z.i)*(toque?5:aviso?2.5:1),x0=z.x+sw*.2,alto=-140;
+  ctx.save();ctx.globalAlpha=z.mudo?.65:1;
+  ctx.lineCap='round';ctx.strokeStyle='#1c0e06';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(x0,alto);ctx.quadraticCurveTo(z.x+sw*1.6,(alto+topo)/2,z.x+sw*.4,topo+3);ctx.stroke();
+  ctx.strokeStyle='#7a5430';ctx.lineWidth=6.5;ctx.beginPath();ctx.moveTo(x0,alto);ctx.quadraticCurveTo(z.x+sw*1.6,(alto+topo)/2,z.x+sw*.4,topo+3);ctx.stroke();
+  ctx.strokeStyle='#c99a5a';ctx.lineWidth=1.6;ctx.setLineDash([5,5]);ctx.lineDashOffset=-z.i*3;ctx.beginPath();ctx.moveTo(x0-1.5,alto);ctx.quadraticCurveTo(z.x+sw*1.6-1.5,(alto+topo)/2,z.x+sw*.4-1.5,topo+3);ctx.stroke();
+  ctx.restore();}
  const nm=(aviso||toque)?'sino_'+z.i+'_tocando':'sino_'+z.i+'_apagado';
  if(!sprite(nm,z.x,z.y+34,112,z.mudo?.6:1)){cristal(z.x,z.y+10,56,20,'#ffb060',aviso?1:.3)}
 }
