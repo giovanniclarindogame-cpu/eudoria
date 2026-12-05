@@ -42,6 +42,7 @@ function begin(role,m){
  const trio=role==='guest'&&m.modo==='trio'&&Array.isArray(m.teams)&&m.teams.length===2&&m.teams.every(t=>Array.isArray(t)&&t.length===3&&t.every(ok))&&(m.slot===0||m.slot===1);
   const mine=(x2||ffa||cac||cru)?m.hs[m.slot]:trio?m.teams[m.slot][0]:(role==='host'?m.hh:m.gh),foe=trio?m.teams[1-m.slot][0]:role==='host'?m.gh:m.hh;
  if(!ok(mine)||(!x2&&!ffa&&!cac&&!cru&&!ok(foe)))return;
+ if(cac)window.__huntBossOverride=m.boss==='kuroen'?'kuroen':null;   // chefe da Caçada (o servidor manda qual)
  const ov=$q('#onlineV45');if(ov)ov.hidden=true;document.body.classList.remove('v45-open');
  Object.assign(M,{rev:{eu:false,ele:false,no:false},endFlag:false,rem:[],bySlot:{},x2,ffa,caca:cac,cruz:cru,cruzSolo:cru&&m.hs.length===1,cruzConfirmada:false,multi:x2||ffa||cac||cru,freeze:false,mv:0,slot:(x2||ffa||cac||cru)?m.slot:role==='guest'?(m.slot===0?0:1):0,on:true,role,roundDone:false,force:false,target:null,snapT:0,inT:0,input:{x:0,y:0,l:0,a:0,g:0},acts:0});
  document.body.classList.add('v46-match');
