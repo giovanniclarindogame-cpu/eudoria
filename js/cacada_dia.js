@@ -118,7 +118,7 @@ function lobbyMarkup(def){
  const skillBtn=(s,i)=>`<button class="hunt-skill" data-hunt-skill="${i}" aria-label="${s.name}">${iconImg(s.icon)}<span>${s.name}</span></button>`;
  const basic=(s,i)=>`<button class="hunt-skill basic" data-hunt-basic="${i}" aria-label="${s.name}">${iconImg(s.icon)}<span>${s.name}</span></button>`;
  return `<div class="hunt-page" style="--boss:${def.color}">
- <header class="hunt-top"><button class="ghost" data-nav="home">← Lobby</button><div class="hunt-title"><span class="eyebrow">CAÇADA DO DIA</span><h1>${def.name}</h1></div>${window.CACADA_CHEFE_FIXO?'':`<div class="hunt-timer" title="O chefe muda à meia-noite, no horário do seu aparelho">⏳ Novo chefe em <b id="huntTimer">${clock3(msToMidnight())}</b></div>`}</header>
+ <header class="hunt-top"><button class="ghost" data-nav="home">← Lobby</button><button class="ghost" data-hunt-trocar type="button">⚔ Trocar chefe</button><div class="hunt-title"><span class="eyebrow">CAÇADA DO DIA</span><h1>${def.name}</h1></div>${window.CACADA_CHEFE_FIXO?'':`<div class="hunt-timer" title="O chefe muda à meia-noite, no horário do seu aparelho">⏳ Novo chefe em <b id="huntTimer">${clock3(msToMidnight())}</b></div>`}</header>
  <div class="hunt-body">
   <section class="hunt-stage"><canvas id="huntArt" width="420" height="340" aria-label="${def.name}, ${def.title}"></canvas>
    <div class="hunt-plate"><span>${def.title}</span><em>Dificuldade ${def.difficulty} <i>${stars(def.stars)}</i></em></div></section>
@@ -210,6 +210,7 @@ document.addEventListener('click',e=>{
  if(sk&&appScreen==='hunt'){const s=sk.dataset.huntSkill!==undefined?lobbyDef.skills[sk.dataset.huntSkill]:lobbyDef.basics[sk.dataset.huntBasic];
   document.querySelectorAll('.hunt-skill').forEach(b=>b.classList.toggle('on',b===sk));
   $('#huntSkillDesc').innerHTML=`<b>${s.name}</b> — ${s.desc}`+(s.cd?` <i>Recarga ${s.cd}s.</i>`:'');return}
+ if(e.target.closest('[data-hunt-trocar]')&&appScreen==='hunt'){abrirSeletorCacada();return}
  if(e.target.closest('[data-hunt-fila]')&&appScreen==='hunt'){try{OnlineV45.procurar('cacada')}catch{toast('Online indisponível agora')}return}
  if(e.target.closest('[data-hunt-friend]')&&appScreen==='hunt'){try{if(window.AmigosV68){AmigosV68.abrir()}else toast('Amigos indisponível agora')}catch{}return}
  if(e.target.closest('[data-hunt-start]')&&appScreen==='hunt'){startHunt()}

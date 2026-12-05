@@ -76,7 +76,7 @@ SRV.start=function(o){
  const R=Math.random;Math.random=rng(o.seed);
  if(trio)V3Modes.pending='kof';   // série de 3 lutas: o duelo em rounds não entra junto
  if(coroa)V3Modes.pending='crown';   // disputa da coroa: sem rounds
- try{if(cac){window.__huntTeam='duo';HuntAPI.launch()}else if(cru){ArcadeAPI.setSave({sel:'zorvath',team:o.solo?'solo':'duo',cleared:{}});ArcadeAPI.startStage()}else{lobbyPrefs.mode=mode;queueMatch(mode)}}finally{Math.random=R}
+ try{if(cac){window.__huntTeam='duo';window.__huntBossOverride=o.boss==='kuroen'?'kuroen':null;HuntAPI.launch()}else if(cru){ArcadeAPI.setSave({sel:'zorvath',team:o.solo?'solo':'duo',cleared:{}});ArcadeAPI.startStage()}else{lobbyPrefs.mode=mode;queueMatch(mode)}}finally{Math.random=R}
  const hs=Array.isArray(o.h)?o.h:[o.h0,o.h1],ns=Array.isArray(o.n)?o.n:[o.n0,o.n1];
  if(cac){   // Caçada do Dia: vaga 0 = p, vaga 1 = aliado; o chefe é o b e a IA dele roda aqui
   SL=[actors[0],actors[2]];SRV.n=2;SRV.caca=true;

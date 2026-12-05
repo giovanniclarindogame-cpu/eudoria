@@ -143,7 +143,7 @@ function procurarAgora(modo,op){
  clearTimeout(S.soloT);S.soloLocal=!!solo;
  // solo não depende do servidor: se ele demorar (ou ainda não conhecer o solo), joga a mesma fase offline
  if(solo)S.soloT=setTimeout(()=>{if(S.soloLocal&&S.procurando&&!S.sala)soloLocal()},7000);
- return !!abrirSocket(()=>send({t:'fila',p:profile(),modo:S.modo,cid:op&&op.cid?op.cid:undefined,pin:S.modo==='cruzada'&&window.CruzadaPin?CruzadaPin.pin():undefined,solo:solo?1:undefined}));
+ return !!abrirSocket(()=>send({t:'fila',p:profile(),modo:S.modo,cid:op&&op.cid?op.cid:undefined,pin:S.modo==='cruzada'&&window.CruzadaPin?CruzadaPin.pin():undefined,solo:solo?1:undefined,boss:S.modo==='cacada'&&window.__huntBossOverride?window.__huntBossOverride:undefined,pin2:S.modo==='cacada'&&window.__huntBossOverride&&window.CruzadaPin?(function(){try{return localStorage.getItem('eldoria.cruzada2.pin')||undefined}catch{return undefined}})():undefined}));
 }
 function soloLocal(){
  clearTimeout(S.soloT);S.soloLocal=false;
