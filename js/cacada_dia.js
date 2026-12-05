@@ -48,7 +48,7 @@ let save=loadSave();
 
 function dayIndex(now=new Date()){return Math.floor((now.getTime()-now.getTimezoneOffset()*60000)/864e5)}
 function dayBoss(now=new Date()){const fx=window.CACADA_CHEFE_FIXO&&ROSTER.find(b=>b.id===window.CACADA_CHEFE_FIXO);if(fx)return fx;return ROSTER[dayIndex(now)%ROSTER.length]}
-function bossOfDay(now=new Date()){const q=new URLSearchParams(location.search).get('boss');if(q){const f=ROSTER.find(b=>b.id===q);if(f)return f}return dayBoss(now)}
+function bossOfDay(now=new Date()){if(window.__huntBossOverride){const o=ROSTER.find(b=>b.id===window.__huntBossOverride);if(o)return o}const q=new URLSearchParams(location.search).get('boss');if(q){const f=ROSTER.find(b=>b.id===q);if(f)return f}return dayBoss(now)}
 function msToMidnight(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);return m-n}
 function clock3(ms){const s=Math.max(0,Math.floor(ms/1000));return[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,'0')).join(':')}
 function mmss(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
@@ -58,6 +58,7 @@ const iconCache={};
 function skillIcon(kind){
  if(kind&&typeof kind==='object')return BossIcons.make(kind.shape,kind.c1,kind.c2);
  if(typeof kind==='string'&&/^zv[0-5]$/.test(kind))return 'assets/chefes_v78/zorvath/icones/s'+kind[2]+'.webp?v=1';
+ if(typeof kind==='string'&&/^k[vb][0-5]$/.test(kind))return 'assets/chefes_v78/kuroen/icones/'+(kind[1]==='v'?'s':'b')+kind[2]+'.webp?v=1';
  if(typeof kind==='string'&&/^zb[0-2]$/.test(kind))return 'assets/chefes_v78/zorvath/icones/b'+kind[2]+'.webp?v=1';   // ícones pintados do Zorvath
  if(iconCache[kind])return iconCache[kind];
  const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
@@ -78,7 +79,7 @@ function skillIcon(kind){
  else if(kind==='forms'){for(let i=0;i<3;i++){const x=3+i*7,h=6+i*3;D(x+2,19-h/2,2+i,i===2?hot:i?vio:vioD);r(g,x,21,5,1,gold)}L(3,7,20,4,gold)}
  return iconCache[kind]=c.toDataURL();
 }
-const iconImg=(kind,cls='hunt-ico')=>`<img class="${cls}${typeof kind==='string'&&/^z[vb]\d$/.test(kind)?' pint':''}" src="${skillIcon(kind)}" alt="" draggable="false">`;
+const iconImg=(kind,cls='hunt-ico')=>`<img class="${cls}${typeof kind==='string'&&/^[zk][vb]\d$/.test(kind)?' pint':''}" src="${skillIcon(kind)}" alt="" draggable="false">`;
 
 /* retrato (busto) gerado a partir do sprite */
 const bustCache={};
@@ -224,6 +225,7 @@ function startHuntNow(){
 /* ---------- escolha do chefe da Caçada: Zorvath (disponível) e Kuroen (em breve) ---------- */
 function abrirSeletorCacada(){
  if(document.getElementById('czSeletor'))return;
+ window.__huntBossOverride=null;
  const t=document.createElement('dialog');t.id='czSeletor';t.setAttribute('aria-labelledby','czsTitulo');
  t.innerHTML=`<div class="czs-page"><header class="czs-head"><button class="czl-back" type="button" data-cacs="voltar"><span aria-hidden="true">←</span> Lobby</button><div class="czl-title"><span>CAÇADA DO DIA</span><h1 id="czsTitulo">Escolha o chefe</h1></div></header>
   <div class="czs-cards">
@@ -234,8 +236,12 @@ function abrirSeletorCacada(){
   const b=e.target.closest('[data-cacs]');if(!b)return;
   const a=b.dataset.cacs;
   if(a==='voltar'){t.close();return}
-  if(a==='kuroen'){try{toast('Kuroen, o Incandescente: em breve')}catch{}return}
-  t.close();openHuntLobby();
+  if(a==='kuroen'){
+   (async()=>{
+    const P=window.CruzadaPin;let ok=false;try{ok=!!P&&(P.forjaLiberada()||await P.pedir('/conta/cruzada2_pin','eldoria.cruzada2.pin','CAÇADA · KUROEN EM TESTE'))}catch{}
+    if(!ok)return;window.__huntBossOverride='kuroen';t.close();openHuntLobby();
+   })();return}
+  window.__huntBossOverride=null;t.close();openHuntLobby();
  });
  t.addEventListener('close',()=>t.remove());
  document.body.appendChild(t);t.showModal();
