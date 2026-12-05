@@ -25,6 +25,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   const px=await p.evaluate(()=>{const fr=KuroenArte.frame(KuroenArte.st.form,'idle',0,0);return !!fr&&fr.c.width});
   ok(px>0,`forma ${f}: quadro pintado carregado`);
  }
+ ok(await p.evaluate(()=>/kuroen\/busto/.test(document.querySelector('.fighterhud.enemy .arena-portrait')?.getAttribute('src')||'')),'retrato do chefe na barra de vida é o pintado');
  ok(errs.length===0,'sem erros de JavaScript '+errs.join('|'));
  await b.close();
 })();
