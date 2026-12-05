@@ -705,7 +705,7 @@ const prevCam=updateArenaCamera;
 updateArenaCamera=function(){
  if(!inStage()||!cw||!ch)return prevCam();
  const top=window.battleTop?battleTop():(ch<520?58:88);
- scale=clamp(Math.min(cw/1000,(ch-top-6)/(WORLD_H*.86)),.55,1.45);
+ scale=clamp(Math.min(cw/1000,(ch-top-6)/(WORLD_H*.86)),.55,1.9);
  S.viewW=cw/scale;
  const target=S.lockCx!=null?S.lockCx:S.camX;
  S.camX=S.lockCx!=null?(S.camX+(target-S.camX)*.12):S.camX;
@@ -713,7 +713,7 @@ updateArenaCamera=function(){
  ox=cw/2-S.camX*scale;
  // o fundo da faixa de chão fica logo acima do analógico/skills (medido uma vez por tamanho de tela)
  const key=cw+'x'+ch;
- if(key!==S.feetKey){S.feetKey=key;const st=document.querySelector('#stick');S.feetY=st?st.getBoundingClientRect().top-14:ch*.68}
+ if(key!==S.feetKey){S.feetKey=key;const st=document.querySelector('#stick');const r=st&&st.getBoundingClientRect();S.feetY=r&&r.width>8&&r.height>8?r.top-14:ch*.68}   // no PC o analógico fica escondido (altura 0): usa uma posição padrão em vez de empurrar o cenário para cima
  const bandH=(BAND_BOT-BAND_TOP)*scale;
  const feet=clamp((S.feetY||ch*.68)+(BAND_BOT-BAND_REF)*scale,top+bandH+24,ch-24);
  oy=Math.min(top,feet-BAND_BOT*scale);
