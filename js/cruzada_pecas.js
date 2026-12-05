@@ -524,13 +524,13 @@ stepArenaMode=function(dt){
 
 /* ------------------------------ desenho ------------------------------ */
 const ARTE={};
-const imgDe=(dir,n)=>{const k=dir+'/'+n;if(ARTE[k]===undefined){const im=ARTE[k]=new Image();im.src='assets/'+dir+'/'+n+'.webp?v='+(dir==='cruzada_forja_v89'?1:2)}const i=ARTE[k];return i&&i.complete&&i.naturalWidth?i:null};
+const imgDe=(dir,n)=>{const k=dir+'/'+n;if(ARTE[k]===undefined){const im=ARTE[k]=new Image();im.src='assets/'+dir+'/'+n+'.webp?v='+(dir==='cruzada_forja_v89'?(n.startsWith('mob_')?2:1):2)}const i=ARTE[k];return i&&i.complete&&i.naturalWidth?i:null};
 const img=n=>{const i=arte(n);return i&&i.complete&&i.naturalWidth?i:null};
 function sprite(n,x,yBase,h,alpha){const i=img(n);if(!i)return false;const w=h*i.naturalWidth/i.naturalHeight;ctx.save();if(alpha!=null)ctx.globalAlpha=alpha;ctx.drawImage(i,x-w/2,yBase-h,w,h);ctx.restore();return true}   // arte pintada (opcional): assets/cruzada_zorvath_v88/<nome>.webp
 function arte(nome){
  const arq=(CAMP.alias&&CAMP.alias[nome])||nome,k=DIR+'/'+arq;
  if(ARTE[k]!==undefined)return ARTE[k];
- const im=ARTE[k]=new Image();im.src='assets/'+DIR+'/'+arq+'.webp?v='+(DIR==='cruzada_forja_v89'?1:2);
+ const im=ARTE[k]=new Image();im.src='assets/'+DIR+'/'+arq+'.webp?v='+(DIR==='cruzada_forja_v89'?(arq.startsWith('mob_')?2:1):2);
  return im;
 }
 function brilho(x,y,r,cor,a){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,cor+Math.round(a*255).toString(16).padStart(2,'0'));g.addColorStop(1,cor+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore()}
