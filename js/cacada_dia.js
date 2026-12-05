@@ -84,6 +84,7 @@ const iconImg=(kind,cls='hunt-ico')=>`<img class="${cls}${typeof kind==='string'
 /* retrato (busto) gerado a partir do sprite */
 const bustCache={};
 function bust(def=bossOfDay()){
+ if(def.id==='kuroen')return 'assets/chefes_v78/kuroen/busto.webp?v=1';   // retrato pintado
  if(def.generic){if(bustCache[def.id])return bustCache[def.id];const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const bg=g.createRadialGradient(48,40,6,48,48,70);bg.addColorStop(0,def.look.aura.a+'88');bg.addColorStop(1,'#120a22');g.fillStyle=bg;g.fillRect(0,0,96,96);g.drawImage(BossSprite.frame(def.look,'idle',0),13,8,38,38,0,0,96,96);return bustCache[def.id]=c.toDataURL()}
  if(bustCache.zorvath)return bustCache.zorvath;
  const pint=window.CACADA_LIBERADA&&window.ZorvathArte&&ZorvathArte.frame('idle',0,{form:1});   // retrato com a cabeça pintada da forma 1
