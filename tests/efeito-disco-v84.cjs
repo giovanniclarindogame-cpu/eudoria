@@ -6,7 +6,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await p.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'))});
  await p.goto('http://localhost:8000/index.html?allheroes=1&inicio=0&semsala=1');await p.waitForTimeout(1200);
  await p.getByText('ENTRAR',{exact:true}).click();await p.fill('input','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1600);
- await p.click('[data-hunt-home]');await p.waitForTimeout(1500);
+ await p.click('[data-hunt-home]');await p.click('[data-cacs=zorvath]');await p.waitForTimeout(1500);
  await p.click('[data-hunt-team=solo]');await p.click('[data-hunt-start]');await p.waitForTimeout(900);
  await p.waitForFunction(()=>state==='fight',null,{timeout:25000});await p.waitForTimeout(1500);
  ok(await p.evaluate(()=>ZorEfx.pronto('disco')),'a folha do disco carregou');

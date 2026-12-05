@@ -7,7 +7,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await p.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'))});
  await p.goto('http://localhost:8000/index.html?allheroes=1&inicio=0&semsala=1');await p.waitForTimeout(1200);
  await p.getByText('ENTRAR',{exact:true}).click();await p.fill('input','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1600);
- await p.click('[data-hunt-home]');await p.waitForTimeout(1500);
+ await p.click('[data-hunt-home]');await p.click('[data-cacs=zorvath]');await p.waitForTimeout(1500);
  // lobby: só a forma 1
  const lob=await p.evaluate(async()=>{const forms=new Set();const o=ZorvathSprite.paint;ZorvathSprite.paint=function(g,n,i,op){forms.add(op&&op.form);return o.apply(this,arguments)};await new Promise(r=>setTimeout(r,5000));ZorvathSprite.paint=o;return[...forms]});
  ok(lob.length===1&&lob[0]===1,'o lobby mostra só a forma 1 do chefe durante um ciclo inteiro (formas vistas: '+lob+')');

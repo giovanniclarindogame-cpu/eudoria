@@ -221,11 +221,31 @@ function startHuntNow(){
  cancelAnimationFrame(artRaf);clearInterval(timerInt);
  launching=true;try{beginArenaMode('guardian')}finally{launching=false}
 }
+/* ---------- escolha do chefe da Caçada: Zorvath (disponível) e Kuroen (em breve) ---------- */
+function abrirSeletorCacada(){
+ if(document.getElementById('czSeletor'))return;
+ const t=document.createElement('dialog');t.id='czSeletor';t.setAttribute('aria-labelledby','czsTitulo');
+ t.innerHTML=`<div class="czs-page"><header class="czs-head"><button class="czl-back" type="button" data-cacs="voltar"><span aria-hidden="true">←</span> Lobby</button><div class="czl-title"><span>CAÇADA DO DIA</span><h1 id="czsTitulo">Escolha o chefe</h1></div></header>
+  <div class="czs-cards">
+   <button type="button" class="czs-card" data-cacs="zorvath"><img src="assets/chefes_v78/zorvath/carregando.webp?v=1" style="object-position:80% 40%" alt=""><span class="czs-txt"><small>CHEFE 1 · CRUZADA: A MARCHA CRISTALINA</small><b>Zorvath</b><em>Imperador Cristalino</em><i class="czs-tag ok">DISPONÍVEL</i></span></button>
+   <button type="button" class="czs-card forja trava" data-cacs="kuroen"><img src="assets/cruzada_forja_v89/capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>CHEFE 2 · CRUZADA: A FORJA RUBRA</small><b>Kuroen</b><em>O Incandescente</em><i class="czs-tag">EM BREVE</i></span></button>
+  </div></div>`;
+ t.addEventListener('click',e=>{
+  const b=e.target.closest('[data-cacs]');if(!b)return;
+  const a=b.dataset.cacs;
+  if(a==='voltar'){t.close();return}
+  if(a==='kuroen'){try{toast('Kuroen, o Incandescente: em breve')}catch{}return}
+  t.close();openHuntLobby();
+ });
+ t.addEventListener('close',()=>t.remove());
+ document.body.appendChild(t);t.showModal();
+}
 const prevBegin=beginArenaMode;
 beginArenaMode=function(id){
  if(id==='guardian'&&!launching){
   if(!account?.profile)return false;
   if(!validOwnedKit(selected)){showScreen('library');announce('Equipe seis Ecos desbloqueados.');return false}
+  if(window.event&&window.event.isTrusted&&!/[?&]semseletor=1/.test(location.search)){abrirSeletorCacada();return true}   // toque do jogador: escolhe o chefe; chamadas de código (testes, convites) vão direto ao lobby
   openHuntLobby();return true;
  }
  return prevBegin(id);

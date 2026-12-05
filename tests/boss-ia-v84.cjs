@@ -7,7 +7,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await p.goto('http://localhost:8000/index.html?allheroes=1&inicio=0&semsala=1');await p.waitForTimeout(1200);
  await p.getByText('ENTRAR',{exact:true}).click();await p.fill('input','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1600);
  await p.evaluate(()=>localStorage.setItem('eldoria.cacada.v1',JSON.stringify({team:'duo',best:{zorvath:82},wins:{zorvath:2},tries:{zorvath:0}})));
- await p.click('[data-hunt-home]');await p.waitForTimeout(1500);
+ await p.click('[data-hunt-home]');await p.click('[data-cacs=zorvath]');await p.waitForTimeout(1500);
  /* ---------- lobby ---------- */
  const L=await p.evaluate(()=>{const q=s=>document.querySelector(s);return{voltar:q('.hunt-top .ghost')?.textContent.trim(),nav:q('.hunt-top .ghost')?.dataset.nav,timer:!!q('#huntTimer'),plateNome:!!q('.hunt-plate strong'),det:!!q('.hunt-more'),aberto:q('.hunt-more')?.open,gancho:q('.hunt-hook')?.textContent.length,rec:q('.hunt-record')?.innerText.replace(/\s+/g,' '),texto:q('.hunt-page').innerText.length}});
  console.log('LOBBY',JSON.stringify(L));
@@ -21,7 +21,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  const V=await p.evaluate(()=>({tela:document.body.dataset.screen,modo:document.querySelector('#modeScreen').hidden,home:!document.querySelector('#homeScreen').hidden}));
  ok(V.tela==='home'&&V.modo&&V.home,'voltar leva ao lobby (tela inicial), não à lista de Arenas ('+JSON.stringify(V)+')');
  /* ---------- IA do chefe ---------- */
- await p.click('[data-hunt-home]');await p.waitForTimeout(1200);
+ await p.click('[data-hunt-home]');await p.click('[data-cacs=zorvath]');await p.waitForTimeout(1200);
  await p.click('[data-hunt-team=duo]');await p.click('[data-hunt-start]');await p.waitForTimeout(900);
  await p.waitForFunction(()=>state==='fight',null,{timeout:25000});await p.waitForTimeout(1800);
  const ia=await p.evaluate(async()=>{

@@ -162,7 +162,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  await q.goto('http://localhost:8000/index.html?allheroes=1&inicio=0&semsala=1');await q.waitForTimeout(1000);
  await q.getByText('ENTRAR',{exact:true}).click();await q.fill('input','Teste');await q.getByText('Continuar',{exact:true}).click();await q.waitForTimeout(1600);
  await q.evaluate(()=>{ItensV85.conta().tem.kon=true;ItensV85.equipar(account.activeChampion||0,'kon')});
- await q.click('[data-hunt-home]');await q.waitForTimeout(1200);await q.click('[data-hunt-team=solo]');await q.click('[data-hunt-start]');
+ await q.click('[data-hunt-home]');await q.click('[data-cacs=zorvath]');await q.waitForTimeout(1200);await q.click('[data-hunt-team=solo]');await q.click('[data-hunt-start]');
  await q.waitForFunction(()=>state==='fight',null,{timeout:25000});await q.waitForTimeout(1500);
  const K=await q.evaluate(async()=>{
   const R=modeRun.hunt,sleep=ms=>new Promise(r=>setTimeout(r,ms));
