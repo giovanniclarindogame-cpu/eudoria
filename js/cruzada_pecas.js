@@ -16,6 +16,7 @@ const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=414,BAND_MID=(BAND_TOP+BAND_BOT)/2;
 const CFG={jato:.17,sino:.15,poca:.035,maxSolo:3,maxDupla:4,laser:.17,laje:.10,erro:.06,ondas:1.7,capHp:2.5,capDmg:1.45,bomba:1.3,cura:0,curaPrisma:.04,curaSelo:.03,duo:1.6,trickle:7.5,trickleMax:5};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
 const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
 const ONDAS_G=[[520,['g','g','r','g','g','r']],[1130,['g','r','g','b','r','g','g']],[1800,['b','g','r','g','r','b','g','g']]];
+const FORJA={hp:1.55,capHp:1.35,capDmg:1.3,ondas:1.25};   // dificuldade extra da Forja Rubra (2ª Cruzada)
 const CAMPS={
  zorvath:{dir:'cruzada_zorvath_v88',rotulo:'Capitão Cristalino',alias:{},
   selos:[{bit:1,arte:'selo_arquivo',nome:'Selo do Arquivo',cor:'#78d7ff'},{bit:2,arte:'selo_arsenal',nome:'Selo do Arsenal',cor:'#ffb983'}],
@@ -212,6 +213,7 @@ prepareArenaMode=function(){
  Object.assign(S,{sala:'galeria',selos:0,visita:0,transicao:null,pecas:montar(S.def)});
  S.explorar=(dt,vivos)=>explorar(S,dt,vivos);
  if(S.duo)S.mul=CFG.duo;
+ if(S.def.id==='kuroen')S.mul=(S.mul||1)*FORJA.hp;   // 2ª Cruzada: só passa com herói nv 10 e passivas distribuídas
 };
 
 /* ------------------------------ lógica ------------------------------ */
@@ -234,7 +236,7 @@ function capitao(q,P,S,dt){
    for(const a of alvos())a.pecaAlvo=null;
    aviso(q.variante==='mestre'?'BRASAGOR':'CAPITÃO CRISTALINO',q.variante==='mestre'?'O mestre da forja barra o salão':'Guardião do portão do trono');
    const a=ArcadeAPI.spawnMob('e',Math.min(q.portaX-80,S.camX+360),BAND_MID);
-   if(a){a.max=a.hp=Math.round(a.max*CFG.capHp);a.r+=6;a.label=CAMP.rotulo;const m=a.mob;m.cfg={...m.cfg,dmg:m.cfg.dmg*CFG.capDmg,cd:m.cfg.cd*.75};m.chefe=true;q.chefe=a;q.bombT=4;q.base={dmg:m.cfg.dmg,cd:m.cfg.cd};q.rage=0;q.ciclo=0}
+   if(a){const fj=S.def.id==='kuroen';a.max=a.hp=Math.round(a.max*CFG.capHp*(fj?FORJA.capHp:1));a.r+=6;a.label=CAMP.rotulo;const m=a.mob;m.cfg={...m.cfg,dmg:m.cfg.dmg*CFG.capDmg*(fj?FORJA.capDmg:1),cd:m.cfg.cd*(fj?.65:.75)};m.chefe=true;q.chefe=a;q.bombT=4;q.base={dmg:m.cfg.dmg,cd:m.cfg.cd};q.rage=0;q.ciclo=0}
   }
   return;
  }
@@ -516,7 +518,7 @@ stepArenaMode=function(dt){
  try{
   if(!inStage())return r;
   const S=modeRun.stage,P=S.pecas;
-  if(P&&state==='fight'&&!S.guest&&!S.transicao){for(const a of S.mobs){if(a.mob&&!a.mob.cz){a.mob.cz=1;if(!a.mob.chefe)a.mob.dmgMul=(a.mob.dmgMul||1)*CFG.ondas}}
+  if(P&&state==='fight'&&!S.guest&&!S.transicao){for(const a of S.mobs){if(a.mob&&!a.mob.cz){a.mob.cz=1;if(!a.mob.chefe)a.mob.dmgMul=(a.mob.dmgMul||1)*CFG.ondas*(S.def.id==='kuroen'?FORJA.ondas:1)}}
    P.t+=dt;for(const q of P.pecas)fase(q,P,S,dt)}
  }catch(e){console.error('[Eldoria] peças da Cruzada',e)}
  return r;
