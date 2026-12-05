@@ -11,7 +11,7 @@
 (function(){
 const KEY='eldoria.arcade.v1';
 const WORLD_W=4400,WORLD_H=700,GROUND=189/700;     // o cenário (prédios, céu) acaba em y=189; abaixo é chão até o fim da tela (mundo mais alto para cobrir abaixo da faixa de luta)
-const BAND_TOP=214,BAND_BOT=414,BAND_REF=350;   // BAND_REF = fundo da faixa antes do aumento (o topo da faixa continua no mesmo lugar da tela)                  // faixa onde os personagens andam (mais alta que o chão todo: o analógico e as skills ficam abaixo dela)
+const BAND_TOP=214,BAND_BOT=664;   // 450 unidades de profundidade para deslocamento e esquiva.
 const BAND_MID=(BAND_TOP+BAND_BOT)/2;
 const TRIG=[760,1460,2160,2860];               // pontos onde cada onda começa
 const BOSS_TRIG=3560;
@@ -714,12 +714,13 @@ updateArenaCamera=function(){
  // o fundo da faixa de chão fica logo acima do analógico/skills (medido uma vez por tamanho de tela)
  const key=cw+'x'+ch;
  if(key!==S.feetKey){S.feetKey=key;const st=document.querySelector('#stick');const r=st&&st.getBoundingClientRect();S.feetY=r&&r.width>8&&r.height>8?r.top-14:ch*.68}   // no PC o analógico fica escondido (altura 0): usa uma posição padrão em vez de empurrar o cenário para cima
- const bandH=(BAND_BOT-BAND_TOP)*scale;
- const feet=clamp((S.feetY||ch*.68)+(BAND_BOT-BAND_REF)*scale,top+bandH+24,ch-24);
- oy=Math.min(top,feet-BAND_BOT*scale);
+ const focus=p?.hp>0?p:actors.find(a=>a.team===p?.team&&a.hp>0)||p;
+ const focusY=focus?.y??BAND_MID;
+ oy=clamp(top+(ch-top)*.48-focusY*scale,
+  ch-90-(BAND_BOT+16)*scale,top-(BAND_TOP-100)*scale);
  try{const bt=document.getElementById('battle');if(bt){
   const hz=parseFloat(getComputedStyle(bt.querySelector('.hud')||bt).zoom)||1;   // a faixa do HUD tem zoom (--ui): posição e largura são medidas nesse espaço
-  bt.style.setProperty('--cz-hud-top',Math.round(Math.min(oy+(BAND_BOT+16)*scale+10,ch-62*hz)/hz)+'px');   // a barra do personagem vai para a área escura, abaixo do chão
+  bt.style.setProperty('--cz-hud-top',Math.round((ch-62*hz)/hz)+'px');   // a barra do personagem vai para a área escura, abaixo do chão
   // a barra nunca encosta no analógico nem nos botões de skill: se faltar espaço, encolhe proporcionalmente
   const agora=performance.now();
   if(key!==S.hudKey||agora-(S.hudT||0)>1000){S.hudKey=key;S.hudT=agora;
