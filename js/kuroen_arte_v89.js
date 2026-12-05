@@ -65,5 +65,56 @@ drawGuardian=function(a){
  }
  return prevGuardian.apply(this,arguments);
 };
-window.KuroenArte={st,frame,GEO};
+
+/* ---------- efeitos pintados (efeitos/*.webp, 6 colunas x quadros de 320) no lugar dos desenhos por código ---------- */
+const EFX={},C=320;
+const efx=n=>EFX[n]||(EFX[n]=Object.assign(new Image(),{src:DIR+'efeitos/'+n+'.webp?v=1'}));
+for(const n of ['disco','raio','supernova','poder'])efx(n);
+const okEfx=n=>{const i=efx(n);return i.complete&&i.naturalWidth>0};
+function q(g,n,row,col,cx,cy,lado,ax=.5,ay=.5){if(!okEfx(n))return false;g.drawImage(efx(n),col*C,row*C,C,C,cx-lado*ax,cy-lado*ay,lado,lado);return true}
+const rd=()=>{try{return modeRun&&(modeRun.gb||modeRun.hunt)}catch{return null}};
+let ultNova=null,boom=null;
+const prevDepth=integratedDepth;
+integratedDepth=function(){
+ const list=prevDepth.apply(this,arguments),R=rd();
+ if(!R||!R.def||R.def.look!==LOOK||!okEfx('disco')||!okEfx('raio')||!okEfx('supernova')||!okEfx('poder'))return list;
+ const out=list.filter(e=>e.kind!=='boss-proj'&&e.kind!=='boss-beam'&&e.kind!=='boss-nova');
+ // projéteis: o kit do Kuroen só tem lâminas, então todas viram o disco de brasa girando com rastro
+ for(const o of R.proj)out.push({kind:'boss-proj',y:o.y,priority:3,paint(){
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.imageSmoothingEnabled=true;ctx.translate(o.x,o.y);ctx.rotate(Math.atan2(o.vy,o.vx));
+  q(ctx,'disco',1,Math.floor(clock*18)%6,0,0,o.r*8.5,.78,.5);ctx.restore()}});
+ // Lança de Magma: orbe de carga + feixe em tiles + impacto
+ const A=R.a;
+ if(R.cannon){const c=R.cannon;out.push({kind:'boss-cannon',y:A.y+30,priority:4,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
+  q(ctx,'raio',0,Math.floor(clock*14)%6,A.x+Math.cos(c.a)*52,A.y-34+Math.sin(c.a)*20,50+Math.min(1,c.k||0)*100);ctx.restore()}})}
+ if(R.beam){const B=R.beam;out.push({kind:'boss-beam',y:99999,priority:6,paint(){
+  const k=B.t/B.dur,fade=k>.6?1-(k-.6)/.4:1,len=Math.hypot(B.ex-B.x,B.ey-B.y),H=B.w*3,fr=Math.floor(clock*16)%6;
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=fade;ctx.translate(B.x,B.y);ctx.rotate(B.a);
+  ctx.save();ctx.beginPath();ctx.rect(0,-H,len,H*2);ctx.clip();const off=(clock*600)%H;
+  for(let x=-off;x<len;x+=H)q(ctx,'raio',1,fr,x,0,H,0,.5);ctx.restore();ctx.restore();
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=fade;q(ctx,'raio',2,Math.min(5,Math.floor(k*6)),B.ex,B.ey,B.w*8);ctx.restore()}})}
+ // Meteoro da Forja: esfera de carga, queda em cometa e explosão
+ const N=R.nova;
+ if(N){ultNova={x:N.x,y:N.y,r:R.def.skills.find(s=>s.k.kind==='nova').k.r,fall:N.fall};if(N.fall>=.9)ultNova.cai=true;
+  out.push({kind:'boss-nova',y:99997,priority:5,paint(){
+   const sx=A.x,sy=A.y-78,x=sx+(N.x-sx)*N.fall,y=sy+(N.y-sy)*N.fall,rr=N.sphere*(1+.04*Math.sin(clock*30));
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   if(N.fall>0){const an=Math.atan2(N.y-sy,N.x-sx);ctx.translate(x,y);ctx.rotate(an);q(ctx,'supernova',1,Math.floor(clock*16)%6,0,0,Math.max(150,rr*5),.76,.5)}
+   else q(ctx,'supernova',0,Math.floor(clock*12)%6,x,y,Math.max(30,rr*4.6));
+   ctx.restore()}});
+ }else if(ultNova){if(ultNova.cai)boom={x:ultNova.x,y:ultNova.y,r:ultNova.r,t0:clock};ultNova=null}
+ if(boom){const e=clock-boom.t0;if(e>.7)boom=null;else{const b=boom;out.push({kind:'boss-boom',y:99996,priority:5,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
+  q(ctx,'supernova',2,Math.min(5,Math.floor(e/.7*6)),b.x,b.y,b.r*1.9);ctx.restore()}})}}
+ // marcas no chão: Marca de Brasa (selo) e onda da Explosão Incandescente
+ for(const t of R.tele){
+  if(t.kind==='meteor'){const k=Math.min(1,t.t/t.dur);out.push({kind:'boss-seal',y:t.y-1,priority:0,paint(){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+.55*k;
+   q(ctx,'poder',2,Math.floor(clock*10)%6,t.x,t.y,t.r*2.5);ctx.restore()}})}
+  if(t.kind==='ring'){const k=Math.min(1,t.t/t.dur);out.push({kind:'boss-wave',y:99994,priority:4,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
+   q(ctx,'poder',0,Math.min(5,Math.floor(k*6)),t.x,t.y,t.r*2.3);ctx.restore()}})}
+ }
+ for(const z of R.zones){const on=z.t>=z.delay,k=Math.min(1,z.t/Math.max(.1,z.delay));out.push({kind:'boss-seal',y:z.y-1,priority:0,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
+  ctx.globalAlpha=on?Math.min(1,(z.delay+z.dur-z.t)/.6):.3+.5*k;q(ctx,'poder',2,Math.floor(clock*10)%6,z.x,z.y,z.r*2.6);ctx.restore()}})}
+ return out.sort((a,b)=>a.y-b.y||(a.priority||0)-(b.priority||0)||(a.serial||0)-(b.serial||0));
+};
+window.KuroenArte={st,frame,GEO,efx:{q,ok:okEfx}};
 })();

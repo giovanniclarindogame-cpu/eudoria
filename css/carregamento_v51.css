@@ -35,6 +35,11 @@
 #carregandoV51.c51-cacada{background:#0d0720}
 .c51-art{position:absolute;inset:0;z-index:-2;background:#0d0720 url('../assets/chefes_v78/zorvath/carregando.webp?v=1') right center/cover no-repeat}
 .c51-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,4,24,.82) 0,rgba(10,4,24,.45) 34%,transparent 58%),linear-gradient(0deg,rgba(10,4,24,.9) 0,rgba(10,4,24,.5) 16%,transparent 34%),radial-gradient(ellipse at center,transparent 55%,rgba(6,2,16,.55) 100%)}
+.c51-kuroen .c51-art{background-color:#140604;background-image:url('../assets/chefes_v78/kuroen/carregando.webp?v=1')}
+.c51-kuroen .c51-art::after{background:linear-gradient(90deg,rgba(18,4,2,.82) 0,rgba(18,4,2,.45) 34%,transparent 58%),linear-gradient(0deg,rgba(18,4,2,.9) 0,rgba(18,4,2,.5) 16%,transparent 34%)}
+.c51-kuroen.c51-cacada .c51-cac header small{color:#ffd9b0}
+.c51-kuroen.c51-cacada .c51-cac header b{text-shadow:0 0 22px #ff5a1f,0 3px 0 #4a0f04}
+.c51-kuroen.c51-cacada .c51-bar i{background:linear-gradient(180deg,#ffd27a,#ff4a1a);box-shadow:0 0 12px #ff7a2a}
 .c51-cac{align-items:flex-start;justify-content:space-between;padding:max(22px,6vh) max(28px,5vw) max(20px,4vh)}
 .c51-cac header{text-align:left}
 .c51-cac header small{color:#ffd0ee;font-size:13px;letter-spacing:.22em}
