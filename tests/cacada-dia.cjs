@@ -10,8 +10,8 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
   ok(await p.locator('.hunt-home').count()===1,`${vp.width}x${vp.height}: cartão da Caçada aparece na tela inicial`);
   await p.click('[data-hunt-home]');await p.waitForTimeout(300);
   ok(await p.locator('[data-cacs=zorvath] .czs-tag.ok').count()===1&&(await p.locator('[data-cacs=kuroen] .czs-tag').innerText())==='EM BREVE','seletor da Caçada: Zorvath disponível e Kuroen em breve');
-  await p.click('[data-cacs=kuroen]');await p.waitForTimeout(200);
-  ok(await p.locator('#czSeletor').count()===1,'tocar em Kuroen (em breve) não sai do seletor');
+  await p.click('[data-cacs=kuroen]');await p.waitForTimeout(200);await p.evaluate(()=>document.getElementById('czPin')?.remove());
+  ok(await p.locator('#czSeletor').count()===1,'tocar em Kuroen (em breve, pede senha) não sai do seletor');
   await p.click('[data-cacs=zorvath]');await p.waitForTimeout(500);
   ok(await p.locator('.hunt-page').count()===1,`${vp.width}x${vp.height}: lobby da caçada abre`);
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sem rolagem horizontal');
