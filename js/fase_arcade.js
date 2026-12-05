@@ -705,7 +705,7 @@ const prevCam=updateArenaCamera;
 updateArenaCamera=function(){
  if(!inStage()||!cw||!ch)return prevCam();
  const top=window.battleTop?battleTop():(ch<520?58:88);
- scale=clamp(Math.min(cw/1000,(ch-top-6)/(WORLD_H*.86)),.55,1.45);
+ scale=clamp(Math.min(cw/1000,(ch-top-6)/(WORLD_H*.86)),.55,1.9);
  S.viewW=cw/scale;
  const target=S.lockCx!=null?S.lockCx:S.camX;
  S.camX=S.lockCx!=null?(S.camX+(target-S.camX)*.12):S.camX;
@@ -713,20 +713,22 @@ updateArenaCamera=function(){
  ox=cw/2-S.camX*scale;
  // o fundo da faixa de chão fica logo acima do analógico/skills (medido uma vez por tamanho de tela)
  const key=cw+'x'+ch;
- if(key!==S.feetKey){S.feetKey=key;const st=document.querySelector('#stick');S.feetY=st?st.getBoundingClientRect().top-14:ch*.68}
+ if(key!==S.feetKey){S.feetKey=key;const st=document.querySelector('#stick');const r=st&&st.getBoundingClientRect();S.feetY=r&&r.width>8&&r.height>8?r.top-14:ch*.68}   // no PC o analógico fica escondido (altura 0): usa uma posição padrão em vez de empurrar o cenário para cima
  const bandH=(BAND_BOT-BAND_TOP)*scale;
  const feet=clamp((S.feetY||ch*.68)+(BAND_BOT-BAND_REF)*scale,top+bandH+24,ch-24);
  oy=Math.min(top,feet-BAND_BOT*scale);
  try{const bt=document.getElementById('battle');if(bt){
-  bt.style.setProperty('--cz-hud-top',Math.round(Math.min(oy+(BAND_BOT+16)*scale+10,ch-62))+'px');   // a barra do personagem vai para a área escura, abaixo do chão
+  const hz=parseFloat(getComputedStyle(bt.querySelector('.hud')||bt).zoom)||1;   // a faixa do HUD tem zoom (--ui): posição e largura são medidas nesse espaço
+  bt.style.setProperty('--cz-hud-top',Math.round(Math.min(oy+(BAND_BOT+16)*scale+10,ch-62*hz)/hz)+'px');   // a barra do personagem vai para a área escura, abaixo do chão
   // a barra nunca encosta no analógico nem nos botões de skill: se faltar espaço, encolhe proporcionalmente
   const agora=performance.now();
   if(key!==S.hudKey||agora-(S.hudT||0)>1000){S.hudKey=key;S.hudT=agora;
    const cx=cw/2,st=document.querySelector('#stick'),bs=[...document.querySelectorAll('#controls .action,#controls #equipped *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>8&&r.height>8&&r.top>ch*.45});
    let esq=st?st.getBoundingClientRect().right:0,dir=cw;
    for(const e of bs){const r=e.getBoundingClientRect();if(r.left>cx)dir=Math.min(dir,r.left);else esq=Math.max(esq,r.right)}
-   const livre=2*Math.min(cx-esq,dir-cx)-18;   // largura disponível, simétrica ao centro da tela
-   S.hudEsc=clamp(livre/Math.min(300,cw*.36),.45,1);
+   const pc=document.body.classList.contains('pc-ui');
+   const livre=pc?(Math.min(...bs.map(e=>e.getBoundingClientRect().left),cw)-32-16):2*Math.min(cx-esq,dir-cx)-18;   // largura disponível (PC: entre a margem esquerda e os botões; celular: simétrica ao centro)
+   S.hudEsc=clamp(livre/(Math.min(300,cw*.36/hz)*hz),.45,1);
   }
   bt.style.setProperty('--cz-hud-esc',String(S.hudEsc||1));
  }}catch{}

@@ -233,7 +233,7 @@ function layout(){
    el.style.setProperty('--dx',q[0]+'px');
    el.style.setProperty('--dy',q[1]+'px');
    el.dataset.arc=String(pos);
-   const hk=el.querySelector('.hotkey');if(hk)hk.textContent=pos===3?'ULT':String(pos+1);
+   const hk=el.querySelector('.hotkey');if(hk)hk.textContent=String(pos+1);
   }
  });
  // botão de dash (o antigo botão de soco)
@@ -254,11 +254,11 @@ function refresh(){
  if(!p||!isHero(p))return;
  const d=document.getElementById('attack');if(!d||!d.dataset.v3)return;
  const cd=dashCooldown(p),tot=dashTotal(p);
- const lb=d.querySelector('small');if(lb&&lb.textContent!=='DASH')lb.textContent='DASH';
+ const lb=d.querySelector('small');{const rot=document.body.classList.contains('pc-ui')?'SHIFT':'DASH';if(lb&&lb.textContent!==rot)lb.textContent=rot}
  d.classList.toggle('cooling',cd>0);d.style.setProperty('--cd',tot>0?String(clamp(cd/tot,0,1)):'0');
  const t=d.querySelector('.v3-cd');if(t)hudText(t,cd>0?(cd<10?cd.toFixed(1):Math.ceil(cd)):'');
  const buttons=document.querySelectorAll('#equipped .skill');
- arcOrder(p).forEach((slot,pos)=>{const hk=buttons[slot]?.querySelector('.hotkey');const t=pos===3?'ULT':String(pos+1);if(hk&&hk.textContent!==t)hk.textContent=t});
+ arcOrder(p).forEach((slot,pos)=>{const hk=buttons[slot]?.querySelector('.hotkey');const t=String(pos+1);if(hk&&hk.textContent!==t)hk.textContent=t});
  // Kakashi: com clone na tela, a habilidade 2 mostra TROCAR
  const eq=document.getElementById('equipped');
  const el=eq&&buttons[1];
