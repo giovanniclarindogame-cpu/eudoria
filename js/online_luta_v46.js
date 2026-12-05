@@ -53,7 +53,7 @@ function begin(role,m){
  const modo=x2?'2v2':'1v1';
  if(ffa)V3Modes.pending='crown';
  if(trio)V3Modes.pending='kof';   // série de 3 lutas: o duelo em rounds não entra junto
- try{if(cru){ArcadeAPI.setSave({sel:'zorvath',team:m.hs.length===1?'solo':'duo',cleared:{}});ArcadeAPI.startStage()}else if(cac)HuntAPI.launch({team:'duo'});else{lobbyPrefs.mode=modo;queueMatch(modo)}}catch(e){console.error('[Eldoria online] início',e)}finally{Math.random=R}
+ try{if(cru){ArcadeAPI.setSave({sel:m.boss==='kuroen'?'kuroen':'zorvath',team:m.hs.length===1?'solo':'duo',cleared:{}});ArcadeAPI.startStage()}else if(cac)HuntAPI.launch({team:'duo'});else{lobbyPrefs.mode=modo;queueMatch(modo)}}catch(e){console.error('[Eldoria online] início',e)}finally{Math.random=R}
  if(!p||!b||state==='select'){M.on=false;document.body.classList.remove('v46-match');try{toast('Não foi possível começar a luta.')}catch{}return backToLobby(false)}
  if(x2)return begin2(m);
  if(cru)return beginCruz(m);
