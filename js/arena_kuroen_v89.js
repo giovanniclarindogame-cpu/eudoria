@@ -12,7 +12,7 @@ const mk=f=>window.lazyImage?window.lazyImage(DIR+f):Object.assign(new Image(),{
 const ARENA=mk('arena.webp'),PILAR=mk('pilar.webp');
 const pronto=()=>ARENA.complete&&ARENA.naturalWidth>0&&PILAR.complete&&PILAR.naturalWidth>0;
 const ativo=()=>{try{return arenaModeId==='guardian'&&battleActivity!=='training'&&HuntAPI.bossOfDay().id==='kuroen'}catch{return false}};
-const cr=()=>{try{return modeRun&&modeRun.hunt}catch{return null}};
+const cr=()=>{try{return modeRun&&(modeRun.gb||modeRun.hunt)}catch{return null}};
 let meuChao=null;
 for(const im of [ARENA,PILAR])im.addEventListener&&im.addEventListener('load',()=>{try{if(p&&ativo()){groundCache=null;buildArenaBackground()}}catch{}});
 

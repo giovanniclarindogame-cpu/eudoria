@@ -34,7 +34,7 @@ const DICAS_CACADA=[
  'Depois de uma Supernova interrompida, o Zorvath fica exausto: ataque com tudo!',
  'Em dupla, um chama a atenção enquanto o outro ataca.'
 ];
-const ehCacada=custom=>{try{return !!(custom&&custom.cacada)||!!(typeof modeRun!=='undefined'&&modeRun&&modeRun.hunt)||!!(window.OnlineV46&&OnlineV46.match&&OnlineV46.match.caca)}catch{return false}};
+const ehCacada=custom=>{try{return !!(custom&&custom.cacada)||!!(typeof modeRun!=='undefined'&&modeRun&&modeRun.hunt)||!!(window.OnlineV46&&OnlineV46.match&&OnlineV46.match.caca)||(window.__huntBossOverride&&arenaModeId==='guardian'&&battleActivity!=='training')}catch{return false}};
 const ehCruzada=()=>['zorvath','kuroen'].includes(modeRun?.stage?.def?.id);
 const DICAS_CRUZADA=[
  'Observe a ordem das luzes antes de pisar nos prismas.',
@@ -51,8 +51,10 @@ function extrasModo(custom){
  if(ehCruzada()){const c=modeRun.stage.def.id;return [...Object.keys(CruzadaPecas.SALAS).map(id=>ArcadeAPI.imagemFase(id==='galeria'?c:c+':'+id)),...CruzadaPecas.imagens()]}
  return ehCacada(custom)?extrasCacada():[];
 }
-const ARTE_BOSS='assets/chefes_v78/zorvath/',EXTRAS=new Map();
-function extrasCacada(){   // folhas do chefe, efeitos, arena e ícones: baixadas aqui, sob a tela de carregamento
+const EXTRAS=new Map();
+const ehKuroen=()=>{try{return HuntAPI.bossOfDay().id==='kuroen'}catch{return false}};
+function extrasCacada(){
+ const ARTE_BOSS=ehKuroen()?'assets/chefes_v78/kuroen/':'assets/chefes_v78/zorvath/';   // folhas do chefe, efeitos, arena e ícones: baixadas aqui, sob a tela de carregamento
  const urls=[];for(const f of [1,2,3])for(const l of 'ABC')urls.push(ARTE_BOSS+'forma'+f+'_'+l+'.webp');
  urls.push(ARTE_BOSS+'arena.webp',ARTE_BOSS+'pilar.webp');
  for(const n of ['supernova','raio','disco','poder'])urls.push(ARTE_BOSS+'efeitos/'+n+'.webp?v='+({supernova:1,raio:1,disco:1,poder:1})[n]);
@@ -95,7 +97,8 @@ function mostrar(ids,custom){
  if(custom){esq=Number.isInteger(ids[0])?ids[0]:null;dir=null}
  if(ehCacada(custom)){
   el.classList.add('c51-cacada');
-  el.innerHTML=`<div class="c51-art"></div><div class="c51-wrap c51-cac"><header><small>CAÇADA DO DIA</small><b>ZORVATH</b><em>Imperador Cristalino</em></header><div class="c51-low"><div class="c51-bar"><i></i></div><p class="c51-msg">Carregando…</p><p class="c51-dica">${esc(DICAS_CACADA[Math.floor(Math.random()*DICAS_CACADA.length)])}</p></div></div>`;
+  const kur=ehKuroen();el.classList.toggle('c51-kuroen',kur);
+  el.innerHTML=`<div class="c51-art"></div><div class="c51-wrap c51-cac"><header><small>CAÇADA DO DIA</small><b>${kur?'KUROEN':'ZORVATH'}</b><em>${kur?'O Incandescente':'Imperador Cristalino'}</em></header><div class="c51-low"><div class="c51-bar"><i></i></div><p class="c51-msg">Carregando…</p><p class="c51-dica">${esc((()=>{let d=DICAS_CACADA;try{if(kur&&HuntAPI.bossOfDay().tips?.length)d=HuntAPI.bossOfDay().tips}catch{}return d[Math.floor(Math.random()*d.length)]})())}</p></div></div>`;
   el.hidden=false;el.classList.remove('sai');document.body.classList.add('c51-on');C.on=true;return;
  }
  el.classList.remove('c51-cacada');
