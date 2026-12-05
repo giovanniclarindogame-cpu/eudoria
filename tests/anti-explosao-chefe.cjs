@@ -1,0 +1,32 @@
+// ANTI-EXPLOSÃO + Kuroen na Caçada: senha 3108 libera, abre o lobby do Kuroen, luta com formas por vida, e volta ao Zorvath pelo seletor.
+const { chromium } = require('playwright');
+const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else console.log('ok  -',m)};
+(async()=>{
+ const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.goto('http://localhost:8000/index.html?semcarga=1&allheroes=1&boss=zorvath&inicio=0&cacada=1&semsala=1');await p.waitForTimeout(1200);
+ await p.getByText('ENTRAR',{exact:true}).click();await p.fill('input','Teste');await p.getByText('Continuar',{exact:true}).click();await p.waitForTimeout(1200);
+ await p.click('[data-hunt-home]');await p.waitForTimeout(300);
+ await p.click('[data-cacs=kuroen]');await p.waitForTimeout(300);
+ ok(await p.locator('#czPin').count()===1,'Kuroen sem senha: abre a janela de senha');
+ ok(await p.locator('#czSeletor').count()===1&&!(await p.evaluate(()=>window.__huntBossOverride)),'sem senha o chefe não troca');
+ await p.evaluate(()=>{try{localStorage.setItem('eldoria.cruzada2.pin','3108')}catch{}});
+ await p.evaluate(()=>document.getElementById('czPin')?.remove());
+ await p.click('[data-cacs=kuroen]');await p.waitForTimeout(700);
+ const t=await p.evaluate(()=>({o:window.__huntBossOverride,h:document.querySelector('.hunt-title h1')?.textContent,boss:HuntAPI.bossOfDay().id}));
+ ok(t.o==='kuroen'&&t.boss==='kuroen'&&/Kuroen/.test(t.h||''),'com senha: abre o lobby do Kuroen ('+t.h+')');
+ const ico=await p.evaluate(()=>[...document.querySelectorAll('.hunt-skill img')].map(i=>i.getAttribute('src')));
+ ok(ico.length===9&&ico.every(s=>/kuroen\/icones\//.test(s)),'9 ícones pintados do Kuroen (6 poderes + 3 básicos)');
+ await p.click('[data-hunt-trocar]');await p.waitForTimeout(300);
+ ok(await p.locator('#czSeletor').count()===1&&!(await p.evaluate(()=>window.__huntBossOverride)),'"Trocar chefe" dentro do lobby reabre o seletor');
+ await p.click('[data-cacs=kuroen]');await p.waitForTimeout(700);
+ ok(await p.evaluate(()=>window.__huntBossOverride)==='kuroen','escolher o Kuroen no seletor volta ao lobby dele');
+ await p.evaluate(()=>document.querySelector('[data-hunt-start]').click());await p.waitForTimeout(4200);
+ const a=await p.evaluate(()=>({g:!!huntQA.gstate,arena:window.ArenaKuroen?.ativo()&&window.ArenaKuroen?.pronto()}));
+ ok(a.g&&a.arena,'luta começa com a arena da forja pronta');
+ const r=await p.evaluate(()=>{b.hp=b.max;const h0=b.hp;hit(b,9999,p,0,0,5);const um=h0-b.hp;for(let i=0;i<12;i++)hit(b,400,p,0,0,5);return {um,tot:h0-b.hp,max:b.max}});
+ ok(r.um<=r.max*.061,'um golpe gigante (ult do Gon) tira no máximo 6% da vida ('+Math.round(r.um)+'/'+r.max+')');
+ ok(r.tot<=r.max*.125,'rajada de golpes em 2,5s tira no máximo ~12% da vida ('+Math.round(r.tot)+')');
+ ok(r.max>=5200,'Kuroen mais forte: vida '+r.max);
+ ok(errs.length===0,'sem erros de JavaScript '+errs.join('|'));
+ await b.close();
+})();

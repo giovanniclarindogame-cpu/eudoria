@@ -32,11 +32,23 @@ function shock(R,r,dmg,knock,r0=0,cx=R.a.x,cy=R.a.y,bg=true){
  for(const t of foes(A)){const d=dist({x:cx,y:cy},t);if(d<r+t.r&&d>=r0)bossHit(R,t,dmg,knock,Math.atan2(t.y-cy,t.x-cx),{breakGuard:bg})}
 }
 function pickTarget(R,A){
+ // Mesma inteligência do Zorvath: reage a quem está perto, a quem machuca o chefe, a quem está fraco ou conjurando.
+ // Reavalia ~2,5x/s com "preguiça" para não trocar de alvo toda hora.
  const list=foes(A);if(!list.length)return null;
- R.aggroT-=1/60;
- if(R.aggroT<=0||!list.includes(R.aggro)){R.aggroT=3+Math.random()*3;R.aggro=list.length>1&&Math.random()<.4?list[1]:list[0]}
- const near=list.sort((x,y)=>dist(A,x)-dist(A,y))[0];
- return dist(A,near)<110?near:R.aggro;
+ const now=modeRun?modeRun.elapsed||0:0,cur=R.aggro&&list.includes(R.aggro)?R.aggro:null;
+ if(cur&&now-(R.aggroAt||0)<.4&&now>=(R.aggroAt||0))return cur;
+ const th=R.threat=R.threat||new Map();
+ let best=null,bs=-1e9;
+ for(const t of list){
+  let sc=-dist(A,t);
+  sc+=Math.min(240,(th.get(t)||0)*.9);
+  sc+=(1-Math.max(0,Math.min(1,(t.hp||0)/(t.max||t.maxHp||1000))))*70;
+  if(t.cast>0||t.rwCast||t.punchTime>0)sc+=45;
+  if(t===cur)sc+=70;
+  if(sc>bs){bs=sc;best=t}
+ }
+ for(const[k,v]of[...th]){const n=v*.9;if(n<5||!list.includes(k))th.delete(k);else th.set(k,n)}
+ R.aggro=best;R.aggroAt=now;return best;
 }
 window.BossKit={bossHit,addTele,addZone,fireProj,rayEnd,shock,foes,ang,wrap};
 
@@ -420,6 +432,7 @@ hit=function(t,n,owner,knock=0,angle=0,id){
  if(m?.modDamage)n=m.modDamage(R,n,id,owner);
  if(R.shield>0){const ab=Math.min(R.shield,n);R.shield-=ab;n-=ab;float(t.x,t.y-52,'ESCUDO '+Math.round(ab),'#cfe0ff');if(n<=0)return true}
  const before=t.hp,ok=prevHit(t,n,owner,knock*.25,angle,id);
+ if(ok&&owner&&owner!==t){const th=R.threat=R.threat||new Map();th.set(owner,(th.get(owner)||0)+Math.max(0,before-t.hp))}
  if(ok){m?.onHurt?.(R,before-t.hp,id,owner);
   if(R.zones.some(z=>z.domain&&z.t>=z.delay)){R.domainDmg=(R.domainDmg||0)+(before-t.hp);
    if(R.domainDmg>=(R.domainBreak||360)){R.zones=R.zones.filter(z=>!z.domain);R.exh=Math.max(R.exh,2.4);ring(t.x,t.y,120,'#fff',.6);float(t.x,t.y-85,'DOMÍNIO QUEBRADO','#ffd0ee');toast('Domínio quebrado! '+R.def.name+' está atordoado.')}}}
