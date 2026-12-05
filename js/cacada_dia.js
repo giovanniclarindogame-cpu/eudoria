@@ -97,6 +97,8 @@ function bust(def=bossOfDay()){
 let lobbyDef=null,artRaf=0,timerInt=0,selectedSkill=null;
 // salão do trono (arte do Zorvath) como fundo do retrato no lobby
 const HALL=(()=>{const f='assets/chefes_v78/zorvath/arena.webp';return window.lazyImage?window.lazyImage(f):Object.assign(new Image(),{src:f})})();
+const KHALL=(()=>{const f='assets/chefes_v78/kuroen/arena.webp';return window.lazyImage?window.lazyImage(f):Object.assign(new Image(),{src:f})})();
+const kHallOk=()=>KHALL.complete&&KHALL.naturalWidth>0;
 const hallOk=()=>window.CACADA_LIBERADA&&HALL.complete&&HALL.naturalWidth>0;
 // formas com as três folhas pintadas (só elas entram na demonstração, para não misturar estilos)
 const formasPintadas=()=>{const f=window.ZorvathArte&&window.ZorvathArte.folhas;return f&&f[1]&&f[1].A&&f[1].B&&f[1].C?[1]:[]};   // no lobby só aparece a forma 1 (as outras são surpresa da luta)
@@ -152,6 +154,20 @@ function openHuntLobby(){
  $('#modeScreen').innerHTML=lobbyMarkup(lobbyDef);$('#modeScreen').scrollTop=0;
  selectedSkill=null;startArt();
 }
+const FIT={};
+function lobbyFit(def){
+ if(FIT[def.id])return FIT[def.id];
+ const r={s:6,y:318,dx:0};
+ if(def.id==='kuroen'&&!(window.KuroenArte&&KuroenArte.frame(1,'idle',0,0)))return r;
+ try{
+  const oc=document.createElement('canvas');oc.width=420;oc.height=420;const o=oc.getContext('2d');
+  BossSprite.paint(o,def.look,'idle',0,{x:210,y:380,scale:6});
+  const d=o.getImageData(0,0,420,420).data;let t=999,b=-1,l=999,rr=-1;
+  for(let y=0;y<420;y++)for(let x=0;x<420;x++)if(d[(y*420+x)*4+3]>40){if(y<t)t=y;if(y>b)b=y;if(x<l)l=x;if(x>rr)rr=x}
+  if(b>t){const k=235/(b-t),s=6*k;r.s=s;r.y=296-(b-380)*k;r.dx=-(((l+rr)/2)-210)*k;FIT[def.id]=r;return r}
+ }catch(e){}
+ return r;   // sprite ainda não carregou: usa o padrão e tenta de novo no próximo quadro
+}
 function startArt(){
  cancelAnimationFrame(artRaf);clearInterval(timerInt);
  const def=lobbyDef;
@@ -165,6 +181,11 @@ function startArt(){
   if(!def.generic&&def.id==='zorvath'&&hallOk()){
    g.imageSmoothingEnabled=true;g.drawImage(HALL,330,0,876,709,0,0,420,340);
    const dk=g.createLinearGradient(0,0,0,340);dk.addColorStop(0,'rgba(10,8,40,.25)');dk.addColorStop(.55,'rgba(10,8,40,.45)');dk.addColorStop(1,'rgba(10,8,40,.8)');g.fillStyle=dk;g.fillRect(0,0,420,340);
+  }else if(def.generic&&def.id==='kuroen'&&kHallOk()){
+   g.imageSmoothingEnabled=true;g.drawImage(KHALL,200,0,1136,1024,0,0,420,340);   // forja do Kuroen (mesmo tratamento do salão do Zorvath)
+   const dk=g.createLinearGradient(0,0,0,340);dk.addColorStop(0,'rgba(20,6,4,.25)');dk.addColorStop(.55,'rgba(20,6,4,.45)');dk.addColorStop(1,'rgba(20,6,4,.8)');g.fillStyle=dk;g.fillRect(0,0,420,340);
+  }else if(def.generic&&def.look?.aura){
+   const au=def.look.aura,bg=g.createRadialGradient(210,230,10,210,200,260);bg.addColorStop(0,au.a+'66');bg.addColorStop(.5,'#120a1c');bg.addColorStop(1,'#07050c');g.fillStyle=bg;g.fillRect(0,0,420,340);
   }else{
   const bg=g.createRadialGradient(210,230,10,210,200,260);bg.addColorStop(0,'#3b1b5c');bg.addColorStop(.5,'#1a0f2e');bg.addColorStop(1,'#0a0714');g.fillStyle=bg;g.fillRect(0,0,420,340);
   }
@@ -180,7 +201,8 @@ function startArt(){
    const ag=g.createRadialGradient(210,170,6,210,170,150);ag.addColorStop(0,au.b+Math.round(90*power).toString(16).padStart(2,'0'));ag.addColorStop(.5,au.a+Math.round(64*power).toString(16).padStart(2,'0'));ag.addColorStop(1,au.a+'00');g.fillStyle=ag;g.fillRect(0,0,420,340);
    for(let i=0;i<22;i++){const k=(t*(.45+(i%5)*.07)+i/22)%1,x=210+Math.sin(i*5.3+t*1.7)*(48+k*26),y=312-k*230,sz=Math.max(2,Math.round(7*(1-k)));g.globalAlpha=(1-k)*(.3+.6*power);g.fillStyle=i%3?au.a:au.b;g.fillRect(Math.round(x),Math.round(y),sz,sz)}
    g.restore();
-   BossSprite.paint(g,def.look,pose,fi,{x:210,y:318,scale:6,filter:'drop-shadow(0 0 10px '+au.a+'88)'});
+   const fit=lobbyFit(def);   // todos os chefes na mesma altura do Zorvath (~235px, pés em y≈296)
+   BossSprite.paint(g,def.look,pose,fi,{x:210+fit.dx,y:fit.y,scale:fit.s,filter:'drop-shadow(0 0 10px '+au.a+'88)'});
   }else{
   // ciclo: mostra as 3 formas e alguns golpes
   const pint=formasPintadas(),all=[['idle',2.2,1],['whip',1.4,1],['idle',1,1],['power',1.3,2],['idle',1.4,2],['beam',1.5,2],['power',1.3,3],['idle',1.3,3],['nova',2.2,3]];
