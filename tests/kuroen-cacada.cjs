@@ -16,6 +16,10 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  ok(t.o==='kuroen'&&t.boss==='kuroen'&&/Kuroen/.test(t.h||''),'com senha: abre o lobby do Kuroen ('+t.h+')');
  const ico=await p.evaluate(()=>[...document.querySelectorAll('.hunt-skill img')].map(i=>i.getAttribute('src')));
  ok(ico.length===9&&ico.every(s=>/kuroen\/icones\//.test(s)),'9 ícones pintados do Kuroen (6 poderes + 3 básicos)');
+ await p.click('[data-hunt-trocar]');await p.waitForTimeout(300);
+ ok(await p.locator('#czSeletor').count()===1&&!(await p.evaluate(()=>window.__huntBossOverride)),'"Trocar chefe" dentro do lobby reabre o seletor');
+ await p.click('[data-cacs=kuroen]');await p.waitForTimeout(700);
+ ok(await p.evaluate(()=>window.__huntBossOverride)==='kuroen','escolher o Kuroen no seletor volta ao lobby dele');
  await p.evaluate(()=>document.querySelector('[data-hunt-start]').click());await p.waitForTimeout(4200);
  const a=await p.evaluate(()=>({g:!!huntQA.gstate,arena:window.ArenaKuroen?.ativo()&&window.ArenaKuroen?.pronto()}));
  ok(a.g&&a.arena,'luta começa com a arena da forja pronta');

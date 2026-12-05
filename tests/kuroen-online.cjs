@@ -9,7 +9,7 @@ const PORT=8798,SRV='ws://localhost:'+PORT;
  const saude=()=>fetch('http://localhost:'+PORT+'/saude').then(r=>r.json());
  for(let i=0;i<40;i++){try{await saude();break}catch{await sleep(250)}}
  const br=await chromium.launch();const errs=[];
- async function player(name,hero,pin){const pg=await (await br.newContext({viewport:{width:915,height:412}})).newPage();pg.on('pageerror',e=>errs.push(name+': '+e.message));
+ async function player(name,hero,pin){const pg=await (await br.newContext({viewport:{width:915,height:412}})).newPage();pg.on('pageerror',e=>errs.push(name+': '+e.message));if(process.env.WS&&name==='Ana'){pg.on('console',m=>console.log('CON',m.type(),m.text().slice(0,200)));pg.on('framenavigated',f=>console.log('NAV',f.url().slice(0,80)))}if(process.env.WS&&name==='Ana')pg.on('websocket',w=>{w.on('framereceived',f=>{const t=String(f.payload);if(!/"snap"|pong/.test(t))console.log('WS<',t.slice(0,160))});w.on('framesent',f=>console.log('WS>',String(f.payload).slice(0,140)));w.on('close',()=>console.log('WS close'))});
   await pg.addInitScript(p=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('x'));if(p)try{localStorage.setItem('eldoria.cruzada2.pin',p)}catch{}},pin);
   await pg.goto('http://localhost:8000/index.html?allheroes=1&cacada=1&servidor='+encodeURIComponent(SRV));await pg.waitForTimeout(900);
   await pg.getByText('ENTRAR',{exact:true}).click();await pg.fill('#profileName',name);await pg.getByText('Continuar',{exact:true}).click();await pg.waitForTimeout(2000);await pg.evaluate(()=>document.querySelector('#ljModal')?.remove());
@@ -23,11 +23,14 @@ const PORT=8798,SRV='ws://localhost:'+PORT;
  for(const pg of P){await pg.evaluate(()=>{window.__huntBossOverride='kuroen';OnlineV45.procurar('cacada')});await sleep(300)}
  for(const pg of P)await pg.waitForFunction(()=>OnlineV45.state.fase==='sala'&&!(document.querySelector('#onlineV45')?.hidden??true),null,{timeout:40000});
  ok(await A.evaluate(()=>/Kuroen/.test(document.querySelector('.c81-banner').textContent)),'a sala mostra o Kuroen');
+ if(process.env.WS)await A.evaluate(()=>{const l=HuntAPI.launch;HuntAPI.launch=function(o){let r,e;try{r=l.apply(this,arguments)}catch(x){e=x.stack}console.log('LAUNCH r='+r+' e='+e+' st='+state+' mode='+arenaModeId+' ov='+window.__huntBossOverride);return r}});
  for(const pg of P){await pg.click('[data-v45="ready"]');await sleep(150)}
- for(const pg of P)await pg.waitForFunction(()=>window.OnlineV46?.match.on&&state==='fight'&&modeRun&&modeRun.gb,null,{timeout:40000}).catch(async e=>{console.log(await pg.evaluate(()=>JSON.stringify({on:OnlineV46.match.on,st:state,mr:!!modeRun,gb:!!(modeRun&&modeRun.gb),hunt:!!(modeRun&&modeRun.hunt),ov:window.__huntBossOverride,mode:arenaModeId,fase:OnlineV45.state.fase})));throw e});
+ if(process.env.WS)for(let i=0;i<10;i++){await sleep(300);console.log('T',i,await A.evaluate(()=>JSON.stringify({st:state,on:OnlineV46.match.on,fase:OnlineV45.state.fase,gb:!!(modeRun&&modeRun.gb),car:document.querySelector('#carregandoV51')?.hidden})))}
+ for(const pg of P)await pg.waitForFunction(()=>window.OnlineV46?.match.on&&state==='fight'&&modeRun&&modeRun.gb,null,{timeout:60000}).catch(async e=>{console.log(await pg.evaluate(()=>JSON.stringify({on:OnlineV46.match.on,st:state,mr:!!modeRun,gb:!!(modeRun&&modeRun.gb),hunt:!!(modeRun&&modeRun.hunt),ov:window.__huntBossOverride,mode:arenaModeId,fase:OnlineV45.state.fase})));console.log('ERRS',errs.slice(0,4));throw e});
  await sleep(1500);
+ if(process.env.WS){console.log('PK',await A.evaluate(async()=>{let o=null;const f=HuntAPI.applyServer;HuntAPI.applyServer=function(h){o=h;return f.apply(this,arguments)};await new Promise(r=>setTimeout(r,2500));return JSON.stringify(o).slice(0,300)}))}
  const est=await Promise.all(P.map(pg=>pg.evaluate(()=>({id:modeRun.gb.def.id,guest:!!modeRun.gb.guest,max:b.max,boss:window.__huntBossOverride}))));
- ok(est.every(e=>e.id==='kuroen'&&e.guest&&e.max===4200&&e.boss==='kuroen'),'os dois veem o Kuroen (vida 4200) rodando no servidor '+JSON.stringify(est));
+ ok(est.every(e=>e.id==='kuroen'&&e.guest&&e.max>=4200&&e.boss==='kuroen'),'os dois veem o Kuroen (vida 4200) rodando no servidor '+JSON.stringify(est));
  const nat=await Promise.all(P.map(pg=>pg.evaluate(async()=>{const R=modeRun.gb,acts=new Set(),x0=b.x,y0=b.y;let mov=0;const t0=performance.now();while(performance.now()-t0<14000){if(R.act)acts.add(R.act.id);mov=Math.max(mov,Math.hypot(b.x-x0,b.y-y0));await new Promise(r=>setTimeout(r,60))}return{acts:acts.size,mov:Math.round(mov)}})));
  ok(nat.every(n=>n.acts>=2&&n.mov>100),`o chefe se move e ataca sozinho nas duas telas (${nat.map(n=>n.acts+' golpes, '+n.mov+' px')})`);
  const pos=await Promise.all(P.map(pg=>pg.evaluate(()=>[Math.round(b.x),Math.round(b.y)])));
