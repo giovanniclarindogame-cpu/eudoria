@@ -810,7 +810,7 @@ function updateUI(){
   updateTeamHud();
   hudText($('.fighterhud.enemy .title b'),(window.COMBAT_V3?'':'FOCO · ')+(b.label||'Rival'));
   $('#attack').classList.toggle('recovering',p.basic>0||p.skillLock>0);$('#attack').classList.toggle('punching',p.punchTime>0);
-  hudText($('#attack small'),$('#attack').dataset.v3?'DASH':p.actionRecovery>0?'RECUPERA':'SOCO');
+  hudText($('#attack small'),$('#attack').dataset.v3?(document.body.classList.contains('pc-ui')?'SHIFT':'DASH'):p.actionRecovery>0?'RECUPERA':'SOCO');
   $('#defend').classList.toggle('guarding',p.guard);hudAttr($('#defend'),'aria-pressed',p.guard);
   hudText($('#defend small'),p.guardBreak>0?Math.ceil(p.guardBreak)+'s':p.guard?'DEFESA':'SEGURE');
   hudText($('#php'),Math.ceil(p.hp)+' / '+p.max);hudText($('#bhp'),Math.ceil(b.hp)+' / '+b.max);

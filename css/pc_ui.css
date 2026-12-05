@@ -16,3 +16,7 @@ body.v3.pc-ui #battle #equipped .skill .hotkey{font-size:13px!important}
 body.v3.pc-ui #battle #stick,body.v3.pc-ui #battle .stick-zone{display:none!important}
 /* cursor: mini espada (ponta = ponto de mira) */
 body.v3.pc-ui #battle,body.v3.pc-ui #battle canvas#arena,body.v3.pc-ui #battle button{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'><path d='M3 3l5 1 17 17-3 3L5 8z' fill='%23e8f3ff' stroke='%23101a2c' stroke-width='1.6' stroke-linejoin='round'/><path d='M3 3l2.2 5.6L8 4z' fill='%23ffffff'/><path d='M20 22l5-5 3 3-5 5z' fill='%23f2b705' stroke='%23101a2c' stroke-width='1.6' stroke-linejoin='round'/><path d='M23 25l7 7' stroke='%23101a2c' stroke-width='5' stroke-linecap='round'/><path d='M23 25l7 7' stroke='%238a4b1f' stroke-width='2.6' stroke-linecap='round'/><circle cx='31.4' cy='33' r='2' fill='%23f2b705' stroke='%23101a2c' stroke-width='1.2'/></svg>") 3 3,crosshair}
+
+/* Cruzada no PC: botões puxados para a direita; barra do personagem (foto, nome e HP) na esquerda */
+body.v3.pc-ui #battle[data-arena=stage] .control-center,body.v3.pc-ui #battle[data-arena=stage] .action-group{left:calc(100% - 276px)!important}
+body.v3.pc-ui #battle[data-arena=stage] .hud .fighterhud:not(.enemy){left:max(calc(16px / var(--ui,1)),env(safe-area-inset-left,0px))!important;transform:scale(var(--cz-hud-esc,1))!important;transform-origin:left top!important}
