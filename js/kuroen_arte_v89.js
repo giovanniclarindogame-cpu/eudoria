@@ -9,7 +9,7 @@
 (function(){
 if(typeof BossSprite==='undefined'||typeof BOSS_LOOKS==='undefined')return;
 const LOOK=BOSS_LOOKS.kuroen,DIR='assets/chefes_v78/kuroen/';
-const GEO={1:{cel:256,ax:119,ay:238,k:.86},2:{cel:320,ax:145,ay:299,k:.78},3:{cel:320,ax:150,ay:300,k:.76}};
+const GEO={1:{cel:256,ax:119,ay:238,k:.62},2:{cel:320,ax:145,ay:299,k:.55},3:{cel:320,ax:150,ay:300,k:.55}};
 const imgs={},cache=new Map();
 const carregar=(f,s)=>{const k=f+s;return imgs[k]||(imgs[k]=window.lazyImage?window.lazyImage(DIR+'forma'+f+'_'+s+'.webp'):Object.assign(new Image(),{src:DIR+'forma'+f+'_'+s+'.webp'}))};
 const st={form:1,act:null,tf:null,vis:1};
@@ -126,8 +126,8 @@ integratedDepth=function(){
  }
  if(st.tf){const T=st.tf,e=clock-T.t0,k=Math.min(1,e/TF);out.push({kind:'boss-transform',y:99993,priority:5,paint(){
   const x=R.a.x,y=R.a.y;ctx.save();ctx.globalCompositeOperation='lighter';
-  q(ctx,'poder',0,Math.min(5,Math.floor(k*6)),x,y-20,120+k*420);
-  q(ctx,'poder',1,Math.floor(clock*14)%6,x,y-30,200+60*Math.sin(clock*12));
+  q(ctx,'poder',0,Math.min(5,Math.floor(k*6)),x,y-20,100+k*300);
+  q(ctx,'poder',1,Math.floor(clock*14)%6,x,y-30,150+40*Math.sin(clock*12));
   const fl=Math.max(0,1-Math.abs(k-.45)/.25);if(fl>0){ctx.globalAlpha=fl*.55;ctx.fillStyle='#fff3d0';ctx.fillRect(x-900,y-700,1800,1400)}
   ctx.restore()}})}
  for(const z of R.zones){const on=z.t>=z.delay,k=Math.min(1,z.t/Math.max(.1,z.delay));out.push({kind:'boss-seal',y:z.y-1,priority:0,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
