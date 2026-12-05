@@ -20,7 +20,7 @@ const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exitCode=1}else conso
  const a=await p.evaluate(()=>({g:!!huntQA.gstate,arena:window.ArenaKuroen?.ativo()&&window.ArenaKuroen?.pronto()}));
  ok(a.g&&a.arena,'luta começa com a arena da forja pronta');
  for(const [hp,f] of [[1,1],[.6,2],[.25,3]]){
-  await p.evaluate(h=>{p.inv=99;p.hp=1e5;b.hp=b.max*h},hp);await p.waitForTimeout(500);
+  await p.evaluate(h=>{p.inv=99;p.hp=1e5;b.hp=b.max*h},hp);await p.waitForTimeout(1800);
   ok(await p.evaluate(()=>KuroenArte.st.form)===f,`vida ${hp*100}% = forma ${f}`);
   const px=await p.evaluate(()=>{const fr=KuroenArte.frame(KuroenArte.st.form,'idle',0,0);return !!fr&&fr.c.width});
   ok(px>0,`forma ${f}: quadro pintado carregado`);

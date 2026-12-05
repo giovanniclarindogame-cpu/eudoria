@@ -12,7 +12,8 @@ const LOOK=BOSS_LOOKS.kuroen,DIR='assets/chefes_v78/kuroen/';
 const GEO={1:{cel:256,ax:119,ay:238,k:.86},2:{cel:320,ax:145,ay:299,k:.78},3:{cel:320,ax:150,ay:300,k:.76}};
 const imgs={},cache=new Map();
 const carregar=(f,s)=>{const k=f+s;return imgs[k]||(imgs[k]=window.lazyImage?window.lazyImage(DIR+'forma'+f+'_'+s+'.webp'):Object.assign(new Image(),{src:DIR+'forma'+f+'_'+s+'.webp'}))};
-const st={form:1,act:null};
+const st={form:1,act:null,tf:null,vis:1};
+const TF=1.4;   // duração da transformação (s)
 // [folha, linha, coluna inicial, nº de quadros]
 const BASE={idle:['A',0,0,4],walk:['A',1,0,4],guard:['A',0,4,2],hit:['A',1,4,2],dodge:['A',2,0,1],tired:['A',2,1,2],dead:['A',2,3,1]};
 const PODER={ // poder → [folha, linha, quadros, mapa pose.i→quadro]
@@ -25,6 +26,7 @@ const PODER={ // poder → [folha, linha, quadros, mapa pose.i→quadro]
  fury:['C',5,4,[0,1,2,3]]
 };
 function onde(name,i,side){
+ if(st.tf&&name!=='dead'){const e=(typeof clock==='number'?clock:0)-st.tf.t0;return['C',5,0,4,Math.max(0,Math.min(3,Math.floor(e/TF*4)))]}
  if(name==='punch')return['B',side?1:0,0,6,Math.max(0,Math.min(5,i))];
  if(BASE[name]){const[f,r,c,n]=BASE[name];return[f,r,c,n,i%n]}
  if(/^s\d$/.test(name)||name==='power'){
@@ -49,7 +51,7 @@ function frame(form,name,i,side){
 const prevPaint=BossSprite.paint;
 BossSprite.paint=function(g,look,name,i,o={}){
  if(look!==LOOK)return prevPaint.apply(this,arguments);
- const fr=frame(st.form,name,i,o.side?1:0);
+ const fr=frame(st.vis,name,i,o.side?1:0);
  if(!fr)return prevPaint.apply(this,arguments);
  const{x=0,y=0,scale=2.3,flip=false,alpha=1}=o,s=fr.g.k*(scale/2.3);
  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.globalAlpha*=alpha;g.translate(x,y);if(flip)g.scale(-1,1);
@@ -60,8 +62,18 @@ BossSprite.paint=function(g,look,name,i,o={}){
 const prevGuardian=drawGuardian;
 drawGuardian=function(a){
  if(a&&a.gb&&a.gb.def&&a.gb.def.look===LOOK){
-  const r=a.max?a.hp/a.max:1;st.form=r>.7?1:r>.35?2:3;st.act=a.gb.act?a.gb.act.id:null;
-  a.gb.shown=st.form;
+  const R=a.gb,r=a.max?a.hp/a.max:1,f=r>.7?1:r>.35?2:3,agora=typeof clock==='number'?clock:0;
+  st.act=R.act?R.act.id:null;
+  if(st.tf&&agora-st.tf.t0>=TF)st.tf=null;
+  if(!st.tf&&f>st.form&&a.hp>0&&!R.dying){
+   // virou de forma: grita cercado de chamas (pose "liberar poder"), fica imune e parado por ~1,4s; a forma nova aparece no pico do clarão
+   st.tf={t0:agora,from:st.form,to:f,x:a.x,y:a.y};st.form=f;
+   R.act=null;R.tele=[];R.beam=null;R.cannon=null;R.nova=null;R.rest=Math.max(R.rest||0,TF+.2);a.inv=Math.max(a.inv||0,TF);R.glow=1;
+   try{toast(f===2?'Kuroen está incandescente!':'Kuroen liberou a Forma Final!')}catch{}
+   try{combatImpact(2);combatSound('crit',1.4)}catch{}
+  }else if(!st.tf)st.form=f;
+  st.vis=st.tf&&agora-st.tf.t0<TF*.45?st.tf.from:st.form;
+  R.shown=st.form;
  }
  return prevGuardian.apply(this,arguments);
 };
@@ -112,6 +124,12 @@ integratedDepth=function(){
   if(t.kind==='ring'){const k=Math.min(1,t.t/t.dur);out.push({kind:'boss-wave',y:99994,priority:4,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
    q(ctx,'poder',0,Math.min(5,Math.floor(k*6)),t.x,t.y,t.r*2.3);ctx.restore()}})}
  }
+ if(st.tf){const T=st.tf,e=clock-T.t0,k=Math.min(1,e/TF);out.push({kind:'boss-transform',y:99993,priority:5,paint(){
+  const x=R.a.x,y=R.a.y;ctx.save();ctx.globalCompositeOperation='lighter';
+  q(ctx,'poder',0,Math.min(5,Math.floor(k*6)),x,y-20,120+k*420);
+  q(ctx,'poder',1,Math.floor(clock*14)%6,x,y-30,200+60*Math.sin(clock*12));
+  const fl=Math.max(0,1-Math.abs(k-.45)/.25);if(fl>0){ctx.globalAlpha=fl*.55;ctx.fillStyle='#fff3d0';ctx.fillRect(x-900,y-700,1800,1400)}
+  ctx.restore()}})}
  for(const z of R.zones){const on=z.t>=z.delay,k=Math.min(1,z.t/Math.max(.1,z.delay));out.push({kind:'boss-seal',y:z.y-1,priority:0,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
   ctx.globalAlpha=on?Math.min(1,(z.delay+z.dur-z.t)/.6):.3+.5*k;q(ctx,'poder',2,Math.floor(clock*10)%6,z.x,z.y,z.r*2.6);ctx.restore()}})}
  return out.sort((a,b)=>a.y-b.y||(a.priority||0)-(b.priority||0)||(a.serial||0)-(b.serial||0));
