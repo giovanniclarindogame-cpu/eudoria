@@ -12,3 +12,7 @@
 @keyframes pvaFlutua{50%{transform:translate(-50%,-6px)}}
 @keyframes pvaBotao{50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.pva-plus,.pva-hero-plus,.pv87-slot.pva-pulse{animation:none}}
+
+/* cartão do campeão na lista: + junto do nome */
+.hero-card-copy strong{position:relative;overflow:visible}
+.pva-card{top:-12px;right:-8px}

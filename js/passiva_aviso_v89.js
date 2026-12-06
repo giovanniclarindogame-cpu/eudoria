@@ -14,9 +14,10 @@
   try{
    const h=atual(),meu=h!=null&&livre(h),tem=algum();
       const lib=document.querySelector('#homeScreen [data-nav="library"]');if(lib)poe(lib,'pva-plus','+',tem);
-      const det=document.getElementById('heroDetail');
+      document.querySelectorAll('.hero-card[data-hero-open]').forEach(c=>{const nm=c.querySelector('.hero-card-copy strong');if(!nm)return;const on=livre(+c.dataset.heroOpen);let e=nm.querySelector(':scope>.pva-card');if(on&&!e){e=document.createElement('i');e.className='pva-plus pva-card';e.textContent='+';nm.appendChild(e)}else if(!on&&e)e.remove()});
+   const det=document.getElementById('heroDetail');
    if(det){const id=+(det.querySelector('.hero-detail-head b')?.textContent)-1;const on=livre(id),st=det.querySelector('.hero-stage'),sl=det.querySelector('.pv87-slot');
-    if(sl)sl.classList.toggle('pva-pulse',on)}
+    if(sl)sl.classList.remove('pva-pulse')}
   }catch{}
   ocupado=false;
  }
