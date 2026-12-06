@@ -48,3 +48,5 @@ body.c81-open{overflow:hidden}
 #caca81off{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#2c4fb0,#162a6b 50%,#0a1235)}
 #caca81off .v46-sel{flex:1;min-height:0}
 body.c81-open{overflow:hidden}
+
+.c81-stage.forja{background:linear-gradient(180deg,rgba(20,6,4,.3),rgba(20,6,4,.8)),url(../assets/chefes_v78/kuroen/arena.webp) 50% 12%/cover}

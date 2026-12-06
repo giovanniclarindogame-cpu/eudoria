@@ -42,6 +42,7 @@ function begin(role,m){
  const trio=role==='guest'&&m.modo==='trio'&&Array.isArray(m.teams)&&m.teams.length===2&&m.teams.every(t=>Array.isArray(t)&&t.length===3&&t.every(ok))&&(m.slot===0||m.slot===1);
   const mine=(x2||ffa||cac||cru)?m.hs[m.slot]:trio?m.teams[m.slot][0]:(role==='host'?m.hh:m.gh),foe=trio?m.teams[1-m.slot][0]:role==='host'?m.gh:m.hh;
  if(!ok(mine)||(!x2&&!ffa&&!cac&&!cru&&!ok(foe)))return;
+ if(cac)window.__huntBossOverride=m.boss==='kuroen'?'kuroen':null;   // chefe da Caçada (o servidor manda qual)
  const ov=$q('#onlineV45');if(ov)ov.hidden=true;document.body.classList.remove('v45-open');
  Object.assign(M,{rev:{eu:false,ele:false,no:false},endFlag:false,rem:[],bySlot:{},x2,ffa,caca:cac,cruz:cru,cruzSolo:cru&&m.hs.length===1,cruzConfirmada:false,multi:x2||ffa||cac||cru,freeze:false,mv:0,slot:(x2||ffa||cac||cru)?m.slot:role==='guest'?(m.slot===0?0:1):0,on:true,role,roundDone:false,force:false,target:null,snapT:0,inT:0,input:{x:0,y:0,l:0,a:0,g:0},acts:0});
  document.body.classList.add('v46-match');
@@ -52,7 +53,7 @@ function begin(role,m){
  const modo=x2?'2v2':'1v1';
  if(ffa)V3Modes.pending='crown';
  if(trio)V3Modes.pending='kof';   // série de 3 lutas: o duelo em rounds não entra junto
- try{if(cru){ArcadeAPI.setSave({sel:'zorvath',team:m.hs.length===1?'solo':'duo',cleared:{}});ArcadeAPI.startStage()}else if(cac)HuntAPI.launch({team:'duo'});else{lobbyPrefs.mode=modo;queueMatch(modo)}}catch(e){console.error('[Eldoria online] início',e)}finally{Math.random=R}
+ try{if(cru){ArcadeAPI.setSave({sel:m.boss==='kuroen'?'kuroen':'zorvath',team:m.hs.length===1?'solo':'duo',cleared:{}});ArcadeAPI.startStage()}else if(cac)HuntAPI.launch({team:'duo'});else{lobbyPrefs.mode=modo;queueMatch(modo)}}catch(e){console.error('[Eldoria online] início',e)}finally{Math.random=R}
  if(!p||!b||state==='select'){M.on=false;document.body.classList.remove('v46-match');try{toast('Não foi possível começar a luta.')}catch{}return backToLobby(false)}
  if(x2)return begin2(m);
  if(cru)return beginCruz(m);
@@ -81,16 +82,17 @@ function beginFfa(m){
 // Caçada do Dia online: o jogo local tem [p, chefe, aliado]. Eu sou sempre o "p"; meu parceiro é o aliado; o chefe é o b (ele só mostra o que o servidor manda)
 function beginCaca(m){
  const s=m.slot,mate=s^1,ps=Array.isArray(m.ps)?m.ps:[],ally=actors[2];
- if(!ally||!modeRun||!modeRun.hunt){M.on=false;try{toast('Não foi possível começar a caçada.')}catch{}return backToLobby(false)}
+ const HR=modeRun&&(modeRun.hunt||modeRun.gb);   // Zorvath: modeRun.hunt · chefes do motor genérico (Kuroen): modeRun.gb
+ if(!ally||!HR){M.on=false;try{toast('Não foi possível começar a caçada.')}catch{}return backToLobby(false)}
  if(s===1){const x=p.x,y=p.y,a=p.a;p.x=ally.x;p.y=ally.y;p.a=ally.a;ally.x=x;ally.y=y;ally.a=a}   // vaga 1 começa onde o aliado do servidor começa
  try{V3Modes.swapHero(ally,m.hs[mate],1000)}catch{}
  p.label=String(ps[s]?.name||S.me?.name||'Você').slice(0,16);ally.label=String(ps[mate]?.name||'Aliado').slice(0,16);
- modeRun.hunt.guest=true;
+ HR.guest=true;
  M.remote=null;M.host=M.guest=null;
  const Ea={a:ally,slot:mate,target:null,mv:0,pred:[]},Eb={a:b,slot:9,target:null,mv:0,pred:[]};
  M.rem.push(Ea,Eb);M.bySlot[mate]=Ea;M.bossE=Eb;
  try{V3Modes.rebuildPlayerUI()}catch{}
- try{V3Modes.banner('CAÇADA DO DIA',`${p.label} e ${ally.label} × ${modeRun.hunt.def.name}`,2400)}catch{}
+ try{V3Modes.banner('CAÇADA DO DIA',`${p.label} e ${ally.label} × ${HR.def.name}`,2400)}catch{}
 }
 // Cruzada online: o jogo local tem [p, aliado] na fase; eu sou sempre o "p". Os monstros, tiros, peças e câmera vêm do servidor.
 function beginCruz(m){

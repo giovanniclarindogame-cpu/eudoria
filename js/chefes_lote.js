@@ -38,7 +38,7 @@ const vhalor={id:'vhalor',name:'Vhalor, o Mascarado',title:'Mestre das Sombras',
  }};
 
 /* ============================== 2 · KUROEN — o espadachim incandescente (vilão do Ronin Carmesim) ============================== */
-const kuroen={id:'kuroen',name:'Kuroen, o Incandescente',title:'Espadachim da Lâmina Rubra',look:L.kuroen,hp:3200,hpDuo:4200,stars:4,difficulty:'Alta',speed:130,pref:120,
+const kuroen={id:'kuroen',name:'Kuroen, o Incandescente',title:'Espadachim da Lâmina Rubra',look:L.kuroen,hp:5200,hpDuo:7000,stars:5,difficulty:'Extrema',speed:148,pref:120,
  story:'O melhor espadachim que já viveu — e o único que foi queimado vivo por quem jurou protegê-lo. Sua lâmina esquenta a cada corte e, quando o fogo toma conta do aço, ninguém aguenta o calor.',
  system:['Brasa na Lâmina','Cada golpe que ele acerta aquece a lâmina. Com 100 de calor ele entra em Lâmina Rubra por 9s: mais rápido, mais forte e deixando fogo no chão por onde corta. Depois esfria.'],systemIcon:ic('buff',L.kuroen),
  tips:['Evite trocar golpes: cada acerto dele aquece a lâmina.','Na Lâmina Rubra ele deixa fogo por onde passa. Não persiga: mantenha distância e espere esfriar.','O Iaijutsu Final tem aviso fino e longo. Saia da linha ou esconda-se atrás de um pilar.','Ele é rápido de perto, mas lento para recuperar depois da investida.'],
@@ -52,6 +52,7 @@ const kuroen={id:'kuroen',name:'Kuroen, o Incandescente',title:'Espadachim da L�
  basic:{hits:3,hits2:1,dmgs:[32,36,46,70]},
  basics:basics(L.kuroen,['Golpe do Mestre','Combo de 3 cortes (4 na fúria). O último empurra.'],['Guarda da Forja'],['Passo Rubro','Dash curto do chefe, com invulnerabilidade, ao ver um golpe se formando.']).map((b,i)=>({...b,icon:'kb'+i})),
  mech:{
+  dmgMul:R=>1.4,
   init(R){R.mech.heat=0;R.mech.blaze=0},
   onLanded(R){const m=R.mech;if(m.blaze>0)return;m.heat=Math.min(100,m.heat+7);if(m.heat>=100){m.heat=0;m.blaze=9;R.buff={t:9,spd:1.18,dmg:1.2};toast('Kuroen incendiou a lâmina! Lâmina Rubra por 9s.');ring(R.a.x,R.a.y,100,col(R).b,.5);spark(R.a.x,R.a.y,col(R).a,24)}},
   tick(R,A,dt){const m=R.mech;if(m.blaze>0){m.blaze-=dt;if(m.blaze<=0){m.blaze=0;toast('A lâmina esfriou.')}}else m.heat=Math.max(0,m.heat-1.2*dt)},

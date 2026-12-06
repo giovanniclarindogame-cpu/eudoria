@@ -97,6 +97,8 @@ function bust(def=bossOfDay()){
 let lobbyDef=null,artRaf=0,timerInt=0,selectedSkill=null;
 // salão do trono (arte do Zorvath) como fundo do retrato no lobby
 const HALL=(()=>{const f='assets/chefes_v78/zorvath/arena.webp';return window.lazyImage?window.lazyImage(f):Object.assign(new Image(),{src:f})})();
+const KHALL=(()=>{const f='assets/chefes_v78/kuroen/arena.webp';return window.lazyImage?window.lazyImage(f):Object.assign(new Image(),{src:f})})();
+const kHallOk=()=>KHALL.complete&&KHALL.naturalWidth>0;
 const hallOk=()=>window.CACADA_LIBERADA&&HALL.complete&&HALL.naturalWidth>0;
 // formas com as três folhas pintadas (só elas entram na demonstração, para não misturar estilos)
 const formasPintadas=()=>{const f=window.ZorvathArte&&window.ZorvathArte.folhas;return f&&f[1]&&f[1].A&&f[1].B&&f[1].C?[1]:[]};   // no lobby só aparece a forma 1 (as outras são surpresa da luta)
@@ -118,7 +120,7 @@ function lobbyMarkup(def){
  const skillBtn=(s,i)=>`<button class="hunt-skill" data-hunt-skill="${i}" aria-label="${s.name}">${iconImg(s.icon)}<span>${s.name}</span></button>`;
  const basic=(s,i)=>`<button class="hunt-skill basic" data-hunt-basic="${i}" aria-label="${s.name}">${iconImg(s.icon)}<span>${s.name}</span></button>`;
  return `<div class="hunt-page" style="--boss:${def.color}">
- <header class="hunt-top"><button class="ghost" data-nav="home">← Lobby</button><div class="hunt-title"><span class="eyebrow">CAÇADA DO DIA</span><h1>${def.name}</h1></div>${window.CACADA_CHEFE_FIXO?'':`<div class="hunt-timer" title="O chefe muda à meia-noite, no horário do seu aparelho">⏳ Novo chefe em <b id="huntTimer">${clock3(msToMidnight())}</b></div>`}</header>
+ <header class="hunt-top"><button class="ghost" data-nav="home">← Lobby</button><button class="ghost" data-hunt-trocar type="button">⚔ Trocar chefe</button><div class="hunt-title"><span class="eyebrow">CAÇADA DO DIA</span><h1>${def.name}</h1></div>${window.CACADA_CHEFE_FIXO?'':`<div class="hunt-timer" title="O chefe muda à meia-noite, no horário do seu aparelho">⏳ Novo chefe em <b id="huntTimer">${clock3(msToMidnight())}</b></div>`}</header>
  <div class="hunt-body">
   <section class="hunt-stage"><canvas id="huntArt" width="420" height="340" aria-label="${def.name}, ${def.title}"></canvas>
    <div class="hunt-plate"><span>${def.title}</span><em>Dificuldade ${def.difficulty} <i>${stars(def.stars)}</i></em></div></section>
@@ -152,6 +154,20 @@ function openHuntLobby(){
  $('#modeScreen').innerHTML=lobbyMarkup(lobbyDef);$('#modeScreen').scrollTop=0;
  selectedSkill=null;startArt();
 }
+const FIT={};
+function lobbyFit(def){
+ if(FIT[def.id])return FIT[def.id];
+ const r={s:6,y:318,dx:0};
+ if(def.id==='kuroen'&&!(window.KuroenArte&&KuroenArte.frame(1,'idle',0,0)))return r;
+ try{
+  const oc=document.createElement('canvas');oc.width=420;oc.height=420;const o=oc.getContext('2d');
+  BossSprite.paint(o,def.look,'idle',0,{x:210,y:380,scale:6});
+  const d=o.getImageData(0,0,420,420).data;let t=999,b=-1,l=999,rr=-1;
+  for(let y=0;y<420;y++)for(let x=0;x<420;x++)if(d[(y*420+x)*4+3]>40){if(y<t)t=y;if(y>b)b=y;if(x<l)l=x;if(x>rr)rr=x}
+  if(b>t){const k=235/(b-t),s=6*k;r.s=s;r.y=296-(b-380)*k;r.dx=-(((l+rr)/2)-210)*k;FIT[def.id]=r;return r}
+ }catch(e){}
+ return r;   // sprite ainda não carregou: usa o padrão e tenta de novo no próximo quadro
+}
 function startArt(){
  cancelAnimationFrame(artRaf);clearInterval(timerInt);
  const def=lobbyDef;
@@ -165,6 +181,11 @@ function startArt(){
   if(!def.generic&&def.id==='zorvath'&&hallOk()){
    g.imageSmoothingEnabled=true;g.drawImage(HALL,330,0,876,709,0,0,420,340);
    const dk=g.createLinearGradient(0,0,0,340);dk.addColorStop(0,'rgba(10,8,40,.25)');dk.addColorStop(.55,'rgba(10,8,40,.45)');dk.addColorStop(1,'rgba(10,8,40,.8)');g.fillStyle=dk;g.fillRect(0,0,420,340);
+  }else if(def.generic&&def.id==='kuroen'&&kHallOk()){
+   g.imageSmoothingEnabled=true;g.drawImage(KHALL,200,0,1136,1024,0,0,420,340);   // forja do Kuroen (mesmo tratamento do salão do Zorvath)
+   const dk=g.createLinearGradient(0,0,0,340);dk.addColorStop(0,'rgba(20,6,4,.25)');dk.addColorStop(.55,'rgba(20,6,4,.45)');dk.addColorStop(1,'rgba(20,6,4,.8)');g.fillStyle=dk;g.fillRect(0,0,420,340);
+  }else if(def.generic&&def.look?.aura){
+   const au=def.look.aura,bg=g.createRadialGradient(210,230,10,210,200,260);bg.addColorStop(0,au.a+'66');bg.addColorStop(.5,'#120a1c');bg.addColorStop(1,'#07050c');g.fillStyle=bg;g.fillRect(0,0,420,340);
   }else{
   const bg=g.createRadialGradient(210,230,10,210,200,260);bg.addColorStop(0,'#3b1b5c');bg.addColorStop(.5,'#1a0f2e');bg.addColorStop(1,'#0a0714');g.fillStyle=bg;g.fillRect(0,0,420,340);
   }
@@ -180,7 +201,8 @@ function startArt(){
    const ag=g.createRadialGradient(210,170,6,210,170,150);ag.addColorStop(0,au.b+Math.round(90*power).toString(16).padStart(2,'0'));ag.addColorStop(.5,au.a+Math.round(64*power).toString(16).padStart(2,'0'));ag.addColorStop(1,au.a+'00');g.fillStyle=ag;g.fillRect(0,0,420,340);
    for(let i=0;i<22;i++){const k=(t*(.45+(i%5)*.07)+i/22)%1,x=210+Math.sin(i*5.3+t*1.7)*(48+k*26),y=312-k*230,sz=Math.max(2,Math.round(7*(1-k)));g.globalAlpha=(1-k)*(.3+.6*power);g.fillStyle=i%3?au.a:au.b;g.fillRect(Math.round(x),Math.round(y),sz,sz)}
    g.restore();
-   BossSprite.paint(g,def.look,pose,fi,{x:210,y:318,scale:6,filter:'drop-shadow(0 0 10px '+au.a+'88)'});
+   const fit=lobbyFit(def);   // todos os chefes na mesma altura do Zorvath (~235px, pés em y≈296)
+   BossSprite.paint(g,def.look,pose,fi,{x:210+fit.dx,y:fit.y,scale:fit.s,filter:'drop-shadow(0 0 10px '+au.a+'88)'});
   }else{
   // ciclo: mostra as 3 formas e alguns golpes
   const pint=formasPintadas(),all=[['idle',2.2,1],['whip',1.4,1],['idle',1,1],['power',1.3,2],['idle',1.4,2],['beam',1.5,2],['power',1.3,3],['idle',1.3,3],['nova',2.2,3]];
@@ -210,6 +232,7 @@ document.addEventListener('click',e=>{
  if(sk&&appScreen==='hunt'){const s=sk.dataset.huntSkill!==undefined?lobbyDef.skills[sk.dataset.huntSkill]:lobbyDef.basics[sk.dataset.huntBasic];
   document.querySelectorAll('.hunt-skill').forEach(b=>b.classList.toggle('on',b===sk));
   $('#huntSkillDesc').innerHTML=`<b>${s.name}</b> — ${s.desc}`+(s.cd?` <i>Recarga ${s.cd}s.</i>`:'');return}
+ if(e.target.closest('[data-hunt-trocar]')&&appScreen==='hunt'){abrirSeletorCacada();return}
  if(e.target.closest('[data-hunt-fila]')&&appScreen==='hunt'){try{OnlineV45.procurar('cacada')}catch{toast('Online indisponível agora')}return}
  if(e.target.closest('[data-hunt-friend]')&&appScreen==='hunt'){try{if(window.AmigosV68){AmigosV68.abrir()}else toast('Amigos indisponível agora')}catch{}return}
  if(e.target.closest('[data-hunt-start]')&&appScreen==='hunt'){startHunt()}
@@ -231,7 +254,7 @@ function abrirSeletorCacada(){
  t.innerHTML=`<div class="czs-page"><header class="czs-head"><button class="czl-back" type="button" data-cacs="voltar"><span aria-hidden="true">←</span> Lobby</button><div class="czl-title"><span>CAÇADA DO DIA</span><h1 id="czsTitulo">Escolha o chefe</h1></div></header>
   <div class="czs-cards">
    <button type="button" class="czs-card" data-cacs="zorvath"><img src="assets/chefes_v78/zorvath/carregando.webp?v=1" style="object-position:80% 40%" alt=""><span class="czs-txt"><small>CHEFE 1 · CRUZADA: A MARCHA CRISTALINA</small><b>Zorvath</b><em>Imperador Cristalino</em><i class="czs-tag ok">DISPONÍVEL</i></span></button>
-   <button type="button" class="czs-card forja trava" data-cacs="kuroen"><img src="assets/cruzada_forja_v89/capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>CHEFE 2 · CRUZADA: A FORJA RUBRA</small><b>Kuroen</b><em>O Incandescente</em><i class="czs-tag">EM BREVE</i></span></button>
+   <button type="button" class="czs-card forja trava" data-cacs="kuroen"><img src="assets/chefes_v78/kuroen/carregando.webp?v=1" style="object-position:70% 35%" alt=""><span class="czs-txt"><small>CHEFE 2 · CRUZADA: A FORJA RUBRA</small><b>Kuroen</b><em>O Incandescente</em><i class="czs-tag">EM BREVE</i></span></button>
   </div></div>`;
  t.addEventListener('click',e=>{
   const b=e.target.closest('[data-cacs]');if(!b)return;

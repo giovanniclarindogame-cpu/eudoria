@@ -41,7 +41,9 @@ const FORJA={
  arte:'assets/cruzada_forja_v89/',titulo:'A Forja Rubra',boss:'Brasagor',capa:'capa_lobby.webp',avatar:'avatar_kuroen.webp',
  sub:'A marcha até o Salão do Mestre',intro:'Atravesse as quatro salas em linha reta, sobreviva às armadilhas da forja e derrote Brasagor, o Ferreiro Rubro.',salas:'4 salas',
  rota:[['fenda_jato.webp','Galeria das Brasas','Fendas jorram fogo em xadrez: troque de casa.'],['sino_0_apagado.webp','Sala dos Sinos','Silencie os sinos entre as badaladas.'],['laje_brasas.webp','Pátio de Cinzas','Poças de lava se espalham pelo chão.'],['avatar_kuroen.webp','Salão do Mestre','Enfrente Brasagor.']],
- modos:{solo:{nome:'Solo',detalhe:'Só você',acao:'Iniciar Cruzada',entrar:()=>iniciarForja('solo')},duo:{nome:'Com aliado',detalhe:'O jogo controla seu parceiro',acao:'Iniciar com aliado',entrar:()=>iniciarForja('duo')}}
+ modos:{solo:{nome:'Solo',detalhe:'Só você',acao:'Iniciar Cruzada',entrar:()=>iniciarForja('solo')},duo:{nome:'Com aliado',detalhe:'O jogo controla seu parceiro',acao:'Iniciar com aliado',entrar:()=>iniciarForja('duo')},
+  fila:{nome:'Procurar dupla',detalhe:'Online · bot após 20 s',acao:'Buscar parceiro',entrar:()=>OnlineV45.procurar('cruzada')},
+  amigo:{nome:'Com amigo',detalhe:'Online · por convite',acao:'Abrir amigos',entrar:()=>AmigosV68.abrir()}}
 };
 function iniciarForja(team){try{ArcadeAPI.setSave({sel:'kuroen',team});ArcadeAPI.startStage()}catch(err){console.error('[Eldoria] Forja Rubra',err);try{toast('Não consegui abrir a Forja Rubra')}catch{}}}
 function telaCruzada(F){
@@ -81,6 +83,7 @@ function telaCruzada(F){
  </div>`;
 }
 function abrirMarcha(F){
+ window.__cruzCamp=F?'kuroen':null;   // qual cruzada o online procura (a Forja Rubra tem fila própria no servidor)
  if(!F&&!liberada()){janela().then(ok=>{if(ok)abrir()});return}
  const MODOS_=F?F.modos:MODOS;
  if(document.getElementById('czEntrada'))return;

@@ -143,7 +143,7 @@ function procurarAgora(modo,op){
  clearTimeout(S.soloT);S.soloLocal=!!solo;
  // solo não depende do servidor: se ele demorar (ou ainda não conhecer o solo), joga a mesma fase offline
  if(solo)S.soloT=setTimeout(()=>{if(S.soloLocal&&S.procurando&&!S.sala)soloLocal()},7000);
- return !!abrirSocket(()=>send({t:'fila',p:profile(),modo:S.modo,cid:op&&op.cid?op.cid:undefined,pin:S.modo==='cruzada'&&window.CruzadaPin?CruzadaPin.pin():undefined,solo:solo?1:undefined}));
+ return !!abrirSocket(()=>send({t:'fila',p:profile(),modo:S.modo,cid:op&&op.cid?op.cid:undefined,pin:S.modo==='cruzada'&&window.CruzadaPin?CruzadaPin.pin():undefined,solo:solo?1:undefined,boss:(function(){const v=S.modo==='cacada'?window.__huntBossOverride:S.modo==='cruzada'?window.__cruzCamp:null;return v||undefined})(),pin2:((S.modo==='cacada'&&window.__huntBossOverride)||(S.modo==='cruzada'&&window.__cruzCamp))&&window.CruzadaPin?(function(){try{return localStorage.getItem('eldoria.cruzada2.pin')||undefined}catch{return undefined}})():undefined}));
 }
 function soloLocal(){
  clearTimeout(S.soloT);S.soloLocal=false;
@@ -151,7 +151,7 @@ function soloLocal(){
  const el=$q('#onlineV45');cleanup();S.procurando=false;S.fase=null;S.sala=null;S.err='';
  if(el){el.hidden=true;document.body.classList.remove('v45-open')}
  avisar();
- try{ArcadeAPI.setSave({sel:'zorvath',team:'solo'});ArcadeAPI.startStage();toast('Cruzada solo (offline)')}catch(e){console.error('[Eldoria] solo local',e)}
+ try{ArcadeAPI.setSave({sel:window.__cruzCamp==='kuroen'?'kuroen':'zorvath',team:'solo'});ArcadeAPI.startStage();toast('Cruzada solo (offline)')}catch(e){console.error('[Eldoria] solo local',e)}
 }
 // volta para a partida que ficou aberta no servidor (um bot estava no seu lugar)
 function reconectar(){
