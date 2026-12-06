@@ -56,7 +56,7 @@ const run=(p,fn,arg)=>p.evaluate(fn,arg);
   const camera=await p.evaluate(()=>[ArcadeAPI.BAND_TOP,ArcadeAPI.BAND_BOT].map(y=>{
    p.y=y;updateArenaCamera();return {screenY:p.y*scale+oy,top:battleTop(),height:ch};
   }));
-  ok(fl.bb-fl.bt===450&&camera.every(q=>q.screenY>q.top+30&&q.screenY<q.height-50),'faixa de 450 unidades e jogador visível nos dois extremos da câmera');
+  ok(fl.bb-fl.bt===300&&camera.every(q=>q.screenY>q.top+30&&q.screenY<q.height-50),'faixa de 300 unidades e jogador visível nos dois extremos da câmera');
   // o chão desenhado termina logo abaixo da faixa onde se anda (abaixo é primeiro plano escuro)
   const fb=await p.evaluate(()=>{const c=groundCache,g=c.getContext('2d');const avg=(y)=>{const d=g.getImageData(900,y,600,1).data;let t=0;for(let i=0;i<d.length;i+=4)t+=d[i]+d[i+1]+d[i+2];return t/(d.length/4)};const bb=ArcadeAPI.BAND_BOT;
    return{floor:avg(bb-30),below:avg(bb+70),deep:avg(bb+250)}});
