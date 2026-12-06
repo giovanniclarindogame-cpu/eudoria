@@ -239,7 +239,12 @@ function mobAI(dt,a){
   if(m.lunge.t<=0){m.lunge=null;m.cd=cfg.cd*rnd(.9,1.3)}
   return;
  }
- if(a.hitReact>0.01){m.windup=0;m.t=0;a.moving=false;return}
+ m.poise=Math.max(0,(m.poise||0)-dt);
+ // dano contínuo (fogo no chão, rajadas) não prende o monstro para sempre: interrompido uma vez, fica ~0,5s atordoado e depois ~1,8s sem ser interrompido de novo
+ if(a.hitReact>0.01){
+  if(m.poise<=0){m.windup=0;m.t=0;a.moving=false;m.poise=2.3;return}
+  if(m.poise>1.8){m.windup=0;m.t=0;a.moving=false;return}
+ }
  if(m.windup>0){
   m.t+=dt;a.a=ang;
   const k=m.t/m.windup;
