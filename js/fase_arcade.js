@@ -347,9 +347,9 @@ function drawMob(a){
  // especial: brilho do universo + escudo
  if(m.type==='e'){ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(0,-26,4,0,-26,58);gr.addColorStop(0,th.bg.line+'66');gr.addColorStop(1,th.bg.line+'00');ctx.fillStyle=gr;ctx.fillRect(-60,-90,120,110);ctx.restore()}
  if(m.shield>0){ctx.save();ctx.globalAlpha=.35+.25*Math.sin(clock*8);ctx.strokeStyle='#9ad8ff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-22,32,44,0,0,TAU);ctx.stroke();ctx.fillStyle='#9ad8ff22';ctx.fill();ctx.restore()}
- if(m.kind==='lunge'&&m.windup>0){const k=clamp(m.t/m.windup,0,1);ctx.save();ctx.rotate(m.aimA||0);ctx.globalAlpha=.2+.35*k;ctx.fillStyle=th.bg.line;ctx.fillRect(0,-14,300,28);ctx.globalAlpha=.7;ctx.strokeStyle='#fff';ctx.setLineDash([10,7]);ctx.strokeRect(0,-14,300,28);ctx.setLineDash([]);ctx.restore()}
+ if(m.kind==='lunge'&&m.windup>0){const k=clamp(m.t/m.windup,0,1);ctx.save();ctx.rotate(m.aimA||0);AvisoDano.rect(ctx,300,28,k);ctx.restore()}
  // aviso do ataque
- if(m.windup>0&&!m.ranged&&m.kind!=='lunge'){const k=clamp(m.t/m.windup,0,1),rad=m.cfg.reach+10;ctx.globalAlpha=.18+.3*k;ctx.fillStyle=th.bg.line;ctx.beginPath();ctx.arc(0,6,rad,0,TAU);ctx.fill();ctx.globalAlpha=.55;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(0,6,rad,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
+ if(m.windup>0&&!m.ranged&&m.kind!=='lunge'){const k=clamp(m.t/m.windup,0,1),rad=m.cfg.reach+10;AvisoDano.circ(ctx,0,6,rad,k)}
  ctx.translate(0,10);
  const f=a.flash>0||m.flash>0?'brightness(2.1) saturate(.5)':'';   // sem filtro no estado normal (ctx.filter é caro)
  if(m.art)MobArt.paint(ctx,m.art,pose.name,pose.i,{x:0,y:0,scale:m.cfg.scale,flip:Math.cos(m.face)<0,filter:f});
@@ -386,8 +386,7 @@ function paintProj(o){
 function paintBomb(bm){
  const k=clamp(1-bm.t/bm.dur,0,1),th=theme(S.def).bg;
  ctx.save();ctx.translate(bm.x,bm.y);
- ctx.globalAlpha=.16+.3*k;ctx.fillStyle='#ffb24a';ctx.beginPath();ctx.arc(0,0,bm.r*(.35+.65*k),0,TAU);ctx.fill();
- ctx.globalAlpha=.8;ctx.strokeStyle=k>.7&&Math.floor(clock*14)%2?'#fff':'#ffb24a';ctx.lineWidth=3;ctx.setLineDash([12,7]);ctx.beginPath();ctx.arc(0,0,bm.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
+ AvisoDano.circ(ctx,0,0,bm.r,k,0,1+(k>.7?.3:0));
  ctx.globalAlpha=1;ctx.fillStyle='#2a2430';ctx.beginPath();ctx.arc(0,-16+k*16,9,0,TAU);ctx.fill();ctx.fillStyle='#ffd29a';ctx.fillRect(-1,-30+k*16,3,6);
  ctx.restore();
 }

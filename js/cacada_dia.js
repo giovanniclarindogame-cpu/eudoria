@@ -766,11 +766,7 @@ drawGuardian=function(a){if(a.huntBoss&&a.hunt)drawZor(a);else prevDrawGuardian(
 function drawTele(t){
  const k=clamp(t.t/t.dur,0,1),pulse=.5+.5*Math.sin(clock*18);
  ctx.save();
- ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,TAU);
- if(t.r0)ctx.arc(t.x,t.y,t.r0,0,TAU,true);
- ctx.fillStyle=t.color+(t.kind==='psy'?'26':'1c');ctx.fill('evenodd');
- ctx.globalAlpha=.5+.4*pulse;ctx.strokeStyle=t.color;ctx.lineWidth=3;ctx.setLineDash([10,7]);ctx.lineDashOffset=-clock*40;ctx.stroke();ctx.setLineDash([]);
- ctx.globalAlpha=.3;ctx.fillStyle=t.color;ctx.beginPath();ctx.arc(t.x,t.y,Math.max(0,t.r*k),0,TAU);if(t.r0)ctx.arc(t.x,t.y,Math.max(0,Math.min(t.r0,t.r*k)),0,TAU,true);ctx.fill('evenodd');
+ AvisoDano.circ(ctx,t.x,t.y,t.r,k,t.r0||0);
  if(t.kind==='psy'&&window.ZorEfx&&ZorEfx.pronto('poder')){ctx.globalAlpha=.55+.4*k;ctx.globalCompositeOperation='lighter';ZorEfx.quadro(ctx,'poder',2,Math.floor(clock*10)%6,t.x,t.y,t.r*2/.85)}
  else if(t.kind==='psy'){ctx.globalAlpha=.9;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(t.x-t.r*.35,t.y);ctx.lineTo(t.x+t.r*.35,t.y);ctx.moveTo(t.x,t.y-t.r*.35);ctx.lineTo(t.x,t.y+t.r*.35);ctx.stroke();ctx.beginPath();ctx.arc(t.x,t.y,t.r*.5*(1-k*.5),0,TAU);ctx.stroke()}
  ctx.restore();
@@ -782,16 +778,13 @@ drawModeWorld=function(){
  for(const t of R.tele)drawTele(t);
  const N=R.nova;
  if(N){
-  ctx.save();ctx.beginPath();ctx.arc(N.x,N.y,N.r,0,TAU);ctx.fillStyle=PK+(N.locked?'2a':'16');ctx.fill();
-  ctx.globalAlpha=.55+.45*Math.sin(clock*(N.locked?26:12));ctx.strokeStyle=N.locked?'#fff':PK;ctx.lineWidth=N.locked?4:3;ctx.setLineDash([14,8]);ctx.lineDashOffset=-clock*60;ctx.stroke();ctx.setLineDash([]);
-  ctx.globalAlpha=.28;ctx.fillStyle=PK;ctx.beginPath();ctx.arc(N.x,N.y,N.r*N.k,0,TAU);ctx.fill();ctx.restore();
+  AvisoDano.circ(ctx,N.x,N.y,N.r,N.k,0,N.locked?1.5:1);
  }
  const c=R.cannon;
  if(c&&R.a.hp>0){
   const A=R.a,o=muzzle(A,c.a,R.shown),e=rayEnd(o.x,o.y,c.a),w=c.w;
   ctx.save();ctx.translate(o.x,o.y);ctx.rotate(c.a);
-  ctx.fillStyle=PK+(c.locked?'40':'22');ctx.fillRect(0,-w/2,e.len,w);
-  ctx.globalAlpha=.6+.4*Math.sin(clock*(c.locked?32:14));ctx.strokeStyle=c.locked?'#fff':PK;ctx.lineWidth=c.locked?3:2;ctx.strokeRect(0,-w/2,e.len,w);
+  AvisoDano.rect(ctx,e.len,w,c.locked?1:.55,c.locked?1.5:1);
   ctx.restore();
   if(window.ZorEfx&&ZorEfx.pronto('raio')){   // orbe de carga na ponta do canhão (arte pintada, linha 0)
    ctx.save();ctx.globalCompositeOperation='lighter';
