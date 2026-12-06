@@ -45,7 +45,12 @@ function frame(form,name,i,side){
  let c=cache.get(key);
  if(!c){c=document.createElement('canvas');c.width=c.height=g.cel;
   const x=c.getContext('2d');if(f!==form)try{x.filter=form===2?'saturate(1.2) brightness(1.1)':'saturate(1.3) brightness(1.25) hue-rotate(10deg)'}catch{}
-  x.drawImage(im,col*g.cel,row*g.cel,g.cel,g.cel,0,0,g.cel,g.cel);cache.set(key,c)}
+  x.drawImage(im,col*g.cel,row*g.cel,g.cel,g.cel,0,0,g.cel,g.cel);
+  // a folha corta os efeitos pintados (lâmina, labaredas, esfera) em linha reta na borda do quadro: esmaece as bordas para não aparecer o "recorte"
+  try{x.filter='none';x.globalCompositeOperation='destination-out';const F=Math.round(g.cel*.075),W=g.cel;
+   for(const[x0,y0,x1,y1,w,h]of[[0,0,F,0,F,W],[W,0,W-F,0,F,W],[0,0,0,F,W,F],[0,W,0,W-F,W,F]]){const gr=x.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;
+    x.fillRect(x1<x0?W-F:0,y1<y0?W-F:0,w,h)}}catch{}
+  cache.set(key,c)}
  return{c,g};
 }
 const prevPaint=BossSprite.paint;
@@ -56,6 +61,8 @@ BossSprite.paint=function(g,look,name,i,o={}){
  const{x=0,y=0,scale=2.3,flip=false,alpha=1}=o,s=fr.g.k*(scale/2.3);
  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.globalAlpha*=alpha;g.translate(x,y);if(flip)g.scale(-1,1);
  if(o.filter)g.filter=o.filter;
+ if(name==='idle'||name==='guard'||name==='tired'){const b=Math.sin((typeof clock==='number'?clock:performance.now()/1000)*4.2)*.014;g.scale(1-b*.6,1+b)}   // respiração: mais vida entre os quadros
+ else if(name==='walk'){const b=Math.abs(Math.sin((typeof clock==='number'?clock:performance.now()/1000)*9))*.03;g.scale(1-b*.5,1+b)}
  g.drawImage(fr.c,-fr.g.ax*s,-fr.g.ay*s,fr.g.cel*s,fr.g.cel*s);g.restore();
 };
 // forma e poder ativo, atualizados a cada desenho do chefe
@@ -85,7 +92,9 @@ for(const n of ['disco','raio','supernova','poder'])efx(n);
 const okEfx=n=>{const i=efx(n);return i.complete&&i.naturalWidth>0};
 function q(g,n,row,col,cx,cy,lado,ax=.5,ay=.5){if(!okEfx(n))return false;g.drawImage(efx(n),col*C,row*C,C,C,cx-lado*ax,cy-lado*ay,lado,lado);return true}
 const rd=()=>{try{return modeRun&&(modeRun.gb||modeRun.hunt)}catch{return null}};
-let ultNova=null,boom=null;
+let ultNova=null,boom=null,lastC=0;
+const EMB=[];
+function emb(x,y,vx,vy,l,sz,hot){if(EMB.length<320)EMB.push({x,y,vx,vy,l,L:l,sz,hot})}
 const prevDepth=integratedDepth;
 integratedDepth=function(){
  const list=prevDepth.apply(this,arguments),R=rd();
@@ -132,6 +141,30 @@ integratedDepth=function(){
   ctx.restore()}})}
  for(const z of R.zones){const on=z.t>=z.delay,k=Math.min(1,z.t/Math.max(.1,z.delay));out.push({kind:'boss-seal',y:z.y-1,priority:0,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
   ctx.globalAlpha=on?Math.min(1,(z.delay+z.dur-z.t)/.6):.3+.5*k;q(ctx,'poder',2,Math.floor(clock*10)%6,z.x,z.y,z.r*2.6);ctx.restore()}})}
+ // ---- brasas vivas e rastros (código): tudo que o Kuroen faz solta faíscas ----
+ const dt=Math.min(.05,Math.max(0,clock-lastC));lastC=clock;
+ const rate=(n)=>{const k=n*dt;return Math.floor(k)+(Math.random()<k%1?1:0)};
+ const m=R.mech||{},blaze=m.blaze>0,agindo=R.act&&R.act.id;
+ for(let i=rate(blaze?55:18+(m.heat||0)*.2+(agindo?22:0));i-->0;)emb(A.x+(Math.random()-.5)*46,A.y-(Math.random()*70),(Math.random()-.5)*26,-30-Math.random()*60,.7+Math.random()*.7,2+Math.random()*3,Math.random());
+ for(const o of R.proj)for(let i=rate(46);i-->0;)emb(o.x+(Math.random()-.5)*8,o.y+(Math.random()-.5)*8,-o.vx*.06+(Math.random()-.5)*40,-o.vy*.06+(Math.random()-.5)*40-15,.3+Math.random()*.4,2+Math.random()*3,Math.random());
+ for(const z of R.zones)for(let i=rate(z.t>=z.delay?26:6);i-->0;){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*z.r;emb(z.x+Math.cos(a)*r,z.y+Math.sin(a)*r*.7,(Math.random()-.5)*14,-40-Math.random()*70,.5+Math.random()*.6,2+Math.random()*4,Math.random())}
+ if(R.beam){const B=R.beam;for(let i=rate(90);i-->0;){const u=Math.random();emb(B.x+(B.ex-B.x)*u,B.y+(B.ey-B.y)*u,(Math.random()-.5)*60,-20-Math.random()*50,.3+Math.random()*.35,2+Math.random()*3,Math.random())}
+  for(let i=rate(60);i-->0;){const a=Math.random()*6.283;emb(B.ex,B.ey,Math.cos(a)*140,Math.sin(a)*90-30,.3+Math.random()*.3,2+Math.random()*3,1)}}
+ if(R.nova&&R.nova.fall>0){for(let i=rate(90);i-->0;)emb(ultNova?ultNova.x:A.x,ultNova?ultNova.y:A.y,(Math.random()-.5)*90,(Math.random()-.5)*90,.4+Math.random()*.4,3+Math.random()*4,Math.random())}
+ if(boom&&clock-boom.t0<.1){for(let i=0;i<70;i++){const a=Math.random()*6.283,v=120+Math.random()*320;emb(boom.x,boom.y,Math.cos(a)*v,Math.sin(a)*v*.6-60,.5+Math.random()*.6,3+Math.random()*4,Math.random())}}
+ for(const t of R.tele)if(t.kind==='ring'&&t.t<dt+.02){for(let i=0;i<28;i++){const a=Math.random()*6.283;emb(t.x,t.y,Math.cos(a)*90,Math.sin(a)*60,.5,3,1)}}
+ if(st.tf&&clock-st.tf.t0<TF)for(let i=rate(120);i-->0;)emb(st.tf.x+(Math.random()-.5)*120,st.tf.y+20,(Math.random()-.5)*40,-90-Math.random()*160,.8+Math.random()*.8,3+Math.random()*4,Math.random());
+ for(let i=EMB.length;i-->0;){const e=EMB[i];e.l-=dt;if(e.l<=0){EMB.splice(i,1);continue}e.x+=e.vx*dt;e.y+=e.vy*dt;e.vy-=18*dt}
+ out.push({kind:'boss-embers',y:99991,priority:3,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const e of EMB){const k=e.l/e.L,sz=e.sz*(.4+k*.8);ctx.globalAlpha=Math.min(1,k*1.4);ctx.fillStyle=k>.6&&e.hot>.4?'#ffe9a8':k>.3?'#ff9a3a':'#e2441a';ctx.beginPath();ctx.arc(e.x,e.y,sz,0,6.283);ctx.fill()}
+  ctx.restore()}});
+ // onda da Explosão Incandescente: anel de calor que se expande (por cima do desenho pintado)
+ for(const t of R.tele)if(t.kind==='ring'){const k=Math.min(1,t.t/t.dur);out.push({kind:'boss-ringfx',y:99992,priority:4,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
+  ctx.translate(t.x,t.y);ctx.scale(1,.72);ctx.lineWidth=6+10*k;ctx.strokeStyle='rgba(255,150,50,'+(.25+.55*k)+')';ctx.beginPath();ctx.arc(0,0,t.r*(.35+.65*k),0,6.283);ctx.stroke();
+  ctx.lineWidth=2.5;ctx.strokeStyle='rgba(255,236,170,'+(.3+.5*k)+')';ctx.beginPath();ctx.arc(0,0,t.r*(.33+.65*k),0,6.283);ctx.stroke();ctx.restore()}})}
+ // brilho de carga: quando ele prepara um poder, a espada e o peito acendem
+ if(agindo&&R.act.id!=='basic'){const pulse=.45+.35*Math.sin(clock*18);out.push({kind:'boss-charge',y:A.y+31,priority:4,paint(){ctx.save();ctx.globalCompositeOperation='lighter';
+  const g=ctx.createRadialGradient(A.x,A.y-34,4,A.x,A.y-34,78);g.addColorStop(0,'rgba(255,200,110,'+pulse+')');g.addColorStop(.5,'rgba(255,90,30,'+pulse*.45+')');g.addColorStop(1,'rgba(255,60,20,0)');ctx.fillStyle=g;ctx.fillRect(A.x-80,A.y-114,160,160);ctx.restore()}})}
  return out.sort((a,b)=>a.y-b.y||(a.priority||0)-(b.priority||0)||(a.serial||0)-(b.serial||0));
 };
 window.KuroenArte={st,frame,GEO,efx:{q,ok:okEfx}};
