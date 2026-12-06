@@ -94,7 +94,7 @@ function montar(def,sala='galeria'){
      fendas.push({x:x+(r%2?q.passo/2:0)+dx,y:BAND_TOP+(r+.5)*100+dy,g:(k+r)%2,e:0,i:fendas.length,hit:null});
     }
    }
-   P.pecas.push({...q,fendas,periodo:3.6,tempo:0});
+   P.pecas.push({...q,fendas,periodo:5.6,tempo:0});
   }else if(q.tipo==='sinos'){
    const sinos=q.pos.map((x,i)=>({x,y:BAND_MID+(i===1?-30:32),i,off:i*1.45,prog:0,mudo:false,tocou:-1}));
    P.pecas.push({...q,sinos,estado:'espera',tm:0,aberta:false,periodo:4.4});
@@ -390,8 +390,8 @@ function rachaduras(q,P,S,dt){
 // Jatos: fendas no chão em xadrez. Um grupo brilha (aviso), depois jorra; em seguida o outro. Fique numa casa que não jorra.
 const RAIO_FENDA=60,RAIO_LAVA=72;
 function faseFenda(q,f){
- const u=((q.tempo%q.periodo)+q.periodo)%q.periodo,ini=f.g?1.45:0;
- if(u>=ini&&u<ini+1)return 1;if(u>=ini+1&&u<ini+1.45)return 2;return 0;
+ const u=((q.tempo%q.periodo)+q.periodo)%q.periodo,ini=f.g?2.6:0;   // vulcão mais lento: avisa 1,5s, jorra 1,5s, grupos alternados a cada 2,6s
+ if(u>=ini&&u<ini+1.5)return 1;if(u>=ini+1.5&&u<ini+3)return 2;return 0;
 }
 function jatos(q,P,S,dt){
  q.tempo+=dt;
@@ -442,10 +442,10 @@ function sinos(q,P,S,dt){
 // Pátio de Cinzas: brasas caem e deixam poças de lava que queimam por alguns segundos
 function brasas(q,P,S,dt){
  const vivos=alvos(),R=SALAS[S.sala];
- if(S.phase==='walk'&&!S.guest){
-  q.cd-=dt;
-  if(q.cd<=0&&q.pocas.length<7&&vivos.length){
-   q.cd=1.15+Math.random()*.5;
+ if((S.phase==='walk'||S.phase==='fight'||S.phase==='boss')&&!S.guest){
+  q.cd-=dt;const lutando=S.phase!=='walk';   // com monstros em cena os meteoros continuam, só que bem mais espaçados
+  if(q.cd<=0&&q.pocas.length<(lutando?4:7)&&vivos.length){
+   q.cd=lutando?3.6+Math.random()*1.6:1.15+Math.random()*.5;
    const t=vivos[Math.floor(Math.random()*vivos.length)];
    const x=Math.max(60,Math.min(R.limite-60,t.x+(Math.random()-.4)*260)),y=Math.max(BAND_TOP+36,Math.min(BAND_BOT-36,t.y+(Math.random()-.5)*220));
    if(!(q.evita||[]).some(v=>Math.abs(x-v)<90))q.pocas.push({x,y,e:1,t:0,tick:0});
