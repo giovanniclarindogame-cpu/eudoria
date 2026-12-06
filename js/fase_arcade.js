@@ -711,9 +711,8 @@ updateArenaCamera=function(){
  S.camX=S.lockCx!=null?(S.camX+(target-S.camX)*.12):S.camX;
  S.camX=clamp(S.camX,S.viewW/2,WORLD_W-S.viewW/2);
  ox=cw/2-S.camX*scale;
- // o fundo da faixa de chão fica logo acima do analógico/skills (medido uma vez por tamanho de tela)
+ // A câmera acompanha a profundidade da sala e mantém o HUD na tela.
  const key=cw+'x'+ch;
- if(key!==S.feetKey){S.feetKey=key;const st=document.querySelector('#stick');const r=st&&st.getBoundingClientRect();S.feetY=r&&r.width>8&&r.height>8?r.top-14:ch*.68}   // no PC o analógico fica escondido (altura 0): usa uma posição padrão em vez de empurrar o cenário para cima
  const focus=p?.hp>0?p:actors.find(a=>a.team===p?.team&&a.hp>0)||p;
  const focusY=focus?.y??BAND_MID;
  oy=clamp(top+(ch-top)*.48-focusY*scale,
