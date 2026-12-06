@@ -454,7 +454,19 @@ function brasas(q,P,S,dt){
  for(const o of q.pocas){
   o.t+=dt;
   if(o.e===1&&o.t>=.9){o.e=2;o.t=0;try{ring(o.x,o.y,RAIO_LAVA,'#ff6a2a',.35)}catch{}}
-  else if(o.e===2){o.tick-=dt;if(o.tick<=0){o.tick=.5;for(const a of vivos)if(Math.hypot(a.x-o.x,(a.y-o.y)*1.3)<RAIO_LAVA)dano(a,CFG.poca,true)}if(o.t>=6){o.e=3;o.t=0}}
+  else if(o.e===2){
+   o.tick-=dt;
+   if(o.tick<=0){
+    o.tick=.5;
+    q.proximaQueima??=new WeakMap();
+    for(const a of vivos){
+     if(P.t<(q.proximaQueima.get(a)||0)||Math.hypot(a.x-o.x,(a.y-o.y)*1.3)>=RAIO_LAVA)continue;
+     q.proximaQueima.set(a,P.t+.49);
+     dano(a,CFG.poca,true);
+    }
+   }
+   if(o.t>=6){o.e=3;o.t=0}
+  }
   else if(o.e===3&&o.t>=.5)o.e=4;
  }
  q.pocas=q.pocas.filter(o=>o.e!==4);
