@@ -612,17 +612,30 @@ let P_T=0;
 
 /* ---- desenho da Forja Rubra ---- */
 function pintaFenda(f){
- const nome=f.e===2?'fenda_jato':f.e===1?'fenda_aviso':'fenda_apagada';
- if(f.e===1){
-  ctx.save();ctx.strokeStyle='#ff9a50';ctx.lineWidth=2;ctx.setLineDash([6,5]);
-  ctx.globalAlpha=.62+.22*Math.sin(P_T*14);
-  ctx.beginPath();ctx.ellipse(f.x,f.y,46,46/1.3,0,0,TAU);ctx.stroke();ctx.restore();
+ const pulso=.5+.5*Math.sin(P_T*21+f.x*.02);
+ sprite(f.e?'fenda_aviso':'fenda_apagada',f.x,f.y+13,72,f.e?1:.72);
+ if(!f.e)return;
+ ctx.save();
+ ctx.strokeStyle='#ff9a50';ctx.lineWidth=2;
+ ctx.globalAlpha=f.e===2?.85:.4+.4*pulso;
+ if(f.e===1){ctx.setLineDash([6,5]);ctx.lineDashOffset=-P_T*18}
+ ctx.beginPath();ctx.ellipse(f.x,f.y,46,46/1.3,0,0,TAU);ctx.stroke();
+ ctx.restore();
+ if(f.e===2){
+  sprite('fenda_jato',f.x,f.y+12,95+pulso*24,.8+.2*pulso);
+  brilho(f.x,f.y-22,50,'#ffb050',.2+.18*pulso);
+  pintaFagulhas(f.x,f.y,P_T+f.x*.01,46);
  }
- if(!sprite(nome,f.x,f.y+30,128)){
-  ctx.save();ctx.globalAlpha=f.e?.9:.35;ctx.fillStyle=f.e===2?'#ffd060':f.e===1?'#ff7a2a':'#3a1208';ctx.beginPath();ctx.ellipse(f.x,f.y+8,32,12,0,0,TAU);ctx.fill();
-  if(f.e===2)ctx.fillRect(f.x-14,f.y-90,28,96);ctx.restore();
+}
+function pintaFagulhas(x,y,t,altura){
+ ctx.save();
+ for(let i=0;i<6;i++){
+  const u=(t*1.8+i/6)%1;
+  ctx.globalAlpha=(1-u)*.85;
+  ctx.fillStyle=i%2?'#ffd477':'#ff823c';
+  ctx.fillRect(x+Math.sin(i*4.7+u*3)*22*u,y-u*altura,2,4);
  }
- if(f.e===2)brilho(f.x,f.y-30,80,'#ffb050',.35);
+ ctx.restore();
 }
 function pintaSino(q,z){
  const u=faseSino(q,z,P_T),ativo=q.estado==='ativo'&&!z.mudo;
@@ -644,21 +657,35 @@ function pintaSino(q,z){
  if(!sprite(nm,z.x,z.y+34,112,z.mudo?.6:1)){cristal(z.x,z.y+10,56,20,'#ffb060',aviso?1:.3)}
 }
 function pintaPoca(o){
- const k=o.e===1?Math.min(1,o.t/.9):1;
- const efeitos=img('fx_brasas');
- if(efeitos&&(o.e===1||o.e===2&&o.t<.32)){
-  const d=128;
-  if(o.e===1){
-   celula(efeitos,0,Math.min(5,Math.floor(k*6)),o.x-d/2,o.y-d/2,d,d,true);
-   if(k>.44)celula(efeitos,1,Math.min(2,Math.floor((k-.44)*6)),o.x-d/2,o.y-d*.87,d,d,false);
-  }else celula(efeitos,1,3+Math.min(2,Math.floor(o.t/.11)),o.x-d/2,o.y-d*.87,d,d,true);
+ const efeitos=img('fx_brasas'),d=144;
+ if(o.e===1){
+  const aviso=Math.min(1,o.t/.9);
+  const queda=Math.max(0,(aviso-.33)/.67);
+  if(efeitos)celula(efeitos,0,Math.min(5,Math.floor(aviso*6)),o.x-d/2,o.y-d/2,d,d,true);
+  ctx.save();
+  ctx.globalAlpha=.38+.45*aviso;ctx.strokeStyle='#ff9a53';ctx.lineWidth=2;
+  ctx.setLineDash([6,5]);ctx.lineDashOffset=-o.t*24;
+  ctx.beginPath();ctx.ellipse(o.x,o.y,50,50/1.3,0,0,TAU);ctx.stroke();ctx.restore();
+  if(efeitos&&queda>0){
+   const altura=(1-queda*queda)*380;
+   celula(efeitos,1,Math.min(2,Math.floor(queda*3)),
+    o.x-d/2-28*(1-queda),o.y-d*.83-altura,d,d,false);
+  }
+  return;
  }
- if(o.e===1){ctx.save();ctx.globalAlpha=.3+.4*k;ctx.strokeStyle='#ff7a2a';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.ellipse(o.x,o.y,50,50/1.3,0,0,TAU);ctx.stroke();ctx.restore()}
- const a=o.e===3?1-o.t/.5:o.e===1?.55+.3*k:1;
- if(!sprite(o.e===1?'laje_brasas':o.e===2?'laje_chamas':'laje_fria',o.x,o.y+30,76,Math.max(0,a))){
-  ctx.save();ctx.translate(o.x,o.y+4);ctx.scale(1,.42);ctx.globalAlpha=Math.max(0,a)*.8;ctx.fillStyle=o.e===1?'#6a2410':'#ff6a1a';ctx.beginPath();ctx.arc(0,0,48,0,TAU);ctx.fill();ctx.restore();
+ const alpha=o.e===3?Math.max(0,1-o.t/.5):1;
+ ctx.save();ctx.globalAlpha=alpha;
+ const pulso=.5+.5*Math.sin(o.t*10);
+ const lava=ctx.createRadialGradient(o.x,o.y,4,o.x,o.y,50);
+ lava.addColorStop(0,'#f88426');lava.addColorStop(.65,'#ae3316');lava.addColorStop(1,'#46150c');
+ ctx.fillStyle=lava;
+ ctx.beginPath();ctx.ellipse(o.x,o.y,50,50/1.3,0,0,TAU);ctx.fill();
+ ctx.strokeStyle='#ff913a';ctx.globalAlpha=alpha*(.35+.4*pulso);ctx.lineWidth=2;ctx.stroke();
+ ctx.restore();
+ if(o.e===2){
+  pintaFagulhas(o.x,o.y,o.t,34);
+  if(efeitos&&o.t<.36)celula(efeitos,1,3+Math.min(2,Math.floor(o.t/.12)),o.x-d/2,o.y-d*.83,d,d,true);
  }
- if(o.e===2)brilho(o.x,o.y,60,'#ff8a3a',.18);
 }
 function pintaPrisma(q,p){
  const ativo=q.estado==='entrada';
