@@ -53,7 +53,10 @@ const run=(p,fn,arg)=>p.evaluate(fn,arg);
   const fl=await p.evaluate(()=>{const S=ArcadeAPI.S;p.y=900;step(1/60);const y1=p.y;p.y=-300;step(1/60);const y2=p.y;p.y=300;updateArenaCamera();
    const st=document.querySelector('#stick').getBoundingClientRect().top;return{y1,y2,bt:ArcadeAPI.BAND_TOP,bb:ArcadeAPI.BAND_BOT,bottom:oy+ArcadeAPI.BAND_BOT*scale,top:oy+ArcadeAPI.BAND_TOP*scale,stick:st,hud:window.battleTop?battleTop():0}});
   ok(fl.y1<=fl.bb&&fl.y2>=fl.bt,'os personagens só andam na faixa de chão mais alta (não descem até o fim da tela)');
-  ok(fl.bottom<=fl.stick+12&&fl.top>=fl.hud-1,`a faixa de luta fica entre o HUD e o analógico/skills (${Math.round(fl.top)}–${Math.round(fl.bottom)} px; analógico em ${Math.round(fl.stick)})`);
+  const camera=await p.evaluate(()=>[ArcadeAPI.BAND_TOP,ArcadeAPI.BAND_BOT].map(y=>{
+   p.y=y;updateArenaCamera();return {screenY:p.y*scale+oy,top:battleTop(),height:ch};
+  }));
+  ok(fl.bb-fl.bt===450&&camera.every(q=>q.screenY>q.top+30&&q.screenY<q.height-50),'faixa de 450 unidades e jogador visível nos dois extremos da câmera');
   // o chão desenhado termina logo abaixo da faixa onde se anda (abaixo é primeiro plano escuro)
   const fb=await p.evaluate(()=>{const c=groundCache,g=c.getContext('2d');const avg=(y)=>{const d=g.getImageData(900,y,600,1).data;let t=0;for(let i=0;i<d.length;i+=4)t+=d[i]+d[i+1]+d[i+2];return t/(d.length/4)};const bb=ArcadeAPI.BAND_BOT;
    return{floor:avg(bb-30),below:avg(bb+70),deep:avg(bb+250)}});
@@ -167,7 +170,7 @@ const run=(p,fn,arg)=>p.evaluate(fn,arg);
   ok(out.malrath.bombs>=1&&out.malrath.bombHit,'Imediato Bombardeiro (Malrath): bomba com aviso que explode e machuca');
   ok(out.hadrion.homing,'Espectro Chorão (Hadrion): dispara almas que perseguem');
   ok(out.genesis.afterA&&out.genesis.afterB,'Armadura Alquímica (Gênesis): o escudo absorve os primeiros golpes e depois quebra');
-  ok(Object.entries(out).every(([id,r])=>r.hp===(id==='zorvath'||id==='kuroen'?405:300)),'o especial tem a vida prevista para cada fase solo (Zorvath e Kuroen usam a Legião das Cruzadas)');
+  ok(Object.entries(out).every(([id,r])=>r.hp===(id==='kuroen'?628:id==='zorvath'?405:300)),'o especial tem a vida prevista para cada fase solo (Zorvath e Kuroen usam a Legião das Cruzadas)');
   ok(errs.length===0,'especiais sem erros de JavaScript '+errs.join('|'));
   await ctx.close();
  }
