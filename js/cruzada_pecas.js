@@ -629,7 +629,7 @@ function pintaChuva(bm){
 let P_T=0;
 
 /* ---- desenho da Forja Rubra ---- */
-function pintaFenda(f){
+function pintaFenda(q,f){
  const pulso=.5+.5*Math.sin(P_T*21+f.x*.02);
  sprite(f.e?'fenda_aviso':'fenda_apagada',f.x,f.y+16,96,f.e?1:.72);
  if(!f.e)return;
@@ -640,7 +640,10 @@ function pintaFenda(f){
  ctx.beginPath();ctx.ellipse(f.x,f.y,RAIO_FENDA,RAIO_FENDA/1.3,0,0,TAU);ctx.stroke();
  ctx.restore();
  if(f.e===2){
-  sprite('fenda_jato',f.x,f.y+12,125+pulso*28,.8+.2*pulso);
+  const atlas=img('fx_armadilhas');
+  const progresso=(q.tempo%q.periodo-(f.g?2.45:1))/.45;
+  if(atlas)celula(atlas,0,Math.max(0,Math.min(7,Math.floor(progresso*8))),f.x-88,f.y-143,176,176,false);
+  else sprite('fenda_jato',f.x,f.y+12,125+pulso*28,.8+.2*pulso);
   brilho(f.x,f.y-22,50,'#ffb050',.2+.18*pulso);
   pintaFagulhas(f.x,f.y,P_T+f.x*.01,46);
  }
@@ -663,7 +666,11 @@ function pintaSino(q,z){
  if(!z.mudo&&z.prog>0){ctx.strokeStyle='#ffe2a0';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(z.x,z.y,62,62/1.3,0,-Math.PI/2,-Math.PI/2+TAU*z.prog);ctx.stroke()}
  if(aviso){ctx.strokeStyle='#ff5a2a';ctx.globalAlpha=.3+.4*((u-2.9)/.8);ctx.setLineDash([8,6]);ctx.beginPath();ctx.ellipse(z.x,z.y,104,104/1.3,0,0,TAU);ctx.stroke()}
  ctx.restore();
- if(toque)brilho(z.x,z.y,120,'#ffb060',.4);
+ if(toque){
+  const atlas=img('fx_armadilhas');
+  if(atlas)celula(atlas,4,Math.min(7,Math.floor((u-3.7)*20)),z.x-111,z.y-111,222,222,true);
+  else brilho(z.x,z.y,120,'#ffb060',.4);
+ }
  // corda que prende o sino ao teto (antes ele flutuava): trança escura com fios claros, balança de leve e mais forte na badalada
  {const topo=z.y-74,sw=Math.sin(P_T*2.2+z.i)*(toque?5:aviso?2.5:1),x0=z.x+sw*.2,alto=-140;
   ctx.save();ctx.globalAlpha=z.mudo?.65:1;
@@ -675,7 +682,7 @@ function pintaSino(q,z){
  if(!sprite(nm,z.x,z.y+34,112,z.mudo?.6:1)){cristal(z.x,z.y+10,56,20,'#ffb060',aviso?1:.3)}
 }
 function pintaPoca(o){
- const efeitos=img('fx_brasas'),d=180;
+ const efeitos=img('fx_brasas'),atlas=img('fx_armadilhas'),d=180;
  if(o.e===1){
   const aviso=Math.min(1,o.t/.9);
   const queda=Math.max(0,(aviso-.33)/.67);
@@ -684,9 +691,9 @@ function pintaPoca(o){
   ctx.globalAlpha=.38+.45*aviso;ctx.strokeStyle='#ff9a53';ctx.lineWidth=2;
   ctx.setLineDash([6,5]);ctx.lineDashOffset=-o.t*24;
   ctx.beginPath();ctx.ellipse(o.x,o.y,RAIO_LAVA,RAIO_LAVA/1.3,0,0,TAU);ctx.stroke();ctx.restore();
-  if(efeitos&&queda>0){
+  if((atlas||efeitos)&&queda>0){
    const altura=(1-queda*queda)*380;
-   celula(efeitos,1,Math.min(2,Math.floor(queda*3)),
+   celula(atlas||efeitos,1,Math.min(atlas?7:2,Math.floor(queda*(atlas?8:3))),
     o.x-d/2-28*(1-queda),o.y-d*.83-altura,d,d,false);
   }
   return;
@@ -701,8 +708,10 @@ function pintaPoca(o){
  ctx.strokeStyle='#ff913a';ctx.globalAlpha=alpha*(.35+.4*pulso);ctx.lineWidth=2;ctx.stroke();
  ctx.restore();
  if(o.e===2){
+  if(atlas)celula(atlas,3,Math.floor(o.t*12)%8,o.x-86,o.y-86,172,172,true);
   pintaFagulhas(o.x,o.y,o.t,34);
-  if(efeitos&&o.t<.36)celula(efeitos,1,3+Math.min(2,Math.floor(o.t/.12)),o.x-d/2,o.y-d*.83,d,d,true);
+  if(atlas&&o.t<.48)celula(atlas,2,Math.min(7,Math.floor(o.t/.06)),o.x-d/2,o.y-d*.72,d,d,false);
+  else if(!atlas&&efeitos&&o.t<.36)celula(efeitos,1,3+Math.min(2,Math.floor(o.t/.12)),o.x-d/2,o.y-d*.83,d,d,true);
  }
 }
 function pintaPrisma(q,p){
@@ -851,7 +860,7 @@ integratedDepth=function(){
     for(const p of q.pos)list.push({kind:'cz-prisma',y:p.y,priority:1,paint(){pintaPrisma(q,p)}});
 
    }
-   else if(q.tipo==='jatos')for(const f of q.fendas)list.push({kind:'cz-fenda',y:f.y+(f.e===2?34:0),priority:1,paint(){pintaFenda(f)}});
+   else if(q.tipo==='jatos')for(const f of q.fendas)list.push({kind:'cz-fenda',y:f.y+(f.e===2?34:0),priority:1,paint(){pintaFenda(q,f)}});
    else if(q.tipo==='sinos')for(const z of q.sinos)list.push({kind:'cz-sino',y:z.y+8,priority:1,paint(){pintaSino(q,z)}});
    else if(q.tipo==='brasas'&&!(S.selos&SALAS[S.sala].selo))for(const o of q.pocas)list.push({kind:'cz-poca',y:o.y-34,priority:0,paint(){pintaPoca(o)}});
    else if(q.tipo==='capitao'){
@@ -870,7 +879,7 @@ integratedDepth=function(){
 };
 
 const NOMES_ZOR=['avatar_capitao','mob_soldado','mob_atirador','mob_guarda','mob_capitao','fx_cristal','fx_chuva','pilar_0','pilar_1','pilar_2','laje_0','laje_1','laje_2','porta_fechada','porta_aberta','faixa',...SELOS.map(s=>s.arte),...[0,1,2,3].flatMap(i=>['prisma_apagado_'+i,'prisma_aceso_'+i])];
-const NOMES_FORJA=['avatar_kuroen','mob_alma','mob_arqueiro','mob_colosso','mob_kuroen','fenda_apagada','fenda_aviso','fenda_jato','laje_fria','laje_brasas','laje_chamas','fx_brasas','fx_flecha_corte','porta_fechada','porta_aberta','faixa','selo_galeria','selo_galeria_rubi','selo_patio','selo_patio_rubi',...[0,1,2].flatMap(i=>['sino_'+i+'_apagado','sino_'+i+'_tocando'])];
+const NOMES_FORJA=['avatar_kuroen','mob_alma','mob_arqueiro','mob_colosso','mob_kuroen','fenda_apagada','fenda_aviso','fenda_jato','laje_fria','laje_brasas','laje_chamas','fx_armadilhas','fx_brasas','fx_flecha_corte','porta_fechada','porta_aberta','faixa','selo_galeria','selo_galeria_rubi','selo_patio','selo_patio_rubi',...[0,1,2].flatMap(i=>['sino_'+i+'_apagado','sino_'+i+'_tocando'])];
 const nomesArte=()=>CAMP===CAMPS.kuroen?NOMES_FORJA:NOMES_ZOR;
 
 /* ---------- convidado (Cruzada online): o navegador só espelha o que o servidor manda ---------- */
