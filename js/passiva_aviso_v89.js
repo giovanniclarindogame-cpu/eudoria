@@ -13,12 +13,9 @@
   if(ocupado)return;ocupado=true;
   try{
    const h=atual(),meu=h!=null&&livre(h),tem=algum();
-   const perfil=document.querySelector('#homeScreen .v40-profile');if(perfil)poe(perfil,'pva-plus','+',meu);
-   const lib=document.querySelector('#homeScreen [data-nav="library"]');if(lib)poe(lib,'pva-plus','+',tem);
-   const stage=document.querySelector('#homeScreen .v40-hero-wrap');if(stage)poe(stage,'pva-hero-plus','<b>+</b><span>Passiva</span>',meu);
-   const det=document.getElementById('heroDetail');
+      const lib=document.querySelector('#homeScreen [data-nav="library"]');if(lib)poe(lib,'pva-plus','+',tem);
+      const det=document.getElementById('heroDetail');
    if(det){const id=+(det.querySelector('.hero-detail-head b')?.textContent)-1;const on=livre(id),st=det.querySelector('.hero-stage'),sl=det.querySelector('.pv87-slot');
-    if(st)poe(st,'pva-hero-plus pva-det','<b>+</b><span>Passiva</span>',on);
     if(sl)sl.classList.toggle('pva-pulse',on)}
   }catch{}
   ocupado=false;
