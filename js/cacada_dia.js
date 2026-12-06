@@ -254,7 +254,7 @@ function abrirSeletorCacada(){
  t.innerHTML=`<div class="czs-page"><header class="czs-head"><button class="czl-back" type="button" data-cacs="voltar"><span aria-hidden="true">←</span> Lobby</button><div class="czl-title"><span>CAÇADA DO DIA</span><h1 id="czsTitulo">Escolha o chefe</h1></div></header>
   <div class="czs-cards">
    <button type="button" class="czs-card" data-cacs="zorvath"><img src="assets/chefes_v78/zorvath/carregando.webp?v=1" style="object-position:80% 40%" alt=""><span class="czs-txt"><small>CHEFE 1 · CRUZADA: A MARCHA CRISTALINA</small><b>Zorvath</b><em>Imperador Cristalino</em><i class="czs-tag ok">DISPONÍVEL</i></span></button>
-   <button type="button" class="czs-card forja trava" data-cacs="kuroen"><img src="assets/cruzada_forja_v89/capa_lobby.webp?v=1" alt=""><span class="czs-txt"><small>CHEFE 2 · CRUZADA: A FORJA RUBRA</small><b>Kuroen</b><em>O Incandescente</em><i class="czs-tag">EM BREVE</i></span></button>
+   <button type="button" class="czs-card forja trava" data-cacs="kuroen"><img src="assets/chefes_v78/kuroen/carregando.webp?v=1" style="object-position:70% 35%" alt=""><span class="czs-txt"><small>CHEFE 2 · CRUZADA: A FORJA RUBRA</small><b>Kuroen</b><em>O Incandescente</em><i class="czs-tag">EM BREVE</i></span></button>
   </div></div>`;
  t.addEventListener('click',e=>{
   const b=e.target.closest('[data-cacs]');if(!b)return;

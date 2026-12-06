@@ -21,7 +21,7 @@ function html(o){
  if(cruz)def={name:'A Marcha Cristalina',title:'Legião Cristalina',stars:3};   // Cruzada: a marcha até o covil do chefe
  setTimeout(inicia,0);setTimeout(heroisLoop,0);
  return `<div class="v46-sel c81" style="--me:${mc.color}">
-  <div class="c81-stage">
+  <div class="c81-stage ${window.__huntBossOverride==='kuroen'?'forja':''}">
    <header class="c81-banner"><b>${esc(def.name)}</b><em>${esc(def.title)} <i>${estrelas(def.stars)}</i></em></header>
    <div class="c81-team"><span class="c81-tag">${solo?'VOCÊ':'SUA DUPLA'}</span><div class="c81-row">${carta(mc,me,ready,true,esc,artSrc)}${solo?'':carta(mateC,mate,mateReady,false,esc,artSrc)}</div></div>
    <div class="c81-vs"><i>${cruz?'➜':'VS'}</i></div>
@@ -30,6 +30,18 @@ function html(o){
   </div>
   ${bottom}
  </div>`;
+}
+let AJ_K=null;
+function ajusteK(){   // mede o sprite pintado e o ajusta à altura do campeão (~215px, pés em y≈288)
+ if(AJ_K)return AJ_K;const r={s:3.2,y:288,dx:0};
+ try{if(!(window.KuroenArte&&KuroenArte.frame(1,'idle',0,0)))return r;
+  const oc=document.createElement('canvas');oc.width=420;oc.height=420;const o=oc.getContext('2d');
+  BossSprite.paint(o,BOSS_LOOKS.kuroen,'idle',0,{x:210,y:380,scale:6});
+  const d=o.getImageData(0,0,420,420).data;let t=999,b=-1,l=999,q=-1;
+  for(let y=0;y<420;y++)for(let x=0;x<420;x++)if(d[(y*420+x)*4+3]>40){if(y<t)t=y;if(y>b)b=y;if(x<l)l=x;if(x>q)q=x}
+  if(b>t){const k=215/(b-t);r.s=6*k;r.y=288-(b-380)*k;r.dx=-(((l+q)/2)-210)*k;AJ_K=r}
+ }catch{}
+ return r;
 }
 let raf=0,capitao;
 function inicia(){
@@ -46,7 +58,7 @@ function inicia(){
   if(cv.hasAttribute('data-cruz')){
    capitao??=Object.assign(new Image(),{src:'assets/cruzada_zorvath_v88/mob_capitao.webp?v=1'});
    if(capitao.naturalWidth){g.save();g.translate(320,0);g.scale(-1,1);g.drawImage(capitao,Math.floor(t*2)%2*256,0,256,256,17,14,286,286);g.restore()}   // olha para a dupla (esquerda)
-  }else if(window.__huntBossOverride==='kuroen'&&window.BossSprite&&window.BOSS_LOOKS){try{BossSprite.paint(g,BOSS_LOOKS.kuroen,'idle',Math.floor(t*4)%4,{x:160,y:288,scale:4.6,flip:true})}catch{}}
+  }else if(window.__huntBossOverride==='kuroen'&&window.BossSprite&&window.BOSS_LOOKS){try{const f=ajusteK();BossSprite.paint(g,BOSS_LOOKS.kuroen,'idle',Math.floor(t*4)%4,{x:160+f.dx,y:f.y,scale:f.s,flip:true})}catch{}}
   else try{ZorvathSprite.paint(g,'idle',Math.floor(t*4)%4,{x:160,y:288,scale:5.3,form:1,flip:true,filter:'drop-shadow(0 0 10px #b86bff88)'})}catch{}
   raf=requestAnimationFrame(lace);
  };
