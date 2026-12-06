@@ -36,7 +36,7 @@ function ajusteK(){   // mede o sprite pintado e o ajusta à altura do campeão 
  if(AJ_K)return AJ_K;const r={s:3.2,y:288,dx:0};
  try{if(!(window.KuroenArte&&KuroenArte.frame(1,'idle',0,0)))return r;
   const oc=document.createElement('canvas');oc.width=420;oc.height=420;const o=oc.getContext('2d');
-  BossSprite.paint(o,BOSS_LOOKS.kuroen,'idle',0,{x:210,y:380,scale:6});
+  const KS=KuroenArte.st,vs=KS.vis;KS.vis=1;BossSprite.paint(o,BOSS_LOOKS.kuroen,'idle',0,{x:210,y:380,scale:6});KS.vis=vs;
   const d=o.getImageData(0,0,420,420).data;let t=999,b=-1,l=999,q=-1;
   for(let y=0;y<420;y++)for(let x=0;x<420;x++)if(d[(y*420+x)*4+3]>40){if(y<t)t=y;if(y>b)b=y;if(x<l)l=x;if(x>q)q=x}
   if(b>t){const k=215/(b-t);r.s=6*k;r.y=288-(b-380)*k;r.dx=-(((l+q)/2)-210)*k;AJ_K=r}
@@ -58,7 +58,7 @@ function inicia(){
   if(cv.hasAttribute('data-cruz')){
    capitao??=Object.assign(new Image(),{src:'assets/cruzada_zorvath_v88/mob_capitao.webp?v=1'});
    if(capitao.naturalWidth){g.save();g.translate(320,0);g.scale(-1,1);g.drawImage(capitao,Math.floor(t*2)%2*256,0,256,256,17,14,286,286);g.restore()}   // olha para a dupla (esquerda)
-  }else if(window.__huntBossOverride==='kuroen'&&window.BossSprite&&window.BOSS_LOOKS){try{const f=ajusteK();BossSprite.paint(g,BOSS_LOOKS.kuroen,'idle',Math.floor(t*4)%4,{x:160+f.dx,y:f.y,scale:f.s,flip:true})}catch{}}
+  }else if(window.__huntBossOverride==='kuroen'&&window.BossSprite&&window.BOSS_LOOKS){try{const f=ajusteK();if(window.KuroenArte){KuroenArte.st.form=1;KuroenArte.st.vis=1;KuroenArte.st.tf=null}BossSprite.paint(g,BOSS_LOOKS.kuroen,'idle',Math.floor(t*4)%4,{x:160+f.dx,y:f.y,scale:f.s,flip:true})}catch{}}
   else try{ZorvathSprite.paint(g,'idle',Math.floor(t*4)%4,{x:160,y:288,scale:5.3,form:1,flip:true,filter:'drop-shadow(0 0 10px #b86bff88)'})}catch{}
   raf=requestAnimationFrame(lace);
  };

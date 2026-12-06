@@ -161,7 +161,9 @@ function lobbyFit(def){
  if(def.id==='kuroen'&&!(window.KuroenArte&&KuroenArte.frame(1,'idle',0,0)))return r;
  try{
   const oc=document.createElement('canvas');oc.width=420;oc.height=420;const o=oc.getContext('2d');
+  const KS=window.KuroenArte&&def.id==='kuroen'?KuroenArte.st:null,vs=KS&&KS.vis;if(KS)KS.vis=1;
   BossSprite.paint(o,def.look,'idle',0,{x:210,y:380,scale:6});
+  if(KS)KS.vis=vs;
   const d=o.getImageData(0,0,420,420).data;let t=999,b=-1,l=999,rr=-1;
   for(let y=0;y<420;y++)for(let x=0;x<420;x++)if(d[(y*420+x)*4+3]>40){if(y<t)t=y;if(y>b)b=y;if(x<l)l=x;if(x>rr)rr=x}
   if(b>t){const k=235/(b-t),s=6*k;r.s=s;r.y=296-(b-380)*k;r.dx=-(((l+rr)/2)-210)*k;FIT[def.id]=r;return r}
@@ -201,6 +203,7 @@ function startArt(){
    const ag=g.createRadialGradient(210,170,6,210,170,150);ag.addColorStop(0,au.b+Math.round(90*power).toString(16).padStart(2,'0'));ag.addColorStop(.5,au.a+Math.round(64*power).toString(16).padStart(2,'0'));ag.addColorStop(1,au.a+'00');g.fillStyle=ag;g.fillRect(0,0,420,340);
    for(let i=0;i<22;i++){const k=(t*(.45+(i%5)*.07)+i/22)%1,x=210+Math.sin(i*5.3+t*1.7)*(48+k*26),y=312-k*230,sz=Math.max(2,Math.round(7*(1-k)));g.globalAlpha=(1-k)*(.3+.6*power);g.fillStyle=i%3?au.a:au.b;g.fillRect(Math.round(x),Math.round(y),sz,sz)}
    g.restore();
+   if(def.id==='kuroen'&&window.KuroenArte){const k=KuroenArte.st;k.form=1;k.vis=1;k.tf=null;k.act=null}   // o lobby sempre mostra a forma 1 (sem resto da luta anterior)
    const fit=lobbyFit(def);   // todos os chefes na mesma altura do Zorvath (~235px, pés em y≈296)
    BossSprite.paint(g,def.look,pose,fi,{x:210+fit.dx,y:fit.y,scale:fit.s,filter:'drop-shadow(0 0 10px '+au.a+'88)'});
   }else{
