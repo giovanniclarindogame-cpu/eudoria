@@ -88,7 +88,7 @@ const nyxar={id:'nyxar',name:'Nyxar, o Crepúsculo',title:'Senhor das Sombras Et
   dmgMul:R=>R.mech.phase==='eclipse'?1.25:1,aura:R=>R.mech.phase==='eclipse'?.7:0,
   drawWorld(R){const m=R.mech;if(m.phase!=='eclipse')return;const L=m.light,fade=Math.min(1,m.t/1,(8-m.t)/1);
    ctx.save();ctx.globalAlpha=.5*fade;ctx.fillStyle='#04021a';ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(L.x,L.y,L.r,0,TAU,true);ctx.fill('evenodd');
-   ctx.globalAlpha=fade;ctx.strokeStyle='#ffd9a0';ctx.lineWidth=3;ctx.setLineDash([12,8]);ctx.lineDashOffset=-clock*30;ctx.beginPath();ctx.arc(L.x,L.y,L.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
+   ctx.globalAlpha=fade;{const g=ctx.createRadialGradient(L.x,L.y,L.r*.55,L.x,L.y,L.r*1.04);g.addColorStop(0,'rgba(255,217,160,0)');g.addColorStop(.8,'rgba(255,217,160,.16)');g.addColorStop(.94,'rgba(255,217,160,.38)');g.addColorStop(1,'rgba(255,217,160,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(L.x,L.y,L.r*1.04,0,TAU);ctx.fill()}   // borda suave de luz (sem pontilhado)
    ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(L.x,L.y,10,L.x,L.y,L.r);g.addColorStop(0,'rgba(255,200,120,.22)');g.addColorStop(1,'rgba(255,160,60,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(L.x,L.y,L.r,0,TAU);ctx.fill();ctx.restore()},
   hud:R=>{const m=R.mech;return m.phase==='eclipse'?{text:'ECLIPSE · '+Math.ceil(8-m.t)+'s',meter:1-m.t/8,color:'#ffb24a'}:{text:'CREPÚSCULO · eclipse em '+Math.ceil(16-m.t)+'s',meter:m.t/16}}
  }};
