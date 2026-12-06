@@ -633,11 +633,8 @@ function pintaFenda(f){
  const pulso=.5+.5*Math.sin(P_T*21+f.x*.02);
  sprite(f.e?'fenda_aviso':'fenda_apagada',f.x,f.y+16,96,f.e?1:.72);
  if(!f.e)return;
- ctx.save();
- ctx.strokeStyle='#ff9a50';ctx.lineWidth=2;
- ctx.globalAlpha=f.e===2?.85:.4+.4*pulso;
- if(f.e===1){ctx.setLineDash([6,5]);ctx.lineDashOffset=-P_T*18}
- ctx.beginPath();ctx.ellipse(f.x,f.y,RAIO_FENDA,RAIO_FENDA/1.3,0,0,TAU);ctx.stroke();
+ ctx.save();ctx.translate(f.x,f.y);ctx.scale(1,1/1.3);ctx.translate(-f.x,-f.y);
+ if(window.AvisoDano)AvisoDano.circ(ctx,f.x,f.y,RAIO_FENDA*1.1,f.e===2?1:.55,0,f.e===2?1.4:1);   // sombra vermelha suave no lugar do pontilhado
  ctx.restore();
  if(f.e===2){
   sprite('fenda_jato',f.x,f.y+12,125+pulso*28,.8+.2*pulso);
@@ -680,10 +677,9 @@ function pintaPoca(o){
   const aviso=Math.min(1,o.t/.9);
   const queda=Math.max(0,(aviso-.33)/.67);
   if(efeitos)celula(efeitos,0,Math.min(5,Math.floor(aviso*6)),o.x-d/2,o.y-d/2,d,d,true);
-  ctx.save();
-  ctx.globalAlpha=.38+.45*aviso;ctx.strokeStyle='#ff9a53';ctx.lineWidth=2;
-  ctx.setLineDash([6,5]);ctx.lineDashOffset=-o.t*24;
-  ctx.beginPath();ctx.ellipse(o.x,o.y,RAIO_LAVA,RAIO_LAVA/1.3,0,0,TAU);ctx.stroke();ctx.restore();
+  ctx.save();ctx.translate(o.x,o.y);ctx.scale(1,1/1.3);ctx.translate(-o.x,-o.y);
+  if(window.AvisoDano)AvisoDano.circ(ctx,o.x,o.y,RAIO_LAVA,aviso);   // sombra vermelha suave (sem pontilhado)
+  ctx.restore();
   if(efeitos&&queda>0){
    const altura=(1-queda*queda)*380;
    celula(efeitos,1,Math.min(2,Math.floor(queda*3)),
@@ -695,10 +691,10 @@ function pintaPoca(o){
  ctx.save();ctx.globalAlpha=alpha;
  const pulso=.5+.5*Math.sin(o.t*10);
  const lava=ctx.createRadialGradient(o.x,o.y,4,o.x,o.y,RAIO_LAVA);
- lava.addColorStop(0,'#f88426');lava.addColorStop(.65,'#ae3316');lava.addColorStop(1,'#46150c');
- ctx.fillStyle=lava;
- ctx.beginPath();ctx.ellipse(o.x,o.y,RAIO_LAVA,RAIO_LAVA/1.3,0,0,TAU);ctx.fill();
- ctx.strokeStyle='#ff913a';ctx.globalAlpha=alpha*(.35+.4*pulso);ctx.lineWidth=2;ctx.stroke();
+ lava.addColorStop(0,'rgba(248,132,38,.55)');lava.addColorStop(.5,'rgba(190,60,22,.42)');lava.addColorStop(.85,'rgba(120,30,14,.2)');lava.addColorStop(1,'rgba(70,21,12,0)');   // poça suave: borda que some, sem "bola" sólida
+ ctx.save();ctx.translate(o.x,o.y);ctx.scale(1,1/1.3);ctx.translate(-o.x,-o.y);
+ ctx.fillStyle=lava;ctx.globalAlpha=alpha*(.85+.15*pulso);
+ ctx.beginPath();ctx.arc(o.x,o.y,RAIO_LAVA,0,TAU);ctx.fill();ctx.restore();
  ctx.restore();
  if(o.e===2){
   pintaFagulhas(o.x,o.y,o.t,34);

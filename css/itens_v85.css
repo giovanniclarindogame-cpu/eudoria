@@ -79,3 +79,6 @@
 .it85-cell.usado small{opacity:.6}
 .it85-cell i.uso{color:#ffb3a0;letter-spacing:.04em}
 .it85-nota{margin:6px 0 0;font:600 11px/1.35 system-ui;color:#ffb3a0;text-align:center}
+
+/* Cruzada: a barra de vida do personagem fica no centro embaixo — o botão ITEM passa para o lado direito dela (antes cobria a vida) */
+body:has(#battle[data-arena=stage]) #itemBtn85{right:auto;left:calc(50% + min(150px,18vw) + 10px)}
