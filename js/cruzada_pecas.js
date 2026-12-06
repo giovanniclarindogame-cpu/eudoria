@@ -11,7 +11,7 @@
  */
 (function(){
 if(typeof prepareArenaMode==='undefined'||typeof stepArenaMode==='undefined'||typeof integratedDepth==='undefined')return;
-const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=664,BAND_MID=(BAND_TOP+BAND_BOT)/2;
+const TAU=Math.PI*2,BAND_TOP=214,BAND_BOT=514,BAND_MID=(BAND_TOP+BAND_BOT)/2;
 // números de equilíbrio (simulação: tests/simulacao-cruzada-v88.cjs)
 const CFG={jato:.17,sino:.15,poca:.035,maxSolo:3,maxDupla:4,laser:.17,laje:.10,erro:.06,ondas:1.7,capHp:2.5,capDmg:1.45,bomba:1.3,cura:0,curaPrisma:.04,curaSelo:.03,duo:1.6,trickle:7.5,trickleMax:5};   // duo: multiplicador de vida dos monstros na dupla (antes 2)
 const CORES=['#ff5a7a','#ffd45a','#5ad2ff','#9dff7a'];
@@ -83,12 +83,17 @@ function montar(def,sala='galeria'){
    const ev=q.evita||[];
    for(let x=q.x0;x<=q.x1;x+=q.passo||90){
     if(ev.some(v=>Math.abs(x-v)<110))continue;   // pedestal do selo e porta de saída ficam livres
-    for(let r=0;r<7;r++)lajes.push({x,y:BAND_TOP+(r+.5)*(BAND_BOT-BAND_TOP)/7,e:0,t:0,boom:0,rest:0,i:lajes.length});
+    for(let r=0;r<5;r++)lajes.push({x,y:BAND_TOP+(r+.5)*(BAND_BOT-BAND_TOP)/5,e:0,t:0,boom:0,rest:0,i:lajes.length});
    }
    P.pecas.push({...q,lajes});
   }else if(q.tipo==='jatos'){
    const fendas=[];let k=0;   // fendas em xadrez: um grupo avisa e jorra, depois o outro — a segurança é trocar de casa
-   for(let x=q.x0;x<=q.x1;x+=q.passo){for(let r=0;r<7;r++)fendas.push({x:x+(r%2?q.passo/2:0),y:BAND_TOP+(r+.5)*(BAND_BOT-BAND_TOP)/7,g:(k+r)%2,e:0,i:fendas.length,hit:null});k++}
+   for(let x=q.x0;x<=q.x1;x+=q.passo,k++){
+    for(let r=0;r<3;r++){
+     const dx=24*Math.sin(k*2.7+r*4.1),dy=19*Math.sin(k*4.3+r*2.5);
+     fendas.push({x:x+(r%2?q.passo/2:0)+dx,y:BAND_TOP+(r+.5)*100+dy,g:(k+r)%2,e:0,i:fendas.length,hit:null});
+    }
+   }
    P.pecas.push({...q,fendas,periodo:3.6,tempo:0});
   }else if(q.tipo==='sinos'){
    const sinos=q.pos.map((x,i)=>({x,y:BAND_MID+(i===1?-30:32),i,off:i*1.45,prog:0,mudo:false,tocou:-1}));
@@ -383,6 +388,7 @@ function rachaduras(q,P,S,dt){
 
 /* ---- Forja Rubra ---- */
 // Jatos: fendas no chão em xadrez. Um grupo brilha (aviso), depois jorra; em seguida o outro. Fique numa casa que não jorra.
+const RAIO_FENDA=60,RAIO_LAVA=72;
 function faseFenda(q,f){
  const u=((q.tempo%q.periodo)+q.periodo)%q.periodo,ini=f.g?1.45:0;
  if(u>=ini&&u<ini+1)return 1;if(u>=ini+1&&u<ini+1.45)return 2;return 0;
@@ -393,7 +399,7 @@ function jatos(q,P,S,dt){
   const e=faseFenda(q,f);
   if(e===2){
    if(f.e!==2)f.hit=new Set();
-   for(const a of alvos()){if(f.hit.has(a))continue;if(Math.hypot(a.x-f.x,(a.y-f.y)*1.3)<46){f.hit.add(a);dano(a,CFG.jato,true)}}
+   for(const a of alvos()){if(f.hit.has(a))continue;if(Math.hypot(a.x-f.x,(a.y-f.y)*1.3)<RAIO_FENDA){f.hit.add(a);dano(a,CFG.jato,true)}}
   }
   f.e=e;
  }
@@ -441,14 +447,26 @@ function brasas(q,P,S,dt){
   if(q.cd<=0&&q.pocas.length<7&&vivos.length){
    q.cd=1.15+Math.random()*.5;
    const t=vivos[Math.floor(Math.random()*vivos.length)];
-   const x=Math.max(60,Math.min(R.limite-60,t.x+(Math.random()-.4)*260)),y=BAND_TOP+16+Math.random()*(BAND_BOT-BAND_TOP-32);
+   const x=Math.max(60,Math.min(R.limite-60,t.x+(Math.random()-.4)*260)),y=Math.max(BAND_TOP+36,Math.min(BAND_BOT-36,t.y+(Math.random()-.5)*220));
    if(!(q.evita||[]).some(v=>Math.abs(x-v)<90))q.pocas.push({x,y,e:1,t:0,tick:0});
   }
  }
  for(const o of q.pocas){
   o.t+=dt;
-  if(o.e===1&&o.t>=.9){o.e=2;o.t=0;try{ring(o.x,o.y,50,'#ff6a2a',.35)}catch{}}
-  else if(o.e===2){o.tick-=dt;if(o.tick<=0){o.tick=.5;for(const a of vivos)if(Math.hypot(a.x-o.x,(a.y-o.y)*1.3)<50)dano(a,CFG.poca,true)}if(o.t>=6){o.e=3;o.t=0}}
+  if(o.e===1&&o.t>=.9){o.e=2;o.t=0;try{ring(o.x,o.y,RAIO_LAVA,'#ff6a2a',.35)}catch{}}
+  else if(o.e===2){
+   o.tick-=dt;
+   if(o.tick<=0){
+    o.tick=.5;
+    q.proximaQueima??=new WeakMap();
+    for(const a of vivos){
+     if(P.t<(q.proximaQueima.get(a)||0)||Math.hypot(a.x-o.x,(a.y-o.y)*1.3)>=RAIO_LAVA)continue;
+     q.proximaQueima.set(a,P.t+.49);
+     dano(a,CFG.poca,true);
+    }
+   }
+   if(o.t>=6){o.e=3;o.t=0}
+  }
   else if(o.e===3&&o.t>=.5)o.e=4;
  }
  q.pocas=q.pocas.filter(o=>o.e!==4);
@@ -466,9 +484,9 @@ function fugaDoBot(a){
    else if(q.tipo==='rachaduras'&&!(S.selos&SALAS[S.sala].selo)){for(const l of q.lajes)if(l.e===1&&Math.hypot(x-l.x,(y-l.y)*1.4)<82+m)r+=3}
    else if(q.tipo==='prismas'&&!a.pecaAlvo&&q.estado&&q.estado!=='espera'&&q.estado!=='ok'){   // sem missão nos prismas: não pisa neles à toa
     for(const pos of q.pos)if(Math.hypot(x-pos.x,(y-pos.y)*1.15)<62+m)r+=1}
-   else if(q.tipo==='jatos'){for(const f of q.fendas)if(f.e&&Math.hypot(x-f.x,(y-f.y)*1.3)<70+m)r+=3}
+   else if(q.tipo==='jatos'){for(const f of q.fendas)if(f.e&&Math.hypot(x-f.x,(y-f.y)*1.3)<RAIO_FENDA+24+m)r+=3}
    else if(q.tipo==='sinos'&&q.estado==='ativo'){for(const z of q.sinos)if(!z.mudo&&faseSino(q,z,P.t)>=2.5&&faseSino(q,z,P.t)<4.1&&Math.hypot(x-z.x,(y-z.y)*1.3)<118+m)r+=3}
-   else if(q.tipo==='brasas'){for(const o of q.pocas)if(o.e===1||o.e===2)if(Math.hypot(x-o.x,(y-o.y)*1.3)<68+m)r+=o.e===2?3:2}
+   else if(q.tipo==='brasas'){for(const o of q.pocas)if(o.e===1||o.e===2)if(Math.hypot(x-o.x,(y-o.y)*1.3)<RAIO_LAVA+18+m)r+=o.e===2?3:2}
   }
   for(const bm of S.bombs||[])if(Math.hypot(x-bm.x,y-bm.y)<bm.r+36+m)r+=3;
   return r;
@@ -613,16 +631,16 @@ let P_T=0;
 /* ---- desenho da Forja Rubra ---- */
 function pintaFenda(f){
  const pulso=.5+.5*Math.sin(P_T*21+f.x*.02);
- sprite(f.e?'fenda_aviso':'fenda_apagada',f.x,f.y+13,72,f.e?1:.72);
+ sprite(f.e?'fenda_aviso':'fenda_apagada',f.x,f.y+16,96,f.e?1:.72);
  if(!f.e)return;
  ctx.save();
  ctx.strokeStyle='#ff9a50';ctx.lineWidth=2;
  ctx.globalAlpha=f.e===2?.85:.4+.4*pulso;
  if(f.e===1){ctx.setLineDash([6,5]);ctx.lineDashOffset=-P_T*18}
- ctx.beginPath();ctx.ellipse(f.x,f.y,46,46/1.3,0,0,TAU);ctx.stroke();
+ ctx.beginPath();ctx.ellipse(f.x,f.y,RAIO_FENDA,RAIO_FENDA/1.3,0,0,TAU);ctx.stroke();
  ctx.restore();
  if(f.e===2){
-  sprite('fenda_jato',f.x,f.y+12,95+pulso*24,.8+.2*pulso);
+  sprite('fenda_jato',f.x,f.y+12,125+pulso*28,.8+.2*pulso);
   brilho(f.x,f.y-22,50,'#ffb050',.2+.18*pulso);
   pintaFagulhas(f.x,f.y,P_T+f.x*.01,46);
  }
@@ -657,7 +675,7 @@ function pintaSino(q,z){
  if(!sprite(nm,z.x,z.y+34,112,z.mudo?.6:1)){cristal(z.x,z.y+10,56,20,'#ffb060',aviso?1:.3)}
 }
 function pintaPoca(o){
- const efeitos=img('fx_brasas'),d=144;
+ const efeitos=img('fx_brasas'),d=180;
  if(o.e===1){
   const aviso=Math.min(1,o.t/.9);
   const queda=Math.max(0,(aviso-.33)/.67);
@@ -665,7 +683,7 @@ function pintaPoca(o){
   ctx.save();
   ctx.globalAlpha=.38+.45*aviso;ctx.strokeStyle='#ff9a53';ctx.lineWidth=2;
   ctx.setLineDash([6,5]);ctx.lineDashOffset=-o.t*24;
-  ctx.beginPath();ctx.ellipse(o.x,o.y,50,50/1.3,0,0,TAU);ctx.stroke();ctx.restore();
+  ctx.beginPath();ctx.ellipse(o.x,o.y,RAIO_LAVA,RAIO_LAVA/1.3,0,0,TAU);ctx.stroke();ctx.restore();
   if(efeitos&&queda>0){
    const altura=(1-queda*queda)*380;
    celula(efeitos,1,Math.min(2,Math.floor(queda*3)),
@@ -676,10 +694,10 @@ function pintaPoca(o){
  const alpha=o.e===3?Math.max(0,1-o.t/.5):1;
  ctx.save();ctx.globalAlpha=alpha;
  const pulso=.5+.5*Math.sin(o.t*10);
- const lava=ctx.createRadialGradient(o.x,o.y,4,o.x,o.y,50);
+ const lava=ctx.createRadialGradient(o.x,o.y,4,o.x,o.y,RAIO_LAVA);
  lava.addColorStop(0,'#f88426');lava.addColorStop(.65,'#ae3316');lava.addColorStop(1,'#46150c');
  ctx.fillStyle=lava;
- ctx.beginPath();ctx.ellipse(o.x,o.y,50,50/1.3,0,0,TAU);ctx.fill();
+ ctx.beginPath();ctx.ellipse(o.x,o.y,RAIO_LAVA,RAIO_LAVA/1.3,0,0,TAU);ctx.fill();
  ctx.strokeStyle='#ff913a';ctx.globalAlpha=alpha*(.35+.4*pulso);ctx.lineWidth=2;ctx.stroke();
  ctx.restore();
  if(o.e===2){
