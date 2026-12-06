@@ -11,7 +11,7 @@
 (function(){
 const KEY='eldoria.arcade.v1';
 const WORLD_W=4400,WORLD_H=700,GROUND=189/700;     // o cenário (prédios, céu) acaba em y=189; abaixo é chão até o fim da tela (mundo mais alto para cobrir abaixo da faixa de luta)
-const BAND_TOP=214,BAND_BOT=664;   // 450 unidades de profundidade para deslocamento e esquiva.
+const BAND_TOP=214,BAND_BOT=514;   // 300 unidades de profundidade para deslocamento e esquiva.
 const BAND_MID=(BAND_TOP+BAND_BOT)/2;
 const TRIG=[760,1460,2160,2860];               // pontos onde cada onda começa
 const BOSS_TRIG=3560;
