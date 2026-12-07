@@ -203,7 +203,7 @@ function startArt(){
    const ag=g.createRadialGradient(210,170,6,210,170,150);ag.addColorStop(0,au.b+Math.round(90*power).toString(16).padStart(2,'0'));ag.addColorStop(.5,au.a+Math.round(64*power).toString(16).padStart(2,'0'));ag.addColorStop(1,au.a+'00');g.fillStyle=ag;g.fillRect(0,0,420,340);
    for(let i=0;i<22;i++){const k=(t*(.45+(i%5)*.07)+i/22)%1,x=210+Math.sin(i*5.3+t*1.7)*(48+k*26),y=312-k*230,sz=Math.max(2,Math.round(7*(1-k)));g.globalAlpha=(1-k)*(.3+.6*power);g.fillStyle=i%3?au.a:au.b;g.fillRect(Math.round(x),Math.round(y),sz,sz)}
    g.restore();
-   if(def.id==='kuroen'&&window.KuroenArte){const k=KuroenArte.st;k.form=1;k.vis=1;k.tf=null;k.act=null}   // o lobby sempre mostra a forma 1 (sem resto da luta anterior)
+   if(def.id==='kuroen'&&window.KuroenArte&&!(modeRun&&(modeRun.gb||modeRun.hunt))){const k=KuroenArte.st;k.form=1;k.vis=1;k.tf=null;k.act=null}   // o lobby sempre mostra a forma 1 (sem resto da luta anterior)
    const fit=lobbyFit(def);   // todos os chefes na mesma altura do Zorvath (~235px, pés em y≈296)
    BossSprite.paint(g,def.look,pose,fi,{x:210+fit.dx,y:fit.y,scale:fit.s,filter:'drop-shadow(0 0 10px '+au.a+'88)'});
   }else{
