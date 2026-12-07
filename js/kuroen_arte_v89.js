@@ -9,7 +9,7 @@
 (function(){
 if(typeof BossSprite==='undefined'||typeof BOSS_LOOKS==='undefined')return;
 const LOOK=BOSS_LOOKS.kuroen,DIR='assets/chefes_v78/kuroen/';
-const GEO={1:{cel:256,ax:119,ay:238,k:.62},2:{cel:320,ax:145,ay:299,k:.55},3:{cel:320,ax:150,ay:300,k:.55}};
+const GEO={1:{cel:256,ax:119,ay:238,k:.43},2:{cel:320,ax:145,ay:299,k:.397},3:{cel:320,ax:150,ay:300,k:.387}};   // k calibrado: corpo parado = mesma altura do Zorvath (96/109/109px)
 const imgs={},cache=new Map();
 const carregar=(f,s)=>{const k=f+s;return imgs[k]||(imgs[k]=window.lazyImage?window.lazyImage(DIR+'forma'+f+'_'+s+'.webp'):Object.assign(new Image(),{src:DIR+'forma'+f+'_'+s+'.webp'}))};
 const st={form:1,act:null,tf:null,vis:1};
