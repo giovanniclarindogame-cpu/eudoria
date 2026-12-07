@@ -113,7 +113,7 @@ function alc38Construct(g,o,forcedFrame=null){
 const alc38OldConstruct=rwPaintConstruct;
 rwPaintConstruct=function(o){
  if(!(o.material||o.colossus)||!alc38Construct(ctx,o))return alc38OldConstruct(o);
- if(o.hp<o.max){ctx.fillStyle='#11242b';ctx.fillRect(o.x-20,o.y+9,40,4);ctx.fillStyle=sameTeam(o.owner,p)?'#82dfb1':'#ef9479';ctx.fillRect(o.x-20,o.y+9,40*o.hp/o.max,4)}
+ if(o.max>0){ctx.fillStyle='#11242b';ctx.fillRect(o.x-20,o.y+9,40,4);ctx.fillStyle=sameTeam(o.owner,p)?'#82dfb1':'#ef9479';ctx.fillRect(o.x-20,o.y+9,40*o.hp/o.max,4)}
 };
 const alc38OldSprite=rwSprite;
 rwSprite=function(g,skin,slot,x,y,size,phase,angle=0,directional=false,alpha=1,stage=0){

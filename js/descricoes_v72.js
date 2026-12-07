@@ -43,12 +43,12 @@ const D={
  '5:1':c=>`Soco curto de ${g(c,/de (\d+) de dano/)} de dano, sem carga e com recuperação rápida.`,
  '5:2':c=>`Giro com a vara: ${g(c,/:\s*(\d+) de dano/)} de dano e afasta quem está perto. FISGADA: quem está na ponta da linha (até 240) é puxado e preso por um instante: hora do Soco Carregado.`,
  '5:3':c=>`Salta até 230 e cai com um chute de ${g(c,/chute de (\d+) de dano/)} de dano. CAÇADA: o atingido vira presa (marca cheia: +24% nos seus golpes por 4s).`,
- '5:5':c=>`Vira a forma adulta por um instante: soco de ${g(c,/Soco de (\d+) \+/)} + 70% da vida atual. Depois gasta 80% da sua vida (sempre deixa 1 HP).`,
+ '5:5':()=>`Vira a forma adulta por um instante: soco de 280 a 600 de dano (quanto menor a vida, maior o dano). Depois fica atordoado de 1s a 3s: quanto menor a vida, mais tempo.`,
  // ---- 6 · Herdeiro da Centelha ----
- '6:0':c=>`Segure até 1,4s e solte: soco de ${g(c,/soco de (\d+) a (\d+)/)} a ${g(c,/soco de (\d+) a (\d+)/,2)} de dano que gera ${g(c,/Gera de (\d+) a (\d+)/)}–${g(c,/Gera de (\d+) a (\d+)/,2)} de Sobrecarga. Acima de 70, usar poder também custa vida. Com 30%+ de carga, solta também uma rajada de vento à distância.`,
+ '6:0':c=>`Segure até 1,4s e solte: soco de ${g(c,/soco de (\d+) a (\d+)/)} a ${g(c,/soco de (\d+) a (\d+)/,2)} de dano que gera ${g(c,/Gera de (\d+) a (\d+)/)}–${g(c,/Gera de (\d+) a (\d+)/,2)} de Sobrecarga. Com 30%+ de carga, solta também uma rajada de vento à distância. Usar o poder não custa vida.`,
  '6:1':c=>`Chute rápido de ${g(c,/Chute rápido de (\d+) de dano/)} de dano. CHUTE DE ALÍVIO: acima de 85 de Sobrecarga, descarrega 20 e causa +40% de dano.`,
- '6:2':c=>`Dois saltos de até 130; o segundo termina com impacto de ${g(c,/impacto de (\d+) de dano/)} de dano. RICOCHETE: bater em parede, coluna ou borda faz quicar (+40% ao impacto por quique).`,
- '6:5':c=>`Exige 85 de Sobrecarga. Soco de ${g(c,/Soco de (\d+) de dano/)} de dano que gasta a barra e quebra seu braço por 6s.`,
+ '6:2':c=>`Dois saltos de até 130. Encostar no rival no ar causa dano e empurra; encostar ao tocar o chão causa mais; o segundo salto termina com impacto de ${g(c,/impacto de (\d+) de dano/)} de dano. RICOCHETE: bater em parede, coluna ou borda faz quicar (+40% ao impacto por quique).`,
+ '6:5':c=>`Exige 85 de Sobrecarga. Soco de ${g(c,/Soco de (\d+) de dano/)} de dano que gasta a barra. Depois, por 6s, os ossos ficam quebrados: cada habilidade usada causa dano a você.`,
  // ---- 7 · Corsário da Maré ----
  '7:0':c=>`Braço de água em linha: ${g(c,/em linha: (\d+) de dano/)} de dano. ARPÃO FISGADO: se acertar, toque de novo em até 0,8s para se puxar até o rival e chegar socando (${g(c,/soco de (\d+)/)} de dano).`,
  '7:1':c=>`De 3 a 8 socos curtos de ${g(c,/curtos de (\d+) de dano/)} de dano, conforme a Elasticidade. Cada acerto soma 3 à barra.`,
@@ -58,7 +58,7 @@ const D={
  // ---- 8 · Cavaleiro do Firmamento ----
  '8:0':c=>`Três socos de ${g(c,/Três socos de (\d+) de dano/)} de dano. Cada acerto sobe o combo (a próxima sequência sai mais rápida) e enche o Cosmo. Rival no ar leva +30%.`,
  '8:1':c=>`Gasta ${g(c,/Gasta (\d+) de Cosmo/)} de Cosmo. Cometa de ${g(c,/Cometa de (\d+) de dano/)} de dano (alcance 390). Rival no ar: +30%; consome a marca Exposto (+20%).`,
- '8:2':c=>`Gasta ${g(c,/Gasta (\d+) de Cosmo/)} de Cosmo. Chute de ${g(c,/Chute de (\d+) de dano/)} de dano que lança o rival ao ar por 0,7s e consome a marca Exposto (+20%).`,
+ '8:2':c=>`Gasta ${g(c,/Gasta (\d+) de Cosmo/)} de Cosmo. Chute de ${g(c,/Chute de (\d+) de dano/)} de dano que lança o rival ao ar por 1,3s e consome a marca Exposto (+20%).`,
  '8:3':c=>`Sem custo. Atravessa o rival (até 230), causa ${g(c,/causa (\d+) de dano/)} de dano e o deixa Exposto por 2s (+25% de dano recebido).`,
  '8:5':c=>`Gasta todo o Cosmo (mínimo 50). 7 ou 9 meteoros de ${g(c,/meteoros de (\d+)/)} perseguem o alvo e um final de ${g(c,/final de (\d+)/)} fecha a constelação; mais forte a cada estágio de Cosmo.`,
  // ---- 9 · Alquimista de Aço ----

@@ -136,7 +136,7 @@ function rwRelease(a,q){
   if(slot===2){const jump=(second)=>rwDash(a,an,130,.28,()=>{if(second)rwArea(a,a.x,a.y,65,95*boost,slot,18);else rwLater(a,.08,()=>jump(true));},{leap:true,slot});jump(false);}
   if(slot===3)rwLaunch(a,slot,an,430,570,78*boost,11);
   if(slot===4)s.empowered=true;
-  if(slot===5){rwArc(a,an,150,410,slot,2.3,65);a.hp=Math.max(1,Math.min(a.hp,a.max*.05));rwFx(a,slot,forward(90).x,forward(90).y,'impact',1.05,{size:230,angle:an});combatImpact(2);}
+  if(slot===5){rwArc(a,an,150,429/((window.V3_DMG_MUL&&V3_DMG_MUL[6])||1)*1.05,slot,2.3,65);a.hp=Math.max(1,Math.min(a.hp,a.max*.05));rwFx(a,slot,forward(90).x,forward(90).y,'impact',1.05,{size:230,angle:an});combatImpact(2);}
  }else if(a.skin===7){
   const reach=220+snap*1.6;
   if(slot===0){const end=rwEnd(a,an,reach);rwFx(a,slot,end.x,end.y,'tether',.5,{from:{x:a.x,y:a.y},angle:an});rwLater(a,.12/(1+snap*.006),()=>{if(rwLine(a,a,end,20,65,slot,10))rwGain(a,8);});}
@@ -148,7 +148,7 @@ function rwRelease(a,q){
  }else if(a.skin===8){
   if(slot===0){for(let i=0;i<3;i++)rwLater(a,i*(.14/(1+s.combo*.09)),()=>{if(rwArc(a,an,105,20,slot,1.8,2)){s.combo=Math.min(12,s.combo+1);s.comboTime=window.PassivaV87?.temFinal?.(a,'x')?2.4:1.4;}else{s.combo=0;s.comboTime=0;}});}
   if(slot===1)rwLaunch(a,slot,an,390,520,100,15);
-  if(slot===2)rwArc(a,an,110,65,slot,2,5,{air:.7});
+  if(slot===2)rwArc(a,an,110,65,slot,2,5,{air:1.3});
   if(slot===3)rwDash(a,an,230,.26,()=>{}, {slot,pierce:true,damage:55,exposed:2});
   if(slot===4){s.cosmic=4+snap*.04;s.cosmicPower=.25+snap*.004;}
   if(slot===5){const count=3+Math.floor(snap/12),center=q.target;rwFx(a,slot,center.x,center.y,'warning',.45,{radius:100+snap*.4});for(let i=0;i<count;i++)rwLater(a,.25+i*.09,()=>{const angle=i*2.399963,r=i?Math.sqrt(i/count)*(70+snap*.3):0;rwArea(a,center.x+Math.cos(angle)*r,center.y+Math.sin(angle)*r,53,32,slot,4);});}

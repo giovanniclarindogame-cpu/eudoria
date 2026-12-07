@@ -2,7 +2,7 @@
 // Four new kits. Resource costs are deliberately independent of the old MP system.
 const REWORK_KITS=[
  {key:'spark',skin:6,resource:'Sobrecarga',style:'Risco e recompensa',color:'#67efa6',summary:'Equilibre força, vida e Sobrecarga. Chutes aliviam a pressão; abusar dos braços os bloqueia.',skills:[
-  ['Impacto Esmeralda','Segure 1 por até 1,4s e solte: soco de 65 a 190 de dano. Gera de 10 a 34 de Sobrecarga. Acima de 70, usar poder também custa vida.',3,105,.18,.65,'punch'],
+  ['Impacto Esmeralda','Segure 1 por até 1,4s e solte: soco de 65 a 190 de dano. Gera de 10 a 34 de Sobrecarga.',3,105,.18,.65,'punch'],
   ['Chute Relâmpago','Chute rápido de 48 de dano. Reduz 14 de Sobrecarga e continua disponível com o braço lesionado.',1.1,92,.12,.4,'kick'],
   ['Salto Ricochete','Dois saltos de até 130 cada, respeitando paredes. O segundo termina com impacto de 95 de dano. Gera 15 de Sobrecarga.',7,260,.18,1.1,'leap'],
   ['Estalo de Vento','Dispara vento comprimido: 78 de dano, alcance 430. Gera 18 de Sobrecarga; o dedo fica indisponível por 5s.',1,430,.22,.6,'shot'],
@@ -20,7 +20,7 @@ const REWORK_KITS=[
  {key:'star',skin:8,resource:'Cosmo',style:'Combos e energia cósmica',color:'#a8dcff',summary:'Acertar e receber dano alimenta o Cosmo. Gaste-o em golpes encadeados ou acumule para uma virada.',skills:[
   ['Rajada Estelar','Três socos de 20 de dano. Acertos seguidos aceleram a próxima sequência; errar ou ficar 1,4s sem acertar reinicia o combo. Sem custo de Cosmo.',0,105,.12,.65,'barrage'],
   ['Cometa Veloz','Gasta 18 de Cosmo. Soco com cometa de 100 de dano, alcance 390. Sem recarga além da execução.',0,390,.22,.55,'shot'],
-  ['Chute Crescente','Gasta 12 de Cosmo. Chute de 65 de dano que suspende o inimigo por 0,7s e abre espaço para continuar o combo.',0,110,.15,.5,'kick'],
+  ['Chute Crescente','Gasta 12 de Cosmo. Chute de 65 de dano que suspende o inimigo por 1,3s e abre espaço para continuar o combo.',0,110,.15,.5,'kick'],
   ['Investida Galopante','Gasta 14 de Cosmo. Atravessa o rival por até 230, causa 55 de dano e o deixa exposto a +25% de dano por 2s.',0,230,.14,.55,'leap'],
   ['Brilho Estelar','Consome o Cosmo guardado (mínimo 25). Converte-o em até +65% de dano e 25% de redução de dano por 4 a 8s.',0,0,.2,.5,'buff'],
   ['Constelação Radiante','Consome o Cosmo guardado (mínimo 35). Chuva de 5 a 11 meteoros de 32 de dano numa área; mais Cosmo aumenta a chuva.',0,350,.5,1.45,'summon']

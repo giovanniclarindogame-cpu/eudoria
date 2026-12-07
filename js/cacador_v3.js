@@ -21,7 +21,7 @@ const levelOf=age=>Math.min(3,Math.floor(age/LEVEL_T+1e-6));
 skills[KIT[0]].holdMax=LEVEL_T*3;
 
 {const f=(window.V3_DMG_MUL&&V3_DMG_MUL[H])||1,r=n=>String(Math.round(n*f));
- skills[KIT[0]].desc=`Segure: a carga acende um nível a cada 0,6s (até 3). Solte para um soco de ${r(65+195*LEVEL_CHARGE[0])} a ${r(260)} de dano conforme o nível. POSTURA FIRME: golpes fracos não interrompem a carga; golpes fortes sim.`;
+ skills[KIT[0]].desc=`Segure: a carga acende um nível a cada 0,6s (até 3). Solte para um soco de ${Math.round(80+170*LEVEL_CHARGE[0])} a 250 de dano conforme o nível. POSTURA FIRME: golpes fracos não interrompem a carga; golpes fortes sim.`;
  skills[KIT[2]].desc=`Giro com a vara de pesca: ${r(70)} de dano e afasta quem está perto. FISGADA: quem está na ponta da linha (até 240) é puxado até você e preso por um instante — hora de soltar o Soco Carregado.`;
  skills[KIT[3]].desc=`Salta até 230 e aterrissa com um chute de ${r(95*DASH_MUL)} de dano. CAÇADA: quem é atingido fica marcado como presa (Presa Marcada cheia: +24% nos seus próximos golpes por 4s).`;
  for(const k of [0,2,3])skills[KIT[k]].v3scaled=true;

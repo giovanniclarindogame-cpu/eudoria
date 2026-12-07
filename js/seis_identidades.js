@@ -41,12 +41,12 @@ const ORIGINAL_REWORK_KITS=[
 ['Abismo Silente','Após 0,2s de carga visível e um aviso de 0,25s, cria uma zona de raio 200 por 3s. Imobiliza inimigos que permanecem dentro e causa 100 de dano por segundo.',32,300,.2,1.15,'domain']
 ]},
 {skin:5,key:'hunter',resource:'Pacto',style:'Carga e explosão',color:'#c6f27a',summary:'Escolha a abertura para carregar. Qualquer dano recebido cancela a carga e perde o poder preparado.',skills:[
-['Soco Carregado','Segure 1 por até 1,8s: soco de 65 a 260 de dano, com empurrão crescente. Fica parado; qualquer dano recebido interrompe a carga.',4,125,.18,.75,'charge'],
+['Soco Carregado','Segure 1 por até 1,8s: soco de 80 a 250 de dano, com empurrão crescente. Fica parado; qualquer dano recebido interrompe a carga.',4,125,.18,.75,'charge'],
 ['Pedra Rápida','Soco curto de 48 de dano, sem carga. Recuperação rápida para criar uma abertura.',1.7,85,.1,.35,'punch'],
 ['Vara Giratória','Giro completo com a vara de pesca. Causa 70 de dano em volta, raio 125, e afasta o inimigo.',7,125,.25,.7,'spin'],
 ['Salto Selvagem','Salta até 230 e aterrissa com chute de 95 de dano em raio 65. Aterrissagem limitada pelas paredes.',8,230,.18,.95,'leap'],
 ['Instinto Animal','Por 6s, a esquiva custa 15 de stamina, recupera 40% mais rápido e ganha 0,12s de invulnerabilidade adicional.',16,0,.25,.55,'instinct'],
-['Juramento Total','Transforma-se por um instante em uma forma adulta. Soco de 80 + 70% da vida atual; depois consome 80% da própria vida, preservando ao menos 1 HP.',30,165,.9,1.65,'adult']
+['Juramento Total','Transforma-se por um instante em uma forma adulta. Soco de 280 a 600 de dano: quanto menor a vida, maior o dano. Depois fica atordoado de 1s (vida cheia) a 3s (vida quase zerada).',30,165,.9,1.65,'adult']
 ]}
 ];
 for(const kit of ORIGINAL_REWORK_KITS){kit.assets='reforged_v10';const c=CHAMPIONS[kit.skin];c.kit=[];c.style=kit.style;c.summary=kit.summary;c.ult=kit.skills[5][0];kit.skills=kit.skills.map((row,slot)=>{const[name,desc,cd,range,release,duration,pose]=row,id=skills.length,rank=slot===5?'S':slot>=3?'A':'B';const s={id,name,desc,cd,range,release,duration,pose,slot,champion:kit.skin,rank,color:kit.color,cost:0,ultimate:slot===5,reworked:true,type:slot===5?'Ultimate':slot===4?'Defesa':'Ataque'};if(kit.skin===0&&[2,4].includes(slot)||kit.skin===5&&slot===0)s.holdMax=kit.skin===5?1.8:slot===4?6:1.5;skills.push(s);RANK_IDS[rank].push(id);c.kit.push(id);return s;});IDENTITY_KITS[kit.skin]=kit;}

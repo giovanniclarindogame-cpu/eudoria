@@ -16,12 +16,12 @@ const MARCAS={
  3:['Brasa Viva','Com Chama em 80 ou mais: +30% de dano de fogo e +10% de velocidade.'],
  4:['Barreira Cósmica','O teleporte levanta a barreira por 1,6 s. Atração + Esfera Rubra faz combo; Repulsão contra a parede atordoa.'],
  5:['Presa Marcada','Acertar o mesmo alvo em sequência acumula até 3 marcas (+8% de dano cada).'],
- 6:['Sobrecarga Viva','Com Sobrecarga em 60 ou mais: +15% de dano e +20% de velocidade.'],
- 7:['Ímpeto','Com Elasticidade em 70 ou mais: +12% de dano, +12% de velocidade e recargas 35% mais rápidas.'],
+ 6:['Sobrecarga Viva','Com Sobrecarga em 50 ou mais: +15% de dano e +20% de velocidade.'],
+ 7:['Ímpeto','Com Elasticidade em 50 ou mais: +12% de dano, +12% de velocidade e recargas 35% mais rápidas.'],
  8:['Ritmo Estelar','O Cosmo sobe em 3 estágios (40 e 80): cada estágio dá +10% de dano. A ultimate gasta tudo e fica mais forte no estágio alto.'],
  9:['Essência da Forja','Cada bloco arremessado, quebrado ou desfeito carrega a Essência; com ela cheia, o Colosso de Pedra pode ser erguido.'],
 };
-const THRESH={3:80,6:60,7:70,8:40};
+const THRESH={3:80,6:50,7:50,8:40};
 const stateOn=a=>{if(!isHero(a)||!THRESH[a.skin])return false;try{return reworkState(a).value>=THRESH[a.skin]}catch{return false}};
 const nearOwnBlocks=a=>objects.some(o=>o.material&&o.owner===a&&o.hp>0&&o.life>0&&dist(o,a)<100);
 
