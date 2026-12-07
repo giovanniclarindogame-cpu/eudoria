@@ -13,6 +13,7 @@ const GEO={1:{cel:256,ax:119,ay:238,k:.43},2:{cel:320,ax:145,ay:299,k:.397},3:{c
 const imgs={},cache=new Map();
 const carregar=(f,s)=>{const k=f+s;return imgs[k]||(imgs[k]=window.lazyImage?window.lazyImage(DIR+'forma'+f+'_'+s+'.webp'):Object.assign(new Image(),{src:DIR+'forma'+f+'_'+s+'.webp'}))};
 const st={form:1,act:null,tf:null,vis:1};
+const FAT={"1":{"A":[[1,1.0,0.99,1,1.0,1.0],[1,1,1,1,1,1],[1.12,1.06,1.12,1.12,0,0]],"B":[[1.02,1.02,1,1,1,1.12],[1.02,1.05,1.07,1.08,1.09,1.07],[1.08,1.08,1.04,1.08,0,0]],"C":[[1.11,1.11,1.12,1.11],[1.05,1.07,1.12,0],[1.08,1.08,1.08,1.08],[1.05,1.05,1,0],[1.04,1,0.96,0.95],[1.07,1.04,1,0.99]]},"2":{"A":[[1,1.0,1.0,1,1,1],[1,1,1,1.04,1,1],[1.04,1,1.04,1.12,0,0]],"B":[[1,1,1.0,0.97,1,1.12],[1,1,1.0,1,1.01,1],[1,1.03,1,1,0,0]],"C":[[1.08,1.08,1.08,1.11],[1.07,1.12,1.1,0],[1.08,1.09,1.09,1.1],[1.03,1.02,1,0],[1,0.97,0.97,0.96],[1.03,1,1,1]]},"3":{"A":[[1,1.0,1.0,1,1,0.99],[1,1.01,1,1.0,1,1],[1.03,1.04,1.12,1.12,0,0]],"B":[[1,1,0.98,0.99,1,1.07],[1,1,1,1,1,1],[1,1,1,1,0,0]],"C":[[1,1.01,1.01,1.01],[1.07,1.12,1.1,0],[1,1,1,1],[1,1,1,0],[0.98,0.96,0.95,0.95],[1,1,1,0.99]]}};   // fator por quadro [forma][folha][linha][coluna]: iguala a altura total (corpo+efeito) à do quadro parado; nunca amplia mais de 12%
 const TF=1.4;   // duração da transformação (s)
 // [folha, linha, coluna inicial, nº de quadros]
 const BASE={idle:['A',0,0,4],walk:['A',1,0,4],guard:['A',0,4,2],hit:['A',1,4,2],dodge:['A',2,0,1],tired:['A',2,1,2],dead:['A',2,3,1]};
@@ -51,14 +52,15 @@ function frame(form,name,i,side){
    for(const[x0,y0,x1,y1,w,h]of[[0,0,F,0,F,W],[W,0,W-F,0,F,W],[0,0,0,F,W,F],[0,W,0,W-F,W,F]]){const gr=x.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;
     x.fillRect(x1<x0?W-F:0,y1<y0?W-F:0,w,h)}}catch{}
   cache.set(key,c)}
- return{c,g};
+ const ft=(FAT[f]&&FAT[f][folha]&&FAT[f][folha][row]&&FAT[f][folha][row][col])||1;
+ return{c,g,ft};
 }
 const prevPaint=BossSprite.paint;
 BossSprite.paint=function(g,look,name,i,o={}){
  if(look!==LOOK)return prevPaint.apply(this,arguments);
  const fr=frame(st.vis,name,i,o.side?1:0);
  if(!fr)return prevPaint.apply(this,arguments);
- const{x=0,y=0,scale=2.3,flip=false,alpha=1}=o,s=fr.g.k*(scale/2.3);
+ const{x=0,y=0,scale=2.3,flip=false,alpha=1}=o,s=fr.g.k*(scale/2.3)*((name==='dead'||name==='tired')?1:fr.ft);
  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.globalAlpha*=alpha;g.translate(x,y);if(flip)g.scale(-1,1);
  if(o.filter)g.filter=o.filter;
  if(name==='idle'||name==='guard'||name==='tired'){const b=Math.sin((typeof clock==='number'?clock:performance.now()/1000)*4.2)*.014;g.scale(1-b*.6,1+b)}   // respiração: mais vida entre os quadros
