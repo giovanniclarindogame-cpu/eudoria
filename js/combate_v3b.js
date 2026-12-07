@@ -246,7 +246,7 @@ rwRelease=function(a,q){
 const prevCommitF=rwCommit;
 rwCommit=function(a,q){
  const r=prevCommitF(a,q);
- if(isHero(a)&&a.skin===6&&q.slot===5){const st=reworkState(a),lim=window.HERDEIRO_V3?.duracaoFratura(a);st.arm=lim||999999;st.fractured=!lim;if(a===p)toast(lim?'FRATURA! Braço fora de combate por '+lim+' s':'FRATURA! O braço não funciona mais nesta luta')}
+ if(isHero(a)&&a.skin===6&&q.slot===5){const st=reworkState(a),lim=window.HERDEIRO_V3?.duracaoFratura(a)||6;st.bones=lim;if(a===p)toast('OSSOS QUEBRADOS por '+lim+' s: cada habilidade causa dano a você')}
  return r;
 };
 const prevReasonF=rwResourceReason;
