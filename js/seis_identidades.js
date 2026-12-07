@@ -1,12 +1,12 @@
 'use strict';
 const ORIGINAL_REWORK_KITS=[
 {skin:0,key:'astral',resource:'Ki',style:'Ki e transformação',color:'#ffd76c',summary:'Carregue energia e troque golpes para passar de Base a Desperto e Supremo. Os efeitos evoluem com o estágio.',skills:[
-['Rajada Astral','De 3 a 7 esferas conforme o estágio. Gasta 10 Ki. No Supremo, as últimas esferas explodem em uma pequena área.',3,470,.18,.8,'volley'],
-['Combo Relâmpago','Avança com o punho à frente. Ao alcançar um inimigo, desfere de 4 a 8 socos conforme o estágio. Se errar, perde os 18 Ki e encerra o avanço. Obstáculos bloqueiam o dash.',6,260,.15,.95,'combo'],
+['Rajada Astral','De 3 a 7 esferas conforme o estágio. Gasta 10 Ki. No Supremo, as últimas esferas explodem em uma pequena área.',6,470,.18,.8,'volley'],
+['Combo Relâmpago','Avança com o punho à frente. Ao alcançar um inimigo, desfere de 4 a 8 socos conforme o estágio. Se errar, perde os 18 Ki e encerra o avanço. Obstáculos bloqueiam o dash.',3,260,.15,.95,'combo'],
 ['Onda Concentrada','Segure 3 por até 1,5s e solte: feixe de 90 a 240 de dano, mais forte e largo nos estágios altos. Gasta 20 Ki; alcance de 380 a 500.',7,500,.2,1.05,'beam'],
 ['Salto Estelar','Teleporte curto de 150 a 210 conforme o estágio. Gasta 8 Ki e cancela a animação atual, inclusive cargas. Breve invulnerabilidade na saída.',5,210,.075,.25,'teleport'],
 ['Concentrar Aura','Segure 5 para recuperar 30 Ki por segundo. Com 40 Ki desperta; com 80 chega ao Supremo. Fica parado e recebe 20% mais dano durante a carga.',1,0,.1,.4,'aura'],
-['Esfera Solar','Gasta 35 Ki. Após preparar, a esfera cai do céu na área escolhida. O estágio aumenta seu raio de 80 a 150 e o dano de 220 a 360.',25,420,1,1.95,'sky']
+['Esfera Solar','Gasta 35 Ki. Após preparar, a esfera cai do céu na área escolhida. O estágio aumenta seu raio de 160 a 300 e o dano de 220 a 360.',25,420,1,1.95,'sky']
 ]},
 {skin:1,key:'ninja',resource:'Cópia',style:'Adaptação e armadilha',color:'#8ccfff',summary:'Prepare o olho para guardar o próximo golpe especial recebido. Use a tecla 5 outra vez para devolver uma cópia.',skills:[
 ['Lâmina Rápida','Corte veloz de 60 de dano, alcance 95. Recuperação curta para iniciar uma sequência.',2,95,.12,.4,'slash'],
@@ -33,12 +33,12 @@ const ORIGINAL_REWORK_KITS=[
 ['Fênix do Amanhecer','Exige 50 de Chama e consome a reserva. Cruza até 600 unidades como uma fênix, causando 240 de dano, com quatro marcas de queimadura em cada alvo atingido.',28,600,.45,1.6,'phoenix']
 ]},
 {skin:4,key:'eclipse',resource:'Barreira',style:'Controle de espaço',color:'#9ccaff',summary:'Absorva projéteis com a barreira, controle a distância e proteja sua energia. Se a barreira quebrar, você fica exposto.',skills:[
-['Repulsão','Onda curta de 65 de dano que empurra fortemente. Alcance 135, ideal para abrir distância.',6,135,.2,.6,'push'],
+['Repulsão','Onda curta de 65 de dano que empurra muito longe. Alcance 135, ideal para abrir distância.',6,135,.2,.6,'push'],
 ['Atração','Vórtice de 45 de dano até 300 que puxa o rival até 110 unidades, respeitando obstáculos.',9,300,.3,.75,'pull'],
-['Esfera Rubra','Projétil lento de 165 de dano que explode em raio 85. Viaja até 430 e pode ser bloqueado por paredes.',12,430,.45,1,'orb'],
+['Esfera Rubra','Projétil lento de 165 de dano que explode em raio 85. Lançamento rápido (0,2s). Viaja até 430 e pode ser bloqueado por paredes.',12,430,.2,.8,'orb'],
 ['Teleporte Curto','Aparece ao lado do alvo até 240, com breve invulnerabilidade. Precisa de espaço livre e caminho desobstruído.',10,240,.12,.45,'teleport'],
 ['Barreira Cósmica','Liga ou desliga a barreira de 240 pontos. Absorve projéteis e especiais distantes, reduz sua velocidade em 28%. Ao quebrar, fica 4s exposto. Recarrega desligada após 3s sem absorver dano.',1,0,.16,.4,'barrier'],
-['Abismo Silente','Após 0,2s de carga visível e um aviso de 0,25s, cria uma zona de raio 150 por 3s. Imobiliza inimigos que permanecem dentro e causa 20 de dano por segundo.',32,300,.2,1.15,'domain']
+['Abismo Silente','Após 0,2s de carga visível e um aviso de 0,25s, cria uma zona de raio 200 por 3s. Imobiliza inimigos que permanecem dentro e causa 100 de dano por segundo.',32,300,.2,1.15,'domain']
 ]},
 {skin:5,key:'hunter',resource:'Pacto',style:'Carga e explosão',color:'#c6f27a',summary:'Escolha a abertura para carregar. Qualquer dano recebido cancela a carga e perde o poder preparado.',skills:[
 ['Soco Carregado','Segure 1 por até 1,8s: soco de 65 a 260 de dano, com empurrão crescente. Fica parado; qualquer dano recebido interrompe a carga.',4,125,.18,.75,'charge'],
@@ -50,5 +50,7 @@ const ORIGINAL_REWORK_KITS=[
 ]}
 ];
 for(const kit of ORIGINAL_REWORK_KITS){kit.assets='reforged_v10';const c=CHAMPIONS[kit.skin];c.kit=[];c.style=kit.style;c.summary=kit.summary;c.ult=kit.skills[5][0];kit.skills=kit.skills.map((row,slot)=>{const[name,desc,cd,range,release,duration,pose]=row,id=skills.length,rank=slot===5?'S':slot>=3?'A':'B';const s={id,name,desc,cd,range,release,duration,pose,slot,champion:kit.skin,rank,color:kit.color,cost:0,ultimate:slot===5,reworked:true,type:slot===5?'Ultimate':slot===4?'Defesa':'Ataque'};if(kit.skin===0&&[2,4].includes(slot)||kit.skin===5&&slot===0)s.holdMax=kit.skin===5?1.8:slot===4?6:1.5;skills.push(s);RANK_IDS[rank].push(id);c.kit.push(id);return s;});IDENTITY_KITS[kit.skin]=kit;}
+// Astral: o soco (Combo Relâmpago) fica na 1ª posição e a Rajada na 2ª; cada golpe mantém o próprio id/slot.
+{const k=CHAMPIONS[0].kit;[k[0],k[1]]=[k[1],k[0]];}
 // Existing league entries must use the new fixed kits too.
 for(let i=0;i<LEAGUE_RIVALS.length;i++)LEAGUE_RIVALS[i].kit=[...CHAMPIONS[i%6].kit];

@@ -70,7 +70,7 @@ function originalComboBlink(a,angle,range){
 }
 function originalSwapShot(a){return [...Reforged.projectiles,...shots,...integratedCustomProjectiles()].filter(e=>e.life>0&&e.owner&&e.owner.team!==a.team&&dist(a,e)<=340&&originalFreePoint(a,e.x,e.y)).sort((u,v)=>dist(a,u)-dist(a,v))[0];}
 function originalCopy(a,copy,angle){if(!copy||!skills[copy.id]?.reworked)return false;
- const source=skills[copy.id],proxy=Object.create(a);proxy.skin=source.champion;proxy.kit=[...CHAMPIONS[source.champion].kit];proxy.identity=undefined;proxy.copySource=a;proxy.copyScale=.75;proxy.rwCast=null;
+ const source=skills[copy.id],proxy=Object.create(a);proxy.skin=source.champion;proxy.kit=[...CHAMPIONS[source.champion].kit];proxy.identity=undefined;proxy.copySource=a;proxy.copyScale=source.ultimate?.5:.75;proxy.rwCast=null;
  for(const key of ['x','y','hp','damage','hits','kills'])Object.defineProperty(proxy,key,{get:()=>a[key],set:v=>{a[key]=v},configurable:true});
  const st=reworkState(proxy);st.value=100;st.stage=2;
  const q={id:source.id,slot:source.slot,age:0,charge:.7,snapshot:100,stage:2,health:a.hp,angle,duration:source.duration,release:source.release,target:rwEnd(a,angle,Math.min(source.range||200,dist(a,enemy(a)))),burnStacks:3,spent:50};
@@ -131,7 +131,7 @@ rwRelease=function(a,q){if(a.skin>=6)return originalRelease(a,q);const s=reworkS
   if(slot===3)originalBlink(a,angle,150+stage*30);
   if(slot===4){originalGainKi(a,28);rwFx(a,slot,a.x,a.y,'astral-awaken',.42,{stage:reworkState(a).stage,follow:true});}
   if(slot===5){
-   const target=q.target,r=80+stage*35;
+   const target=q.target,r=160+stage*70;
    rwFx(a,slot,target.x,target.y,'astral-solar-flight',.55,{from:{x:a.x,y:a.y-105},stage,radius:r});
    rwLater(a,.55,()=>{rwFx(a,slot,target.x,target.y,'astral-solar-contact',.08,{stage,radius:r});},{detached:true});
    rwLater(a,.63,()=>{area(target.x,target.y,r,220+stage*70,35);rwFx(a,slot,target.x,target.y,'astral-solar-blast',1.8,{radius:r});},{detached:true});
@@ -158,12 +158,12 @@ rwRelease=function(a,q){if(a.skin>=6)return originalRelease(a,q);const s=reworkS
   if(slot===4){s.breathing=7;fx('cast',.8,{size:125});}
   if(slot===5){rwDash(a,angle,600,.85,()=>{}, {slot,pierce:true,damage:damage(240),exposed:0});a.inv=.35;fx('dash',1.2,{size:230});}
  }else if(a.skin===4){
-  if(slot===0){rwArc(a,angle,135,65,slot,2.6,95);fx('cast',.6,{size:145});}
+  if(slot===0){rwArc(a,angle,135,65,slot,2.6,170);fx('cast',.6,{size:145});}
   if(slot===1){const target=enemy(a);if(target&&dist(a,target)<=300&&rwVisible(a,target)){hit(target,45,a,0,angle,q.id);const toward=Math.atan2(a.y-target.y,a.x-target.x);move(target,Math.cos(toward)*Math.min(110,Math.max(0,dist(a,target)-52)),Math.sin(toward)*Math.min(110,Math.max(0,dist(a,target)-52)));rwFx(a,slot,target.x,target.y,'impact',.8,{size:125});}}
   if(slot===2)rwLaunch(a,slot,angle,430,210,165,19,{size:105,splash:85,knock:28});
   if(slot===3)originalBlink(a,angle,240,true);
   if(slot===4){s.barrier=true;fx('cast',.7,{size:135});}
-  if(slot===5){const pt=q.target;rwFx(a,slot,pt.x,pt.y,'warning',.25,{radius:150});rwLater(a,.25,()=>{objects.push({kind:'v10domain',v10Domain:true,owner:a,x:pt.x,y:pt.y,r:150,life:3,age:0,cd:0});});}
+  if(slot===5){const pt=q.target;rwFx(a,slot,pt.x,pt.y,'warning',.25,{radius:200});rwLater(a,.25,()=>{objects.push({kind:'v10domain',v10Domain:true,owner:a,x:pt.x,y:pt.y,r:200,life:3,age:0,cd:0});});}
  }else if(a.skin===5){
   if(slot===0){rwArc(a,angle,100+(q.charge||0)*25,65+195*(q.charge||0),slot,1.8,15+(q.charge||0)*65);fx('cast',.7,{size:105+(q.charge||0)*70});}
   if(slot===1){rwArc(a,angle,85,48,slot,1.7,6);fx('cast',.35,{size:85});}
@@ -195,7 +195,7 @@ hit=function(target,amount,owner,knock=0,angle=0,id=-1){
   if(target.skin===0)originalGainKi(target,Math.min(5,lost*.04));if(owner.skin===0)originalGainKi(owner,id<0?6:2);
   if(owner.skin===2&&(id<0||[0,1].includes(skills[id]?.slot)))os.value=Math.min(100,os.value+14);
   if(owner.skin===3){os.value=Math.min(100,os.value+15);os.lastGain=clock;originalBurn(target,owner,skills[id]?.slot===5?4:1);}
-  if(target.skin===1&&ts.eye>0&&special&&!owner.copySource&&!(window.COMBAT_V3&&skills[id]?.ultimate)){ts.copy={id};ts.eye=0;target.cd[target.kit[4]]=0;rwFx(target,4,target.x,target.y,'copied',.6,{size:80});if(target===p)toast('Copiado: '+skills[id].name+' · use 5');}
+  if(target.skin===1&&ts.eye>0&&special&&!owner.copySource){ts.copy={id};ts.eye=0;target.cd[target.kit[4]]=0;rwFx(target,4,target.x,target.y,'copied',.6,{size:80});if(target===p)toast('Copiado: '+skills[id].name+' · use 5');}
   if(target.skin===5&&target.rwCast?.holding){rwCancelCharge(target);target.cd[target.kit[0]]=1;if(target===p)toast('Carga interrompida');}
  }return result;
 };
@@ -207,7 +207,8 @@ const originalClear=rwClear;
 rwClear=function(){OriginalCombat.burns=[];originalClear();};
 const originalStep=step;
 step=function(dt){const active=state==='fight',generation=Reforged.generation;originalStep(dt);if(!active||state!=='fight'||generation!==Reforged.generation)return;
- for(const a of actors){if(a.hp<=0)continue;const s=reworkState(a);s.domainLock=Math.max(0,(s.domainLock||0)-dt);if(a.skin>=6)continue;
+ for(const a of actors){if(a.hp<=0)continue;if(a.rwCast?.holding||a.cast>0)a.moving=false;if(a.skin===1&&originalClone(a)){const id=a.kit[1];a.cd[id]=skills[id].cd;}   // recarga do Clone só corre depois que o clone some
+  const s=reworkState(a);s.domainLock=Math.max(0,(s.domainLock||0)-dt);if(a.skin>=6)continue;
   for(const k of ['spiritForm','breathing','instinct','eye','barrierBroken','pactAdult'])s[k]=Math.max(0,s[k]-dt);
   if(a.skin===0&&s.stage>0&&!(a.rwCast?.holding&&a.rwCast.slot===4)){s.value=Math.max(0,s.value-(s.stage===2?12:7)*dt);if(s.value===0){s.stage--;s.value=s.stage?30:0;}}
   if(a.skin===3&&clock-s.lastGain>(window.PassivaV87?.temFinal?.(a,'x')?4:2.5))s.value=Math.max(0,s.value-18*dt);
@@ -216,7 +217,7 @@ step=function(dt){const active=state==='fight',generation=Reforged.generation;or
  for(const o of objects){if(o.life<=0)continue;
   if(o.v10Clone&&!o.ninja22){o.age+=dt;o.cd-=dt;const t=opponents(o.owner).filter(e=>e.hp>0).sort((u,v)=>dist(o,u)-dist(o,v))[0];if(!t)continue;o.a=Math.atan2(t.y-o.y,t.x-o.x);o.moving=dist(o,t)>65;if(o.moving)move(o,Math.cos(o.a)*150*dt,Math.sin(o.a)*150*dt);if(o.cd<=0&&dist(o,t)<95&&o.attacks<3&&rwVisible(o,t)){o.attacks++;o.cd=.65;o.punchTime=.22;hit(t,22,o.owner,3,o.a,o.owner.kit[1]);rwFx(o.owner,0,t.x,t.y,'impact',.3,{size:65});}o.punchTime=Math.max(0,o.punchTime-dt);}
   if(o.v10Trap&&!o.ninja22){o.age+=dt;const t=opponents(o.owner).find(t=>t.hp>0&&dist(t,o)<o.r+t.r);if(t){if(hit(t,55,o.owner,0,0,o.owner.kit[2])){t.root=Math.max(t.root,1.2);rwCancelCharge(t);}rwFx(o.owner,2,o.x,o.y,'trap-fire',.85,{size:140});o.life=0;}}
-  if(o.v10Domain){o.age+=dt;o.cd-=dt;for(const t of opponents(o.owner))if(t.hp>0&&dist(t,o)<=o.r&&rwVisible(o,t)){t.root=Math.max(t.root,.12);reworkState(t).domainLock=.15;rwCancelCharge(t);if(o.cd<=0)hit(t,20,o.owner,0,0,o.owner.kit[5]);}if(o.cd<=0)o.cd=1;}
+  if(o.v10Domain){o.age+=dt;o.cd-=dt;for(const t of opponents(o.owner))if(t.hp>0&&dist(t,o)<=o.r&&rwVisible(o,t)){t.root=Math.max(t.root,.12);reworkState(t).domainLock=.15;rwCancelCharge(t);if(o.cd<=0)hit(t,25/((window.V3_DMG_MUL&&V3_DMG_MUL[4])||1),o.owner,0,0,o.owner.kit[5]);}if(o.cd<=0)o.cd=.25;}
  }
  for(const e of OriginalCombat.burns){e.remaining-=dt;e.tick-=dt;if(e.remaining>0&&e.target.hp>0&&e.owner.hp>0&&e.tick<=0){e.tick=.5;originalDot=true;try{hit(e.target,e.stacks*3,e.owner,0,0,e.owner.kit[0]);}finally{originalDot=false;}}}
  OriginalCombat.burns=OriginalCombat.burns.filter(e=>e.remaining>0&&e.target.hp>0&&e.owner.hp>0);
@@ -229,7 +230,14 @@ ai=function(dt,a=b){if(a&&a.skin<6&&!a.trainingDummy){a.leagueAI={...a.leagueAI,
  if(a.skin===3&&s.value>=50)slot=5;else if(a.skin===3&&s.breathing<=0)slot=4;
  if(a.skin===4&&!s.barrier&&s.barrierEnergy>=100)slot=4;
  if(a.skin===5&&s.instinct<=0)slot=4;
- if(slot!==null&&rwReady(a,a.kit[slot]))cast(a,a.kit[slot]);
+ if(slot!==null&&rwReady(a,rwSkillId(a,slot)))cast(a,rwSkillId(a,slot));
 };
 window.originalCombatQA={state:reworkState,runtime:OriginalCombat,gainKi:originalGainKi,copy:originalCopy,clone:originalClone,blink:originalBlink,get kits(){return ORIGINAL_REWORK_KITS;}};
 
+
+// Celular: o botão do Clone ignora o toque quando está em recarga; com o clone vivo, o 2º toque troca de lugar.
+document.addEventListener('pointerdown',e=>{
+ const b=e.target?.closest?.('.skill');if(!b||typeof p==='undefined'||!p||p.skin!==1||state!=='fight')return;
+ if(+b.dataset.index!==1||!originalClone(p))return;
+ e.preventDefault();e.stopImmediatePropagation();cast(p,p.kit[1]);
+},true);

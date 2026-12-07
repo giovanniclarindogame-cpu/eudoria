@@ -18,7 +18,7 @@ const janelaLeitura=a=>window.PassivaV87?.temFinal?.(a,'m') ? .65 : READ_WIN;
 const isDot=()=>typeof originalDot!=='undefined'&&originalDot;
 
 {const f=(window.V3_DMG_MUL&&V3_DMG_MUL[H])||1;
- skills[KIT[4]].desc=`LEITURA: ative logo antes de um golpe acertar (janela de 0,45s) para sumir na fumaça, reaparecer atrás do atacante e copiar o golpe (exceto ultimates). Fora da janela, o olho fica aberto por 4s e copia o próximo especial que te acertar. Toque de novo para usar a cópia com 75% do dano.`;
+ skills[KIT[4]].desc=`LEITURA: ative logo antes de um golpe acertar (janela de 0,45s) para sumir na fumaça, reaparecer atrás do atacante e copiar o golpe, ultimates incluídas, com dano reduzido. Fora da janela, o olho fica aberto por 4s e copia o próximo especial que te acertar. Toque de novo para usar a cópia com 75% do dano.`;
  skills[KIT[1]].desc=`Cria um clone de fumaça que LUTA SOZINHO (bot difícil): esquiva, flanqueia, ataca nas brechas e usa a Leitura para surgir às costas de quem vai atacar, com dano reduzido. Para os rivais ele é igual a você. Morre com qualquer golpe. Toque de novo para TROCAR DE LUGAR com ele quantas vezes quiser: o próximo golpe sai PELAS COSTAS (+25% e atordoa).`;
  for(const k of [1,4])skills[KIT[k]].v3scaled=true;
 }
@@ -46,7 +46,7 @@ function readDodge(t,o,id){
  try{if(typeof ninja22Smoke==='function'){ninja22Smoke(t,from.x,from.y);ninja22Smoke(t)}}catch{}
  const st=reworkState(t),sk=skills[id];
  let txt='LEITURA!';
- if(sk?.reworked&&!sk.ultimate&&!o.copySource&&isHero(o)){st.copy={id};st.eye=0;t.cd[KIT[4]]=0;txt='LEITURA! Copiou '+sk.name}
+ if(sk?.reworked&&!o.copySource&&isHero(o)){st.copy={id};st.eye=0;t.cd[KIT[4]]=0;txt='LEITURA! Copiou '+sk.name}
  t.v3back=clock+BACK_WIN;t.v3readFx={t:clock,x:t.x,y:t.y};
  try{float(t.x,t.y-80,txt,'#bfe8ff');combatImpact?.(1.3)}catch{}
 }

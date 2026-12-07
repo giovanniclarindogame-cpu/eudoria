@@ -15,7 +15,7 @@ const SLAM_DMG=30,SLAM_STUN=.5,SPHERE_R=85;
 const on=a=>!!a&&isHero(a)&&a.skin===H;
 
 {const f=(window.V3_DMG_MUL&&V3_DMG_MUL[H])||1,r=n=>String(Math.round(n*f));
- skills[KIT[0]].desc=`Onda curta de ${r(62)} de dano que empurra fortemente. CHOQUE NA PAREDE: se o rival bater em um obstáculo ou na borda da arena, leva +${r(SLAM_DMG)} de dano e fica atordoado por 0,5s.`;
+ skills[KIT[0]].desc=`Onda curta de ${r(62)} de dano que empurra muito longe. CHOQUE NA PAREDE: se o rival bater em um obstáculo ou na borda da arena, leva +${r(SLAM_DMG)} de dano e fica atordoado por 0,5s.`;
  skills[KIT[2]].desc=`Projétil lento de ${r(157)} de dano que explode em raio 85. Toque de novo enquanto ela voa para detonar na hora. Após a Atração, causa +20% (combo).`;
  for(const k of [0,2])skills[KIT[k]].v3scaled=true;
 }
@@ -32,7 +32,7 @@ hit=function(t,n,o,k,an,id){
  }
  if(repulse&&r&&!guard&&t.hp>0){
   const moved=Math.hypot(t.x-x0,t.y-y0),dir=Math.atan2(t.y-o.y,t.x-o.x),probe=(t.r||18)+12;
-  if(moved<70&&rwObstacle(t.x+Math.cos(dir)*probe,t.y+Math.sin(dir)*probe,0)){
+  if(moved<120&&rwObstacle(t.x+Math.cos(dir)*probe,t.y+Math.sin(dir)*probe,0)){
    slamming=true;
    try{
     if(prevHit.call(this,t,SLAM_DMG,o,0,dir,id)){
