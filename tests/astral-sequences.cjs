@@ -13,15 +13,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const result=await page.evaluate(()=>{
    const check=(v,m)=>{if(!v)throw Error(m)},counts=[];
    for(const stage of [0,1,2])for(const angle of [0,Math.PI]){
-    astralTestSetup(stage,angle);cast(p,p.kit[1],angle);const q=p.rwCast;const poses=new Set();
+    astralTestSetup(stage,angle);cast(p,p.kit[0],angle);const q=p.rwCast;const poses=new Set();
     while(p.rwCast){step(1/240);poses.add(astral14Pose(q));}
     check(p.hits===4+stage*2,'one damage event per punch');check(poses.has(1)&&poses.has(4)&&poses.has(2)&&poses.has(5),'both arms extend and retract');check(Math.abs(b.x-p.x)>75,'last punch knocks away');counts.push(p.hits);
    }
-   astralTestSetup();b.x=950;const startX=p.x,ki=reworkState(p).value;cast(p,p.kit[1],0);astralTestAdvance(.2);check(p.x>startX&&p.x<startX+100,'dash travels continuously');astralTestAdvance(.6);check(p.hits===0&&!p.rwCast&&reworkState(p).value<ki-17,'miss spends Ki without combo');
-   astralTestSetup();b.y+=160;cast(p,p.kit[1],0);astralTestAdvance(1);check(p.hits===0,'dash never snaps to off-axis enemy');
-   astralTestSetup();pillars=[{x:570,y:340,r:20}];cast(p,p.kit[1],0);astralTestAdvance(1);check(p.x<550&&p.hits===0,'dash blocked by obstacle');
+   astralTestSetup();b.x=950;const startX=p.x,ki=reworkState(p).value;cast(p,p.kit[0],0);astralTestAdvance(.2);check(p.x>startX&&p.x<startX+100,'dash travels continuously');astralTestAdvance(.6);check(p.hits===0&&!p.rwCast&&reworkState(p).value<ki-17,'miss spends Ki without combo');
+   astralTestSetup();b.y+=160;cast(p,p.kit[0],0);astralTestAdvance(1);check(p.hits===0,'dash never snaps to off-axis enemy');
+   astralTestSetup();pillars=[{x:570,y:340,r:20}];cast(p,p.kit[0],0);astralTestAdvance(1);check(p.x<550&&p.hits===0,'dash blocked by obstacle');
    for(const slot of [1,3,4,5]){astralTestSetup();const calls=[],g={save(){},restore(){},scale(){},drawImage(...args){calls.push(args)}};astral14Body(g,p,72,{slot,angle:0,age:.2,release:1,comboTimes:[]});check(calls[0][0]===astralImages['cast-side'],'all techniques use canonical fighter source');check(calls[0][8]===66*72/64,'body scale stays consistent');}
-   astralTestSetup(2);cast(p,p.kit[1],0);astralTestAdvance(.45);cast(p,p.kit[3],Math.PI);const damage=p.damage;astralTestAdvance(1.5);check(p.damage===damage,'step cancels combo hits');
+   astralTestSetup(2);cast(p,p.kit[0],0);astralTestAdvance(.45);cast(p,p.kit[3],Math.PI);const damage=p.damage;astralTestAdvance(1.5);check(p.damage===damage,'step cancels combo hits');
    astralTestSetup();b.x=900;const x=p.x;cast(p,p.kit[3],0);astralTestAdvance(.05);check(p.x===x&&astral14Pose(p.rwCast)>=8,'forehead pose before moving');astralTestAdvance(.04);check(p.x>x+140,'instant movement');check(Reforged.effects.some(e=>e.kind==='astral-depart')&&Reforged.effects.some(e=>e.kind==='astral-arrive'),'distinct exit and arrival');astralTestAdvance(.2);check(!p.rwCast,'step finishes in quarter second');
    astralTestSetup();pillars=[{x:570,y:340,r:20}];cast(p,p.kit[3],0);astralTestAdvance(.3);check(p.x<550,'blink stops before wall');
    astralTestSetup();rwBeginCharge(p,0,4);astralTestAdvance(.2);check(reworkState(p).stage===1&&Reforged.effects.some(e=>e.kind==='astral-awaken'),'awakening pulse');astralTestAdvance(1.5);check(reworkState(p).stage===2,'supreme reached');rwReleaseCharge(p);check(!p.rwCast&&Reforged.effects.some(e=>e.kind==='astral-aura-end'),'aura settles on release');

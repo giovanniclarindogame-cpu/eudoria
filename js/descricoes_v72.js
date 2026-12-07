@@ -37,7 +37,7 @@ const D={
  // ---- 4 · Lutador do Eclipse ----
  '4:0':c=>`Onda curta de ${g(c,/Onda curta de (\d+) de dano/)} de dano que empurra forte. CHOQUE NA PAREDE: se o rival bater num obstáculo ou na borda, leva +${g(c,/leva \+(\d+) de dano/)} de dano e fica atordoado por 0,5s.`,
  '4:2':c=>`Projétil lento de ${g(c,/de (\d+) de dano que explode/)} de dano que explode (raio 85). Toque de novo enquanto voa para detonar na hora. Depois da Atração: +20% (combo).`,
- '4:5':c=>`Zona de raio 150 por 3s (aviso de 0,25s) que imobiliza quem fica dentro e causa ${g(c,/causa (\d+) de dano por segundo/)} de dano por segundo.`,
+ '4:5':c=>`Zona de raio 200 por 3s (aviso de 0,25s) que imobiliza quem fica dentro e causa 100 de dano por segundo.`,
  // ---- 5 · Caçador Espectral ----
  '5:0':c=>`Segure: a carga sobe um nível a cada 0,6s (até 3). Solte: ${g(c,/de (\d+) a (\d+) de dano/)} a ${g(c,/de (\d+) a (\d+) de dano/,2)} de dano conforme o nível. POSTURA FIRME: golpes fracos não interrompem a carga.`,
  '5:1':c=>`Soco curto de ${g(c,/de (\d+) de dano/)} de dano, sem carga e com recuperação rápida.`,

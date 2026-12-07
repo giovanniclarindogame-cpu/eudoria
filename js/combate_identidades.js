@@ -1,4 +1,5 @@
 'use strict';
+function rwSkillId(a,slot){return a.kit.find(id=>skills[id]?.slot===slot&&skills[id].champion===a.skin)??a.kit[slot]}
 const Reforged={effects:[],projectiles:[],tasks:[],dashes:[],serial:0,generation:0};
 function rwLater(owner,seconds,fn,{detached=false}={}){Reforged.tasks.push({owner,remaining:seconds,fn,detached});}
 function rwFx(a,slot,x=a.x,y=a.y,kind='impact',duration=.8,extra={}){
@@ -57,17 +58,17 @@ function rwArc(a,angle,range,damage,slot,arc=1.7,knock=8,extra={}){
   // colado no lutador (ou com ele já atrás depois do avanço do golpe) o ângulo não vale: acerta mesmo assim
   const colado=dist(a,target)<(a.r+target.r)*.95;
   if(target.hp<=0||dist(a,target)>range+target.r||(delta>arc/2&&!colado)||!rwVisible(a,target))continue;
-  if(hit(target,damage,a,knock,angle,a.kit[slot])){count++;if(extra.air){const s=reworkState(target);s.air=Math.max(s.air,extra.air);s.airTotal=s.air;target.root=Math.max(target.root,extra.air);}if(extra.exposed)reworkState(target).exposed=extra.exposed;}
+  if(hit(target,damage,a,knock,angle,rwSkillId(a,slot))){count++;if(extra.air){const s=reworkState(target);s.air=Math.max(s.air,extra.air);s.airTotal=s.air;target.root=Math.max(target.root,extra.air);}if(extra.exposed)reworkState(target).exposed=extra.exposed;}
  }
  hurtConstructs(a,a.x,a.y,range,extra.constructDamage||damage,angle,arc);return count;
 }
 function rwLine(a,from,to,width,damage,slot,knock=0,extra={}){
  let count=0;for(const target of opponents(a))if(target.hp>0&&lineDistance(target.x,target.y,from.x,from.y,to.x,to.y)<width+target.r&&rwVisible(from,target)){
-  if(hit(target,damage,a,knock,Math.atan2(to.y-from.y,to.x-from.x),a.kit[slot])){count++;if(extra.exposed)reworkState(target).exposed=extra.exposed;}
+  if(hit(target,damage,a,knock,Math.atan2(to.y-from.y,to.x-from.x),rwSkillId(a,slot))){count++;if(extra.exposed)reworkState(target).exposed=extra.exposed;}
  }return count;
 }
 function rwArea(a,x,y,r,damage,slot,knock=0){
- for(const target of opponents(a))if(target.hp>0&&dist(target,{x,y})<r+target.r&&rwVisible({x,y},target))hit(target,damage,a,knock,Math.atan2(target.y-y,target.x-x),a.kit[slot]);
+ for(const target of opponents(a))if(target.hp>0&&dist(target,{x,y})<r+target.r&&rwVisible({x,y},target))hit(target,damage,a,knock,Math.atan2(target.y-y,target.x-x),rwSkillId(a,slot));
  hurtConstructs(a,x,y,r,damage);rwFx(a,slot,x,y,'impact',.8,{size:r*1.8});
 }
 function rwDash(a,angle,distance,duration,done,extra={}){
@@ -103,7 +104,7 @@ function rwCommit(a,q){
  a.cd[q.id]=skill.cd;a.a=q.angle;
 }
 function rwBeginCharge(a,angle=aim(a),slot=0){
- const id=a.kit[slot];if(!rwReady(a,id))return false;
+ const id=rwSkillId(a,slot);if(!rwReady(a,id))return false;
  const q={id,slot,angle,age:0,holding:true,charge:0,duration:skills[id].duration,release:skills[id].release};
  a.rwCast=q;reworkState(a).charge=q;a.cast=99;a.skillLock=99;return true;
 }
@@ -155,7 +156,7 @@ function rwRelease(a,q){
   if(slot===0){const block=rwBlockInAim(a,an);if(block){const from={x:block.x,y:block.y};rwDestroy(block);rwLaunch(a,slot,an,390,410,95,18,{...from,size:75});}else{const point=forward(78);if(!rwCreateBlock(a,point.x,point.y))if(a===p)toast('Escolha espaço livre para o bloco');}}
   if(slot===1)rwArc(a,an,115,75,slot,2.2,12,{constructDamage:250});
   if(slot===2){const end=rwEnd(a,an,330,true),distance=dist(a,end),origin={x:a.x,y:a.y};for(const block of reworkMaterials(a))if(lineDistance(block.x,block.y,a.x,a.y,end.x,end.y)<45){rwDestroy(block);rwArea(a,block.x,block.y,85,65,slot,18);}
-   const struck=new Set();for(let d=45;d<=distance;d+=38){const point={x:origin.x+Math.cos(an)*d,y:origin.y+Math.sin(an)*d};rwLater(a,(d-45)/600,()=>{rwFx(a,slot,point.x,point.y,'impact',.65,{size:75});for(const target of opponents(a))if(!struck.has(target)&&target.hp>0&&dist(target,point)<45&&rwVisible(point,target)){struck.add(target);hit(target,85,a,8,an,a.kit[slot]);}if(d>distance-80)rwCreateBlock(a,point.x,point.y);});}}
+   const struck=new Set();for(let d=45;d<=distance;d+=38){const point={x:origin.x+Math.cos(an)*d,y:origin.y+Math.sin(an)*d};rwLater(a,(d-45)/600,()=>{rwFx(a,slot,point.x,point.y,'impact',.65,{size:75});for(const target of opponents(a))if(!struck.has(target)&&target.hp>0&&dist(target,point)<45&&rwVisible(point,target)){struck.add(target);hit(target,85,a,8,an,rwSkillId(a,slot));}if(d>distance-80)rwCreateBlock(a,point.x,point.y);});}}
   if(slot===3){const own=rwBlockInAim(a,an,220);if(own?.wall)rwPushBlock(own,an,120);else{const point=forward(110);if(!rwCreateBlock(a,point.x,point.y,true,an)&&a===p)toast('Não há espaço livre para a muralha');}}
   if(slot===4)s.iron=6;
   if(slot===5){const materials=reworkMaterials(),count=materials.length;if(!count)return;for(const o of materials)rwDestroy(o);const point=forward(95),max=300+count*45;objects.push({kind:'colossus',colossus:true,owner:a,x:point.x,y:point.y,r:28,hp:max,max,life:8,age:0,cd:.6,materials:count,size:105+Math.min(count,16)*5,dmg:42+count*8,color:'#d8c398'});rwFx(a,slot,point.x,point.y,'summon',1,{size:150+count*4});}
@@ -246,7 +247,7 @@ ai=function(dt,a=b){
  else if(a.skin===6&&!s.empowered&&s.value<55)slot=4;
  else if(a.skin===8&&s.value>=50&&s.cosmic<=0)slot=4;
  else if(a.skin===7&&s.turbo<=0&&s.tired<=0&&a.hp>350)slot=4;
- if(slot!==null)cast(a,a.kit[slot]);
+ if(slot!==null)cast(a,rwSkillId(a,slot));
 };
 const rwPriorUlt=canUseUltimate;
 canUseUltimate=function(a){return reworkKit(a)?a.hp>0&&!rwResourceReason(a,5):rwPriorUlt(a);};

@@ -8,7 +8,8 @@
  // Zorvath não usa o formato genérico `k`; mapeia cada habilidade para uma forma de ataque equivalente.
  const ZK={s0:{kind:'ring',r:130,dmg:60},s1:{kind:'fan',n:1,speed:430,dmg:70,r:14},s2:{kind:'ring',r:150,dmg:80},s3:{kind:'beam',dmg:110},s4:{kind:'ring',r:200,dmg:90}};
  const kindOf=(def,s)=>s.k||(def.id==='zorvath'?ZK[s.id]:null);
- const isUlt=(s,k)=>!k||s.cd>=28||k.kind==='nova'||k.kind==='domain';
+ const isUlt=(s,k)=>s.cd>=28||k?.kind==='nova'||k?.kind==='domain';   // ultimates entram, mas com dano ainda menor
+ const FALLBACK={kind:'ring',r:150,dmg:70};
  const key=(def,s)=>'boss:'+def.id+':'+s.id;
 
  // Copia a habilidade `act` do chefe para o ninja `t` (olho aberto, sem cópia guardada).
@@ -17,10 +18,10 @@
    if(!t||t.skin!==1||t.hp<=0||t.copySource||typeof reworkState!=='function')return false;
    if(!act||!/^s\d$/.test(act.id))return false;
    const ts=reworkState(t);if(!(ts.eye>0)||ts.copy)return false;
-   const def=R.def,s=def.skills.find(x=>x.id===act.id),k=s&&kindOf(def,s);
-   if(!s||isUlt(s,k))return false;
+   const def=R.def,s=def.skills.find(x=>x.id===act.id),k=s&&(kindOf(def,s)||FALLBACK);
+   if(!s)return false;
    const id=key(def,s);
-   skills[id]={id,name:s.name,type:'Cópia',cost:0,cd:s.cd,range:420,color:def.color||'#c04bff',desc:s.desc,boss:{icon:s.icon,k}};
+   skills[id]={id,name:s.name,type:'Cópia',cost:0,cd:s.cd,range:420,color:def.color||'#c04bff',desc:s.desc,boss:{icon:s.icon,k,ult:isUlt(s,k)}};
    ts.copy={id};ts.eye=0;t.cd[t.kit[4]]=0;
    try{rwFx(t,4,t.x,t.y,'copied',.6,{size:80})}catch{}
    if(t===p)toast('Copiado do chefe: '+s.name+' · use 5');
@@ -31,8 +32,31 @@
  function landed(R,t){tryCopy(R,t,R?.act)}
  // Ao VER a habilidade: com o olho aberto e o chefe ao alcance da vista, copia assim que ele começa a lançá-la.
  const SIGHT=520;let lastAct=null;
+ // Monstros e mini-chefes da Cruzada: ao começar o golpe, copia o ataque (dano reduzido).
+ const MOB={g:['Golpe de Monstro',{kind:'ring',r:70,dmg:36}],r:['Disparo de Monstro',{kind:'fan',n:1,speed:380,dmg:30,r:12}],b:['Esmagar Bruto',{kind:'ring',r:110,dmg:80}],e:['Golpe de Elite',{kind:'ring',r:80,dmg:44}]};
+ function mobCopy(t,m){
+  try{
+   if(typeof reworkState!=='function'||t.skin!==1||t.hp<=0||t.copySource)return false;
+   const ts=reworkState(t);if(!(ts.eye>0)||ts.copy)return false;
+   const [name,base]=MOB[m.type]||MOB.g,k=m.kind==='lunge'?{kind:'dash',dmg:m.cfg?.dmg||40}:{...base,dmg:m.cfg?.dmg||base.dmg};
+   const id='boss:mob:'+(m.type||'g')+(m.kind==='lunge'?'L':'');
+   skills[id]={id,name,type:'Cópia',cost:0,cd:m.cfg?.cd||2,range:420,color:'#c04bff',desc:'Ataque copiado de um monstro.',boss:{k}};
+   ts.copy={id};ts.eye=0;t.cd[t.kit[4]]=0;
+   try{rwFx(t,4,t.x,t.y,'copied',.6,{size:80})}catch{}
+   if(t===p)toast('Copiado: '+name+' · use 5');
+   return true;
+  }catch(e){console.error('[Eldoria] cópia de monstro',e);return false}
+ }
+ function watchMobs(){
+  for(const o of actors)if(o.mob&&!(o.mob.windup>0))o.mob.copySeen=false;
+  const ninjas=actors.filter(t=>t.skin===1&&t.hp>0&&!t.copySource&&reworkState(t).eye>0&&!reworkState(t).copy);if(!ninjas.length)return;
+  for(const o of actors){const m=o.mob;if(!m||o.hp<=0||!(m.windup>0)||m.copySeen)continue;
+   for(const t of ninjas){if(t.team===o.team)continue;if(Math.hypot(t.x-o.x,t.y-o.y)<=SIGHT&&mobCopy(t,m)){m.copySeen=true;break}}}
+ }
  function watch(){
-  if(typeof state==='undefined'||state!=='fight'||typeof modeRun==='undefined'||!modeRun)return;
+  if(typeof state==='undefined'||state!=='fight')return;
+  try{watchMobs()}catch{}
+  if(typeof modeRun==='undefined'||!modeRun)return;
   const R=modeRun.hunt||modeRun.gb;if(!R||!R.act){lastAct=null;return}
   if(R.act===lastAct)return;lastAct=R.act;
   const A=R.a;if(!A||A.hp<=0)return;
@@ -42,7 +66,7 @@
 
  function castBoss(a,copy,angle){
   const sk=skills[copy.id]?.boss;if(!sk)return false;
-  const k=sk.k,dmg=(k.dmg||60)*SCALE,foe=enemy(a),tx=foe.x,ty=foe.y;
+  const k=sk.k,dmg=(k.dmg||60)*SCALE*(sk.ult?.67:1),foe=enemy(a),tx=foe.x,ty=foe.y;
   const slot=4,self={x:a.x,y:a.y};
   switch(k.kind){
    case 'fan':{const n=Math.min(7,k.n||5),sp=k.spread||.8;for(let i=0;i<n;i++){const an=angle+(n>1?(i-(n-1)/2)*sp/(n-1):0);rwLaunch(a,slot,an,520,k.speed||430,dmg,k.r||10)}break}
@@ -60,7 +84,7 @@
  originalCopy=function(a,copy,angle){return copy&&String(copy.id).startsWith('boss:')?castBoss(a,copy,angle):oc(a,copy,angle)};
  const oi=icon;
  icon=function(id){
-  if(typeof id==='string'&&id.startsWith('boss:')){const sk=skills[id]?.boss;return `<span class="skill-art boss-copy-art" aria-hidden="true">${sk&&window.HuntAPI?HuntAPI.iconImg(sk.icon,'hunt-ico boss-copy-ico'):''}</span>`}
+  if(typeof id==='string'&&id.startsWith('boss:')){const sk=skills[id]?.boss;return `<span class="skill-art boss-copy-art" aria-hidden="true">${sk&&sk.icon&&window.HuntAPI?HuntAPI.iconImg(sk.icon,'hunt-ico boss-copy-ico'):''}</span>`}
   return oi(id);
  };
 
@@ -68,8 +92,7 @@
  function copyHero(t,id){
   try{
    if(typeof reworkState!=='function'||t.skin!==1||t.hp<=0||t.copySource)return false;
-   if(window.COMBAT_V3&&skills[id]?.ultimate)return false;   // o Olho Copiador não copia ultimate
-   const ts=reworkState(t);if(!(ts.eye>0)||ts.copy)return false;
+      const ts=reworkState(t);if(!(ts.eye>0)||ts.copy)return false;
    ts.copy={id};ts.eye=0;t.cd[t.kit[4]]=0;
    try{rwFx(t,4,t.x,t.y,'copied',.6,{size:80})}catch{}
    if(t===p)toast('Copiado: '+skills[id].name+' · use 5');
